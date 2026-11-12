@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<TargetFramework>net10.0</TargetFramework>
+		<AssemblyName>SafeConverter</AssemblyName>
+		<RootNamespace>SafeConverter</RootNamespace>
+		<PackageId>SafeConverter</PackageId>
+		<Authors>SafeConverter contributors</Authors>
+		<Description>Zero-throw, allocation-free primitive type conversion library with embedded enum metadata source generator.</Description>
+		<PackageTags>convert;conversion;safe;span;enum;aot</PackageTags>
+		<PackageLicenseExpression>MIT</PackageLicenseExpression>
+		<PackageReadmeFile>README.md</PackageReadmeFile>
+		<GenerateDocumentationFile>true</GenerateDocumentationFile>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="TypeMetadata" Version="1.0.0" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\SafeConverter.Generators\SafeConverter.Generators.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+		<None Include="..\SafeConverter.Generators\bin\$(Configuration)\netstandard2.0\SafeConverter.Generators.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+		<None Include="..\..\README.md" Pack="true" PackagePath="" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<InternalsVisibleTo Include="SafeConverter.Tests" />
+		<InternalsVisibleTo Include="SafeConverter.Generators.Tests" />
+	</ItemGroup>
+
+</Project>

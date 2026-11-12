@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<TargetFramework>net10.0</TargetFramework>
+		<AssemblyName>SafeConverter.Benchmarks</AssemblyName>
+		<RootNamespace>SafeConverterBenchmarks</RootNamespace>
+		<IsPackable>false</IsPackable>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="BenchmarkDotNet" Version="0.15.8" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\src\SafeConverter\SafeConverter.csproj" />
+		<!-- 源生成器随主包嵌入,基准工程按真实消费方方式引用,枚举元数据才能生成 -->
+		<ProjectReference Include="..\..\src\SafeConverter.Generators\SafeConverter.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+	</ItemGroup>
+
+</Project>

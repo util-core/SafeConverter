@@ -1,0 +1,29 @@
+# Build results
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+artifacts/
+
+# Visual Studio / VS Code
+.vs/
+*.user
+*.suo
+.vscode/
+
+# Test results
+[Tt]est[Rr]esult*/
+*.trx
+coverage*/
+
+# NuGet
+*.nupkg
+packages/
+.nuget/
+
+# Benchmark results
+BenchmarkDotNet.Artifacts/
+
+# OS
+.DS_Store
+Thumbs.db

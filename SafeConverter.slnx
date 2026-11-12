@@ -1,0 +1,16 @@
+<Solution>
+	<Folder Name="/src/">
+		<Project Path="src/SafeConverter/SafeConverter.csproj" />
+		<Project Path="src/SafeConverter.Generators/SafeConverter.Generators.csproj" />
+	</Folder>
+	<Folder Name="/test/">
+		<Project Path="test/SafeConverter.Tests/SafeConverter.Tests.csproj" />
+	</Folder>
+	<Folder Name="/benchmarks/">
+		<Project Path="benchmarks/SafeConverter.Benchmarks/SafeConverter.Benchmarks.csproj" />
+	</Folder>
+	<Folder Name="/document/">
+		<File Path="README.md" />
+		<File Path="document/migration-plan.md" />
+	</Folder>
+</Solution>
