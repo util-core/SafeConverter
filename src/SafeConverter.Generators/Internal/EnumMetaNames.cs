@@ -19,7 +19,7 @@ internal static class EnumMetaNames {
     /// <summary>
     /// 枚举元数据目录全名
     /// </summary>
-    internal const string Catalog = "SafeConverter.Internal.EnumMetaCatalog";
+    internal const string Catalog = "SafeConverter.EnumMetaCatalog";
     /// <summary>
     /// 枚举成员描述特性全名
     /// </summary>

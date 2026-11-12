@@ -1,3 +1,6 @@
+using System;
+using System.Text;
+
 namespace SafeConverterBenchmarks;
 
 /// <summary>
@@ -38,6 +41,76 @@ internal static class BenchmarkInputs {
     public static readonly ProbeColor[] EnumValues = CreateEnumValues();
 
     public static readonly byte[][] Buffers = CreateBuffers();
+
+    public static readonly string SignedNumber = "-123456789";
+
+    public static readonly string ThousandsNumber = "1,234,567";
+
+    public static readonly string HexNumber = "0x1F";
+
+    public static readonly string FractionNumber = "12.9";
+
+    public static readonly string MultipleDotsNumber = "1.2.3";
+
+    public static readonly string QuotedNumber = "  \"123456789\"  ";
+
+    public static readonly string CompactDate = "20231231";
+
+    public static readonly string StandardTimeSpanText = "01:30:00";
+
+    public static readonly string UnixSeconds = "1672599845";
+
+    public static readonly string UnixMilliseconds = "1672599845678";
+
+    public static readonly string DateOnlyText = "2023-01-15";
+
+    public static readonly string TimeOnlyText = "12:34:56";
+
+    public static readonly string TimeSpanText = "1h30m";
+
+    public static readonly string EnumNumeric = "2";
+
+    public static readonly string EnumIgnoreCase = "gReEn";
+
+    public static readonly string EnumFlags = "Read, Write";
+
+    public static readonly string EnumUndefined = "999";
+
+    public static readonly string CleanText = "  '123456789'  ";
+
+    public static readonly string ListText = "1, 2, abc, 3, 4";
+
+    public static readonly string GuidListText = Guid + ", " + "83B0233C-A24F-49FD-8083-1337209EBC9B";
+
+    public static readonly string Base64Text = "SafeConverter benchmark input";
+
+    public static readonly byte[] Utf8Number = Encoding.UTF8.GetBytes( Number );
+
+    public static readonly byte[] Utf8Decimal = Encoding.UTF8.GetBytes( Decimal );
+
+    public static readonly byte[] Utf8DateTimeText = Encoding.UTF8.GetBytes( DateTimeText );
+
+    public static readonly byte[] Utf8CompactDateTime = Encoding.UTF8.GetBytes( CompactDateTime );
+
+    public static readonly byte[] Utf8CompactDate = Encoding.UTF8.GetBytes( CompactDate );
+
+    public static readonly byte[] Utf8Guid = Encoding.UTF8.GetBytes( Guid );
+
+    public static readonly byte[] Utf8EnumName = Encoding.UTF8.GetBytes( EnumName );
+
+    public static readonly byte[] Utf8CleanText = Encoding.UTF8.GetBytes( CleanText );
+
+    public static readonly byte[] Utf8TimeSpanText = Encoding.UTF8.GetBytes( TimeSpanText );
+
+    public static readonly byte[] Utf8MultipleDots = Encoding.UTF8.GetBytes( MultipleDotsNumber );
+
+    public static readonly byte[] Utf8UnixSeconds = Encoding.UTF8.GetBytes( UnixSeconds );
+
+    public static readonly byte[] Utf8UnixMilliseconds = Encoding.UTF8.GetBytes( UnixMilliseconds );
+
+    public static readonly byte[] Utf8DateOnlyText = Encoding.UTF8.GetBytes( DateOnlyText );
+
+    public static readonly byte[] Utf8TimeOnlyText = Encoding.UTF8.GetBytes( TimeOnlyText );
 
     private static int[] CreateIntValues() {
         var values = new int[SampleCount];

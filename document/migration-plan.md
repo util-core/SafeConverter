@@ -196,8 +196,8 @@ SafeConverter.nupkg(单一包,生成器嵌入 analyzers/dotnet/cs,CallSiteAop �
 
 ### 5.4 枚举接入决策(已全部落定并实施)
 
-1. **TypeMeta 纯类型事实化**:枚举元数据与解析工厂(`CreateEnumParser`)全部移出,`TypeMeta<T>` 只保留 Type/UnderlyingType/IsNullable/IsValueType/IsEnum/IsInteger;枚举 per-T 缓存 = SafeConverter 的 `EnumMeta<T>`(Meta + Parser 一次固化)。
-2. **一次性固化,不搞反射**:无元数据时解析返回 false、取值返回 null,零抛错;不做反射解析回退。ModuleInitializer 时序保证生成器场景注册永远先于首次访问。
+1. **TypeMeta 纯类型事实化**:枚举元数据与解析工厂(`CreateEnumParser`)全部移出,`TypeMeta<T>` 只保留 Type/UnderlyingType/IsNullable/IsValueType/IsEnum/IsInteger;枚举 per-T 缓存 = SafeConverter 的 `EnumMeta<T>`(Meta + TypedMeta 缓存)。
+2. **元数据驱动,不搞反射**:无元数据时解析返回 false、取值返回 null,零抛错;不做反射解析回退。ModuleInitializer 时序保证生成器场景注册先于首次访问,晚注册在首次访问时补齐。
 3. **IEnumMeta 字典只读化**:`IReadOnlyDictionary` 契约,生成器产物属性类型同步调整。
 4. **生成器产物沿用 Util 形态**:双接口(含可空)+ OrdinalIgnoreCase + ModuleInitializer,注册目标改指 SafeConverter。
 5. **生成器嵌入主包**:CallSiteAop 打包模式,单一 NuGet,安装即有生成器。
@@ -209,7 +209,7 @@ SafeConverter.nupkg(单一包,生成器嵌入 analyzers/dotnet/cs,CallSiteAop �
 1. ✔ `TypeMetadata/` 底座(net10.0,零依赖):TypeMeta<T> 纯类型事实,6 测试全绿;
 2. ✔ `SafeConverter/` 转换库:全量迁移 + Convert→SafeConvert 改名 + 门面 [EnumParse] 标记 + 枚举体系(去除反射回退);`BufferConvert` 全量随迁(ToBytes 依赖 TryWrite 族,裁剪会级联,修正原"留 D2R"计划——字节转换工具本属转换包);
 3. ✔ `SafeConverter.Generators/`:EnumMetaGenerator retarget(SourceGenerators.Shared 接入),嵌入主包 analyzers 通道;
-4. ✔ 测试:ConvertTest 4015 行(剔除 ToProperties/ToDictionary/Json 元素用例)+ Span 全套 + 新语义测试,**195/195 全绿**;
+4. ✔ 测试:ConvertTest 4015 行(剔除 ToProperties/ToDictionary/Json 元素用例)+ Span 全套 + 新语义测试 + 评估回归测试,**203/203 全绿**;生成器单元测试 5/5 全绿;
 5. ✔ 基准复跑(`C:\temp\SafeConvertPerf`):零抛错 **45/45**(含此前崩溃的 `To<ConsoleColor>`,现直接解析成功)、0 分配全路径、失败路径 32.7ns/0B vs 1612ns/624B(**49 倍**)、enum→int 12.4ns/0B,与 Util 基线数字对齐;
 6. ⬜ NuGet 占位包推送锁 ID(TypeMetadata、SafeConverter)、CI、中英双语 XML 注释。
 

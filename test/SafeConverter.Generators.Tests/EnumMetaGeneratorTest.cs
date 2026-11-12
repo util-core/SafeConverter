@@ -1,0 +1,130 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.IO;
+using System.Linq;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using SafeConverter.Generators;
+using Xunit;
+
+namespace SafeConverter.Generators.Tests;
+
+/// <summary>
+/// 枚举元数据生成器单元测试:直接以 Roslyn 驱动生成器,验证收集、忽略与产物内容
+/// </summary>
+public class EnumMetaGeneratorTest {
+
+    /// <summary>
+    /// 运行生成器并返回生成源码、输出编译诊断
+    /// </summary>
+    private static (string GeneratedText, ImmutableArray<Diagnostic> Diagnostics) Run( string source ) {
+        SyntaxTree tree = CSharpSyntaxTree.ParseText( source, new CSharpParseOptions( LanguageVersion.Latest ) );
+        var references = new List<MetadataReference>();
+        foreach( string path in ( (string)AppContext.GetData( "TRUSTED_PLATFORM_ASSEMBLIES" ) ).Split( Path.PathSeparator ) ) {
+            if( string.IsNullOrEmpty( path ) || Path.GetFileName( path ).StartsWith( "SafeConverter", StringComparison.OrdinalIgnoreCase ) )
+                continue;
+            references.Add( MetadataReference.CreateFromFile( path ) );
+        }
+        references.Add( MetadataReference.CreateFromFile( typeof( IEnumMeta ).Assembly.Location ) );
+        var compilation = CSharpCompilation.Create(
+            "GeneratorTests",
+            new[] { tree },
+            references,
+            new CSharpCompilationOptions( OutputKind.DynamicallyLinkedLibrary ) );
+        GeneratorDriver driver = CSharpGeneratorDriver.Create( new EnumMetaGenerator() );
+        driver = driver.RunGeneratorsAndUpdateCompilation( compilation, out Compilation output, out ImmutableArray<Diagnostic> diagnostics );
+        GeneratorRunResult result = driver.GetRunResult().Results[0];
+        string generatedText = string.Join( "\n", result.GeneratedSources.Select( generated => generated.SourceText.ToString() ) );
+        ImmutableArray<Diagnostic> errors = diagnostics
+            .Concat( output.GetDiagnostics() )
+            .Where( diagnostic => diagnostic.Severity == DiagnosticSeverity.Error )
+            .ToImmutableArray();
+        return ( generatedText, errors );
+    }
+
+    /// <summary>
+    /// long 底层枚举的大值必须按原值写入 Int128 映射,不能被截断为 0
+    /// </summary>
+    [Fact]
+    public void LongUnderlyingEnum_PreservesLargeValue() {
+        const string source = @"
+using SafeConverter;
+public enum BigEnum : long {
+    Small = 1,
+    Big = long.MaxValue
+}";
+        var (generated, errors) = Run( source );
+        Assert.Empty( errors );
+        Assert.Contains( "Int128", generated );
+        Assert.Contains( "9223372036854775807L", generated );
+        Assert.DoesNotContain( "[\"Big\"] = 0", generated );
+    }
+
+    /// <summary>
+    /// Flags 特性必须传递到生成元数据
+    /// </summary>
+    [Fact]
+    public void FlagsEnum_MarksIsFlags() {
+        const string source = @"
+using SafeConverter;
+[System.Flags]
+public enum Perm : int {
+    None = 0,
+    Read = 1,
+    Write = 2
+}";
+        var (generated, errors) = Run( source );
+        Assert.Empty( errors );
+        Assert.Contains( "IsFlags => true", generated );
+    }
+
+    /// <summary>
+    /// 非 Flags 枚举标记为 false
+    /// </summary>
+    [Fact]
+    public void NonFlagsEnum_MarksIsFlagsFalse() {
+        const string source = @"
+using SafeConverter;
+public enum Plain : byte {
+    One = 1,
+    Two = 2
+}";
+        var (generated, errors) = Run( source );
+        Assert.Empty( errors );
+        Assert.Contains( "IsFlags => false", generated );
+        Assert.Contains( "typeof( byte )", generated );
+    }
+
+    /// <summary>
+    /// 程序集级忽略特性必须跳过匹配枚举
+    /// </summary>
+    [Fact]
+    public void IgnoredEnum_IsSkipped() {
+        const string source = @"
+using SafeConverter;
+[assembly: IgnoreEnumMeta( typeof( Secret ) )]
+public enum Secret { A = 1 }
+public enum Visible { B = 2 }";
+        var (generated, errors) = Run( source );
+        Assert.Empty( errors );
+        Assert.DoesNotContain( "SecretEnumMeta", generated );
+        Assert.Contains( "VisibleEnumMeta", generated );
+    }
+
+    /// <summary>
+    /// 显式调用点收集:方法参数/返回值中的外部枚举无 [EnumParse] 时,由程序集扫描兜底
+    /// </summary>
+    [Fact]
+    public void EnumUsedInMembers_IsCollected() {
+        const string source = @"
+using System;
+using SafeConverter;
+public class Holder {
+    public DayOfWeek Value { get; set; }
+}";
+        var (generated, errors) = Run( source );
+        Assert.Empty( errors );
+        Assert.Contains( "DayOfWeekEnumMeta", generated );
+    }
+}

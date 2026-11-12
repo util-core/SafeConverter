@@ -33,24 +33,27 @@ internal static class Validation {
     }
 
     /// <summary>
-    /// 是否整数
+    /// 是否数值类型
     /// </summary>
-    /// <param name="value">输入值</param>
-    /// <param name="allowNegative">是否允许负数,默认值: true</param>
-    public static bool IsInteger( ReadOnlySpan<char> value, bool allowNegative = true ) {
-        if( value.IsEmpty )
-            return false;
-        int startIndex = 0;
-        if( allowNegative && value[0] == '-' ) {
-            if( value.Length == 1 )
+    /// <typeparam name="T">待判定类型</typeparam>
+    public static bool IsNumeric<T>() {
+        Type type = Nullable.GetUnderlyingType( typeof( T ) ) ?? typeof( T );
+        switch( Type.GetTypeCode( type ) ) {
+            case TypeCode.Byte:
+            case TypeCode.SByte:
+            case TypeCode.Int16:
+            case TypeCode.UInt16:
+            case TypeCode.Int32:
+            case TypeCode.UInt32:
+            case TypeCode.Int64:
+            case TypeCode.UInt64:
+            case TypeCode.Single:
+            case TypeCode.Double:
+            case TypeCode.Decimal:
+                return true;
+            default:
                 return false;
-            startIndex = 1;
         }
-        for( int i = startIndex; i < value.Length; i++ ) {
-            if( char.IsDigit( value[i] ) == false )
-                return false;
-        }
-        return true;
     }
 
     /// <summary>
@@ -84,9 +87,8 @@ internal static class Validation {
                 return false;
             isOdd = !isOdd;
         }
-        if( isOdd )
-            return false;
-        if( requireEvenLength && ( validLength & 1 ) != 0 )
+        // 纯分隔符没有有效十六进制数字,不能判定为十六进制文本
+        if( isOdd || validLength == 0 )
             return false;
         return true;
     }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Text;
 using SafeConverter;
 using SafeConverter.Internal;
@@ -39,30 +40,33 @@ public enum IgnoredColor {
 /// 手动注册元数据用的测试元数据(模拟无生成器的第三方注册)
 /// </summary>
 public class ManualColorMeta : IEnumMeta, IEnumMeta<ManualColor> {
-    private readonly Dictionary<string, int> _nameToValue = new( StringComparer.OrdinalIgnoreCase ) {
+    private readonly Dictionary<string, Int128> _nameToValue = new( StringComparer.OrdinalIgnoreCase ) {
         ["White"] = 10,
         ["Black"] = 20
     };
-    private readonly Dictionary<int, string> _valueToName = new() {
+    private readonly Dictionary<Int128, string> _valueToName = new() {
         [10] = "White",
         [20] = "Black"
     };
 
     public Type DataType => typeof( int );
-    public IReadOnlyDictionary<string, int> NameToValueMap => _nameToValue;
-    public IReadOnlyDictionary<int, string> ValueToNameMap => _valueToName;
-    public IReadOnlyDictionary<int, string> ValueToDescriptionMap => _valueToName;
+    public bool IsFlags => false;
+    public IReadOnlyDictionary<string, Int128> NameToValueMap => _nameToValue;
+    public IReadOnlyDictionary<Int128, string> ValueToNameMap => _valueToName;
+    public IReadOnlyDictionary<Int128, string> ValueToDescriptionMap => _valueToName;
 
-    public bool TryParse( ReadOnlySpan<char> input, out int value ) {
+    public bool TryParse( ReadOnlySpan<char> input, out Int128 value ) {
         value = 0;
-        if( int.TryParse( input, out value ) )
+        if( Int128.TryParse( input, NumberStyles.Integer, CultureInfo.InvariantCulture, out value ) )
             return true;
-        return _nameToValue.TryGetValue( input.ToString(), out value );
+        if( _nameToValue.TryGetValue( input.ToString(), out value ) )
+            return true;
+        return false;
     }
 
     public bool TryParse( ReadOnlySpan<char> input, out ManualColor value ) {
-        if( TryParse( input, out int intValue ) && System.Enum.IsDefined( typeof( ManualColor ), intValue ) ) {
-            value = (ManualColor)intValue;
+        if( TryParse( input, out Int128 intValue ) && intValue >= int.MinValue && intValue <= int.MaxValue && System.Enum.IsDefined( typeof( ManualColor ), (int)intValue ) ) {
+            value = (ManualColor)(int)intValue;
             return true;
         }
         value = default;
@@ -116,14 +120,15 @@ public class EnumTests {
 
     [Fact]
     public void TestGeneratedMetaLongUnderlying() {
-        // int 范围内的成员正常解析
+        // long 底层枚举的全部成员均可按名与按值解析
         Assert.True( EnumParser.TryParse<TestLong>( "Small", out var value ) );
         Assert.Equal( TestLong.Small, value );
         Assert.True( EnumParser.TryParse<TestLong>( "1", out value ) );
         Assert.Equal( TestLong.Small, value );
-        // 超出 int 范围的成员:值映射表以 int 为键,解析失败返回 false
-        Assert.False( EnumParser.TryParse<TestLong>( "Big", out _ ) );
-        Assert.False( EnumParser.TryParse<TestLong>( "9223372036854775807", out _ ) );
+        Assert.True( EnumParser.TryParse<TestLong>( "Big", out value ) );
+        Assert.Equal( TestLong.Big, value );
+        Assert.True( EnumParser.TryParse<TestLong>( "9223372036854775807", out value ) );
+        Assert.Equal( TestLong.Big, value );
     }
 
     [Fact]
@@ -146,9 +151,9 @@ public class EnumTests {
 
     [Fact]
     public void TestEnumMetaCache() {
-        // 一次固化:Meta 与 Parser 静态只读
+        // 一次固化:Meta 与 TypedMeta 可缓存
         Assert.NotNull( EnumMeta<TestColor>.Meta );
-        Assert.NotNull( EnumMeta<TestColor>.Parser );
+        Assert.NotNull( EnumMeta<TestColor>.TypedMeta );
         Assert.Equal( typeof( int ), EnumMeta<TestColor>.Meta.DataType );
     }
 

@@ -38,58 +38,6 @@ public static class SpanCleaner {
 
     #endregion
 
-    #region TrimSpace
-
-    /// <summary>
-    /// 去除首尾空格
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="trimAll">是否去除首尾所有空格，默认值: false，仅去除首尾各一个空格</param>
-    public static ReadOnlySpan<char> TrimSpace( ReadOnlySpan<char> input, bool trimAll = false ) {
-        int start = 0;
-        int end = input.Length;
-        if ( trimAll ) {
-            while ( start < end && input[start] == ' ' ) {
-                start++;
-            }
-            while ( end > start && input[end - 1] == ' ' ) {
-                end--;
-            }
-
-        } else {
-            if ( start < end && input[start] == ' ' )
-                start++;
-            if ( end > start && input[end - 1] == ' ' )
-                end--;
-        }
-        return input.Slice( start, end - start );
-    }
-
-    /// <summary>
-    /// 去除首尾空格
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="trimAll">是否去除首尾所有空格，默认值: false，仅去除首尾各一个空格</param>
-    public static ReadOnlySpan<byte> TrimSpace( ReadOnlySpan<byte> input, bool trimAll = false ) {
-        int start = 0;
-        int end = input.Length;
-        if ( trimAll ) {
-            while ( start < end && input[start] == Space )
-                start++;
-            while ( end > start && input[end - 1] == Space )
-                end--;
-            return input.Slice( start, end - start );
-        } else {
-            if ( start < end && input[start] == Space )
-                start++;
-            if ( end > start && input[end - 1] == Space )
-                end--;
-        }
-        return input.Slice( start, end - start );
-    }
-
-    #endregion
-
     #region Trim
 
     /// <summary>
@@ -306,18 +254,18 @@ public static class SpanCleaner {
     public static ReadOnlySpan<char> Clean( ReadOnlySpan<char> input ) {
         if ( input.IsEmpty )
             return input;
-        // 常见干净输入直接返回,省去 Trim/Unquote 的边界循环
         if ( IsCleanChar( input[0] ) == false && IsCleanChar( input[^1] ) == false )
             return input;
-        input = Trim( input, true );
-        return Unquote( input );
+        input = TrimAll( input );
+        input = Unquote( input );
+        return TrimAll( input );
     }
 
     /// <summary>
     /// 是否需要在清洗阶段处理的边界字符
     /// </summary>
     private static bool IsCleanChar( char c ) {
-        return c == ' ' || c == '\uFEFF' || c == '"' || c == '\'' || c == '`';
+        return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\uFEFF' || c == '"' || c == '\'' || c == '`';
     }
 
     /// <summary>
@@ -325,9 +273,21 @@ public static class SpanCleaner {
     /// </summary>
     /// <param name="input">输入值</param>
     public static ReadOnlySpan<byte> Clean( ReadOnlySpan<byte> input ) {
-        input = Trim( input, true );
-        return Unquote( input );
-    } 
+        if( input.IsEmpty )
+            return input;
+        if( IsCleanByte( input[0] ) == false && IsCleanByte( input[^1] ) == false )
+            return input;
+        input = TrimAll( input );
+        input = Unquote( input );
+        return TrimAll( input );
+    }
+
+    /// <summary>
+    /// 是否需要在清洗阶段处理的边界字节
+    /// </summary>
+    private static bool IsCleanByte( byte b ) {
+        return IsTrimByte( b ) || b == BomByte1 || b == BomByte3 || b == DoubleQuote || b == SingleQuote || b == BackQuote;
+    }
 
     #endregion
 }

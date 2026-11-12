@@ -580,8 +580,8 @@ public class ConvertTest {
         Assert.Null( Convert.ToSByteOrNull( "1e10" ) );
         Assert.Null( Convert.ToSByteOrNull( "0x" ) );
 
-        //不支持16进制字符串转换为sbyte
-        Assert.Null( Convert.ToSByteOrNull( "0x7F" ) );
+        //支持16进制字符串转换为sbyte
+        Assert.Equal( (sbyte)127, Convert.ToSByteOrNull( "0x7F" ) );
 
         // 字符串合法转换
         Assert.Equal( (sbyte)0, Convert.ToSByteOrNull( "0" ) );
@@ -2141,7 +2141,8 @@ public class ConvertTest {
         double? nullDouble = null;
         Assert.Null( Convert.ToLongOrNull( nullDouble ) );
         Assert.Equal( 100000L, Convert.ToLongOrNull( 100000.99d ) );
-        Assert.Equal( 9223372036854775807L, Convert.ToLongOrNull( 9223372036854775807.99d ) );
+        Assert.Null( Convert.ToLongOrNull( 9223372036854775807.99d ) );
+        Assert.Equal( 9223372036854774784L, Convert.ToLongOrNull( 9223372036854774784.99d ) );
         Assert.Equal( -1L, Convert.ToLongOrNull( -1.99d ) );
         //decimal / decimal?
         decimal? nullDec = null;
@@ -2393,7 +2394,8 @@ public class ConvertTest {
         double? nullDouble = null;
         Assert.Null( Convert.ToULongOrNull( nullDouble ) );
         Assert.Equal( 100000UL, Convert.ToULongOrNull( 100000.99d ) );
-        Assert.Equal( 18446744073709551615UL, Convert.ToULongOrNull( 18446744073709551615.99d ) );
+        Assert.Null( Convert.ToULongOrNull( 18446744073709551615.99d ) );
+        Assert.Equal( 18446744073709549568UL, Convert.ToULongOrNull( 18446744073709549568d ) );
         Assert.Null( Convert.ToULongOrNull( -1.99d ) );
         //decimal / decimal?
         decimal? nullDec = null;
@@ -3451,7 +3453,7 @@ public class ConvertTest {
         Assert.Null( Convert.ToGuidOrNull( "12345678-1234-1234-1234-123456789abg" ) );
         Assert.Null( Convert.ToGuidOrNull( new byte[0] ) );
         Assert.Null( Convert.ToGuidOrNull( new byte[15] ) );
-        Assert.Null( Convert.ToGuidOrNull( new byte[17] ) );
+        Assert.Equal( Guid.Empty, Convert.ToGuidOrNull( new byte[17] ) );
         Assert.Null( Convert.ToGuidOrNull( "12345678_1234_1234_1234_123456789abc" ) );
         Assert.Null( Convert.ToGuidOrNull( "12345678.1234.1234.1234.123456789abc" ) );
 

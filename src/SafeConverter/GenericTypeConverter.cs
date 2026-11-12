@@ -787,12 +787,29 @@ public static class GenericTypeConverter {
     #region To
 
     /// <summary>
-    /// 将源类型转换为目标类型,注意:源类型和目标类型的内存布局必须相同
+    /// 将源类型转换为目标类型,要求源与目标内存布局兼容
     /// </summary>
     /// <typeparam name="TSource">源类型</typeparam>
     /// <typeparam name="TTarget">返回目标类型</typeparam>
     /// <param name="source">源值</param>
     public static TTarget To<TSource, TTarget>( TSource source ) {
+        Type sourceType = typeof( TSource );
+        Type targetType = typeof( TTarget );
+        if( sourceType == targetType )
+            return Unsafe.As<TSource, TTarget>( ref source );
+        bool sourceIsReference = sourceType.IsValueType == false;
+        if( sourceIsReference != ( targetType.IsValueType == false ) )
+            ThrowUnsupported( sourceType, targetType );
+        if( sourceIsReference ) {
+            // 引用类型仅允许可赋值方向的重解释,避免非引用位被当作 GC 指针
+            if( targetType.IsAssignableFrom( sourceType ) == false && sourceType.IsAssignableFrom( targetType ) == false )
+                ThrowUnsupported( sourceType, targetType );
+            return Unsafe.As<TSource, TTarget>( ref source );
+        }
+        // 值类型要求尺寸相同且都不含引用
+        if( RuntimeHelpers.IsReferenceOrContainsReferences<TSource>() || RuntimeHelpers.IsReferenceOrContainsReferences<TTarget>()
+            || Unsafe.SizeOf<TSource>() != Unsafe.SizeOf<TTarget>() )
+            ThrowUnsupported( sourceType, targetType );
         return Unsafe.As<TSource, TTarget>( ref source );
     } 
 

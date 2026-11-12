@@ -27,9 +27,6 @@ public static class EnumParser {
         result = default;
         if( input.IsEmpty || TypeMeta<T>.IsEnum == false )
             return false;
-        var parser = EnumMeta<T>.Parser;
-        if( parser == null )
-            return false;
         int maxCharCount = input.Length;
         Span<char> charBuffer = maxCharCount <= 256 ? stackalloc char[maxCharCount] : new char[maxCharCount];
         int written = Encoding.UTF8.GetChars( input, charBuffer );
@@ -65,13 +62,11 @@ public static class EnumParser {
             return false;
         if( typed.TryParse( value, out T parsed ) == false )
             return false;
-        // int 底层枚举的名称由 TryParse 自身保证已定义;仅数字/符号/逗号输入,
-        // 或非 int 底层(值映射以 int 为键,可能溢出)需要值映射校验
+        // 名称由 TryParse 自身保证已定义;数字/符号/逗号/空白输入,以及非 int 底层,
+        // 需要用原始值映射校验(Flags 允许已定义位的合法组合)
         if( meta.DataType != typeof( int ) || NeedsDefinitionCheck( value ) ) {
-            int? intValue = meta.DataType == typeof( int ) && TypeMeta<T>.IsNullable == false
-                ? GenericTypeConverter.To<T, int>( parsed )
-                : EnumHelper.GetValue( parsed );
-            if( intValue.HasValue == false || meta.ValueToNameMap.ContainsKey( intValue.Value ) == false )
+            Int128? rawValue = EnumHelper.GetRawValue( parsed );
+            if( rawValue.HasValue == false || EnumHelper.IsDefinedValue( meta, rawValue.Value ) == false )
                 return false;
         }
         result = parsed;

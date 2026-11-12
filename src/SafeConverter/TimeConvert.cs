@@ -18,6 +18,22 @@ public static class TimeConvert {
     /// 最小日期
     /// </summary>
     private static readonly System.DateTime MinDate = System.DateTime.MinValue;
+    /// <summary>
+    /// Unix 毫秒时间戳下限(对应 DateTime.MinValue)
+    /// </summary>
+    private const long MinUnixMilliseconds = -62135596800000L;
+    /// <summary>
+    /// Unix 毫秒时间戳上限(对应 DateTime.MaxValue)
+    /// </summary>
+    private const long MaxUnixMilliseconds = 253402300799999L;
+    /// <summary>
+    /// Unix 秒时间戳下限(对应 DateTime.MinValue)
+    /// </summary>
+    private const long MinUnixSeconds = -62135596800L;
+    /// <summary>
+    /// Unix 秒时间戳上限(对应 DateTime.MaxValue)
+    /// </summary>
+    private const long MaxUnixSeconds = 253402300799L;
 
     /// <summary>
     /// 标准化日期
@@ -95,6 +111,8 @@ public static class TimeConvert {
     /// </summary>
     /// <param name="milliseconds">毫秒数</param>
     public static System.DateTime GetTimeFromUnixTimeMilliseconds( long milliseconds ) {
+        if( milliseconds < MinUnixMilliseconds || milliseconds > MaxUnixMilliseconds )
+            return default;
         if( IsUseUtc )
             return System.DateTimeOffset.FromUnixTimeMilliseconds( milliseconds ).UtcDateTime;
         return System.DateTimeOffset.FromUnixTimeMilliseconds( milliseconds ).LocalDateTime;
@@ -105,6 +123,8 @@ public static class TimeConvert {
     /// </summary>
     /// <param name="seconds">秒数</param>
     public static System.DateTime GetTimeFromUnixTimeSeconds( long seconds ) {
+        if( seconds < MinUnixSeconds || seconds > MaxUnixSeconds )
+            return default;
         if( IsUseUtc )
             return System.DateTimeOffset.FromUnixTimeSeconds( seconds ).UtcDateTime;
         return System.DateTimeOffset.FromUnixTimeSeconds( seconds ).LocalDateTime;

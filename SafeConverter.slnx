@@ -5,6 +5,7 @@
 	</Folder>
 	<Folder Name="/test/">
 		<Project Path="test/SafeConverter.Tests/SafeConverter.Tests.csproj" />
+		<Project Path="test/SafeConverter.Generators.Tests/SafeConverter.Generators.Tests.csproj" />
 	</Folder>
 	<Folder Name="/benchmarks/">
 		<Project Path="benchmarks/SafeConverter.Benchmarks/SafeConverter.Benchmarks.csproj" />

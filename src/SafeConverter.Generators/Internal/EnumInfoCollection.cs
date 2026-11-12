@@ -26,15 +26,29 @@ internal sealed class EnumInfoCollection : IEquatable<EnumInfoCollection> {
     /// </summary>
     public EnumInfoCollection Merge( EnumInfoCollection other ) {
         if( other == null || other._items.IsEmpty )
-            return this;
+            return Sort( _items );
         if( _items.IsEmpty )
-            return other;
+            return Sort( other._items );
         var map = new Dictionary<string, EnumInfo>( StringComparer.Ordinal );
         foreach( var item in _items )
-            map[item.FullName] = item;
+            map[KeyOf( item )] = item;
         foreach( var item in other._items )
-            map[item.FullName] = item;
+            map[KeyOf( item )] = item;
         return new EnumInfoCollection( map.Values.OrderBy( t => t.FullName, StringComparer.Ordinal ).ToImmutableArray() );
+    }
+
+    /// <summary>
+    /// 合并去重键:程序集名 + 全名,避免跨程序集同名类型被误去重
+    /// </summary>
+    private static string KeyOf( EnumInfo info ) => ( info.AssemblyName ?? string.Empty ) + "|" + info.FullName;
+
+    /// <summary>
+    /// 单侧集合也保持排序,保证增量产物确定性
+    /// </summary>
+    private static EnumInfoCollection Sort( ImmutableArray<EnumInfo> items ) {
+        if( items.Length <= 1 )
+            return new EnumInfoCollection( items );
+        return new EnumInfoCollection( items.OrderBy( t => t.FullName, StringComparer.Ordinal ).ToImmutableArray() );
     }
 
     /// <inheritdoc/>

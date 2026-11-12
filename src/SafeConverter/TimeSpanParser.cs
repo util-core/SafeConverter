@@ -85,6 +85,8 @@ public static class TimeSpanParser {
                 return false;
             if ( double.TryParse( value.Slice( numberStart, position - numberStart ), DurationNumberStyle, InvariantCulture, out double number ) == false )
                 return false;
+            if ( double.IsNaN( number ) || double.IsInfinity( number ) )
+                return false;
             SkipWhiteSpace( value, ref position );
             int unitStart = position;
             while ( position < length && char.IsAsciiLetter( value[position] ) )
@@ -114,9 +116,12 @@ public static class TimeSpanParser {
         if ( hasComponent == false )
             return false;
         if ( isNegative ) {
-            if ( total == TimeSpan.MinValue )
+            try {
+                total = total.Negate();
+            }
+            catch ( OverflowException ) {
                 return false;
-            total = total.Negate();
+            }
         }
         result = total;
         return true;

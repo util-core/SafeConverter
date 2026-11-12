@@ -70,6 +70,12 @@ public static partial class SafeConvert {
             int value = GenericTypeConverter.ToNullableInt( input ).Value;
             return value != 0;
         }
+        if ( typeof( T ) == typeof( char ) )
+            return GenericTypeConverter.ToChar( input ) != 0;
+        if ( TypeMeta<T>.IsEnum ) {
+            var raw = EnumHelper.GetRawValue( input );
+            return raw.HasValue ? raw.Value != 0 : null;
+        }
         if ( typeof( T ).IsValueType == false )
             return ToBoolOrNullFromObject( input );
         return ToBoolOrNullRest( input );
@@ -159,10 +165,6 @@ public static partial class SafeConvert {
             decimal value = GenericTypeConverter.ToDecimal( input );
             return value != 0m;
         }
-        if ( typeof( T ) == typeof( byte[] ) ) {
-            byte[] buffer = GenericTypeConverter.ToByteArray( input );
-            return BufferConvert.ReadBoolOrNull( buffer );
-        }
         return null;
     }
 
@@ -173,7 +175,7 @@ public static partial class SafeConvert {
     public static bool? ToBoolOrNull( string input ) {
         if ( input == null )
             return null;
-        return CharSpanParser.Parse<bool?>( input );
+        return CharSpanParser.TryParse<bool>( input, out bool parsed ) ? parsed : null;
     }
 
     /// <summary>
@@ -181,7 +183,7 @@ public static partial class SafeConvert {
     /// </summary>
     /// <param name="input">输入值</param>
     public static bool? ToBoolOrNull( ReadOnlySpan<char> input ) {
-        return CharSpanParser.Parse<bool?>( input );
+        return CharSpanParser.TryParse<bool>( input, out bool parsed ) ? parsed : null;
     }
 
     /// <summary>
@@ -259,6 +261,10 @@ public static partial class SafeConvert {
         }
         if ( typeof( T ) == typeof( long? ) ) {
             long value = GenericTypeConverter.ToNullableLong( input ).Value;
+            return ConvertToByte( value );
+        }
+        if ( typeof( T ) == typeof( char ) ) {
+            char value = GenericTypeConverter.ToChar( input );
             return ConvertToByte( value );
         }
         if ( TypeMeta<T>.IsEnum ) {
@@ -354,10 +360,15 @@ public static partial class SafeConvert {
             decimal value = GenericTypeConverter.ToDecimal( input );
             return ConvertToByte( value );
         }
-        if ( typeof( T ) == typeof( byte[] ) ) {
-            byte[] buffer = GenericTypeConverter.ToByteArray( input );
-            return BufferConvert.ReadByteOrNull( buffer );
-        }
+        return null;
+    }
+
+    /// <summary>
+    /// 将char转换为byte?
+    /// </summary>
+    private static byte? ConvertToByte( char value ) {
+        if ( value <= byte.MaxValue )
+            return (byte)value;
         return null;
     }
 
@@ -463,7 +474,7 @@ public static partial class SafeConvert {
     /// </summary>
     /// <param name="input">输入值</param>
     public static byte? ToByteOrNull( ReadOnlySpan<char> input ) {
-        return CharSpanParser.Parse<byte?>( input );
+        return CharSpanParser.TryParse<byte>( input, out byte parsed ) ? parsed : null;
     }
 
     /// <summary>
@@ -532,6 +543,10 @@ public static partial class SafeConvert {
         if ( typeof( T ) == typeof( string ) ) {
             string value = GenericTypeConverter.ToString( input );
             return CharSpanParser.Parse<sbyte?>( value );
+        }
+        if ( typeof( T ) == typeof( char ) ) {
+            char value = GenericTypeConverter.ToChar( input );
+            return ConvertToSByte( value );
         }
         if ( TypeMeta<T>.IsEnum ) {
             var value = EnumHelper.GetValue( input );
@@ -626,10 +641,15 @@ public static partial class SafeConvert {
             decimal value = GenericTypeConverter.ToDecimal( input );
             return ConvertToSByte( value );
         }
-        if ( typeof( T ) == typeof( byte[] ) ) {
-            byte[] buffer = GenericTypeConverter.ToByteArray( input );
-            return BufferConvert.ReadSByteOrNull( buffer );
-        }
+        return null;
+    }
+
+    /// <summary>
+    /// 将char转换为sbyte?
+    /// </summary>
+    private static sbyte? ConvertToSByte( char value ) {
+        if ( value <= sbyte.MaxValue )
+            return (sbyte)value;
         return null;
     }
 
@@ -735,7 +755,7 @@ public static partial class SafeConvert {
     /// </summary>
     /// <param name="input">输入值</param>
     public static sbyte? ToSByteOrNull( ReadOnlySpan<char> input ) {
-        return CharSpanParser.Parse<sbyte?>( input );
+        return CharSpanParser.TryParse<sbyte>( input, out sbyte parsed ) ? parsed : null;
     }
 
     /// <summary>
@@ -859,6 +879,10 @@ public static partial class SafeConvert {
             string value = GenericTypeConverter.ToString( input );
             return CharSpanParser.Parse<short?>( value );
         }
+        if ( typeof( T ) == typeof( char ) ) {
+            char value = GenericTypeConverter.ToChar( input );
+            return ConvertToShort( value );
+        }
         if ( TypeMeta<T>.IsEnum ) {
             var value = EnumHelper.GetValue( input );
             return value.HasValue ? ConvertToShort( value.Value ) : null;
@@ -944,10 +968,15 @@ public static partial class SafeConvert {
             decimal value = GenericTypeConverter.ToDecimal( input );
             return ConvertToShort( value );
         }
-        if ( typeof( T ) == typeof( byte[] ) ) {
-            byte[] buffer = GenericTypeConverter.ToByteArray( input );
-            return BufferConvert.ReadInt16OrNull( buffer );
-        }
+        return null;
+    }
+
+    /// <summary>
+    /// 将char转换为short?
+    /// </summary>
+    private static short? ConvertToShort( char value ) {
+        if ( value <= short.MaxValue )
+            return (short)value;
         return null;
     }
 
@@ -1038,7 +1067,7 @@ public static partial class SafeConvert {
     /// </summary>
     /// <param name="input">输入值</param>
     public static short? ToShortOrNull( ReadOnlySpan<char> input ) {
-        return CharSpanParser.Parse<short?>( input );
+        return CharSpanParser.TryParse<short>( input, out short parsed ) ? parsed : null;
     }
 
     /// <summary>
@@ -1163,6 +1192,10 @@ public static partial class SafeConvert {
             string value = GenericTypeConverter.ToString( input );
             return CharSpanParser.Parse<ushort?>( value );
         }
+        if ( typeof( T ) == typeof( char ) ) {
+            char value = GenericTypeConverter.ToChar( input );
+            return ConvertToUShort( value );
+        }
         if ( TypeMeta<T>.IsEnum ) {
             var value = EnumHelper.GetValue( input );
             return value.HasValue ? ConvertToUShort( value.Value ) : null;
@@ -1252,11 +1285,14 @@ public static partial class SafeConvert {
             decimal value = GenericTypeConverter.ToDecimal( input );
             return ConvertToUShort( value );
         }
-        if ( typeof( T ) == typeof( byte[] ) ) {
-            byte[] buffer = GenericTypeConverter.ToByteArray( input );
-            return BufferConvert.ReadUInt16OrNull( buffer );
-        }
         return null;
+    }
+
+    /// <summary>
+    /// 将char转换为ushort?
+    /// </summary>
+    private static ushort? ConvertToUShort( char value ) {
+        return value;
     }
 
     /// <summary>
@@ -1355,7 +1391,7 @@ public static partial class SafeConvert {
     /// </summary>
     /// <param name="input">输入值</param>
     public static ushort? ToUShortOrNull( ReadOnlySpan<char> input ) {
-        return CharSpanParser.Parse<ushort?>( input );
+        return CharSpanParser.TryParse<ushort>( input, out ushort parsed ) ? parsed : null;
     }
 
     /// <summary>
@@ -1515,6 +1551,10 @@ public static partial class SafeConvert {
             long value = GenericTypeConverter.ToNullableLong( input ).Value;
             return ConvertToInt( value );
         }
+        if ( typeof( T ) == typeof( char ) ) {
+            char value = GenericTypeConverter.ToChar( input );
+            return ConvertToInt( value );
+        }
         if ( TypeMeta<T>.IsEnum )
             return EnumHelper.GetValue( input );
         if ( typeof( T ).IsValueType == false )
@@ -1583,6 +1623,13 @@ public static partial class SafeConvert {
             return ConvertToInt( value );
         }
         return null;
+    }
+
+    /// <summary>
+    /// 将char转换为int?
+    /// </summary>
+    private static int? ConvertToInt( char value ) {
+        return value;
     }
 
     /// <summary>
@@ -1790,8 +1837,12 @@ public static partial class SafeConvert {
             string value = GenericTypeConverter.ToString( input );
             return CharSpanParser.Parse<uint?>( value );
         }
+        if ( typeof( T ) == typeof( char ) ) {
+            char value = GenericTypeConverter.ToChar( input );
+            return ConvertToUInt( value );
+        }
         if ( TypeMeta<T>.IsEnum ) {
-            var value = EnumHelper.GetValue( input );
+            ulong? value = EnumHelper.GetULongValue( input );
             return value.HasValue ? ConvertToUInt( value.Value ) : null;
         }
         if ( typeof( T ).IsValueType == false )
@@ -1875,15 +1926,18 @@ public static partial class SafeConvert {
             decimal value = GenericTypeConverter.ToDecimal( input );
             return ConvertToUInt( value );
         }
-        if ( typeof( T ) == typeof( byte[] ) ) {
-            byte[] buffer = GenericTypeConverter.ToByteArray( input );
-            return BufferConvert.ReadUInt32OrNull( buffer );
-        }
         return null;
     }
 
     /// <summary>
-    /// 将bool转换为 uint?
+    /// 将char转换为uint?
+    /// </summary>
+    private static uint? ConvertToUInt( char value ) {
+        return value;
+    }
+
+    /// <summary>
+    /// 将bool转换为uint?
     /// </summary>
     private static uint? ConvertToUInt( bool value ) {
         return value ? 1U : 0U;
@@ -1969,7 +2023,7 @@ public static partial class SafeConvert {
     /// </summary>
     /// <param name="input">输入值</param>
     public static uint? ToUIntOrNull( ReadOnlySpan<char> input ) {
-        return CharSpanParser.Parse<uint?>( input );
+        return CharSpanParser.TryParse<uint>( input, out uint parsed ) ? parsed : null;
     }
 
     /// <summary>
@@ -2091,10 +2145,12 @@ public static partial class SafeConvert {
             string value = GenericTypeConverter.ToString( input );
             return CharSpanParser.Parse<long?>( value );
         }
-        if ( TypeMeta<T>.IsEnum ) {
-            var value = EnumHelper.GetValue( input );
-            return value.HasValue ? value.Value : null;
+        if ( typeof( T ) == typeof( char ) ) {
+            char value = GenericTypeConverter.ToChar( input );
+            return ConvertToLong( value );
         }
+        if ( TypeMeta<T>.IsEnum )
+            return EnumHelper.GetLongValue( input );
         if ( typeof( T ).IsValueType == false )
             return ToLongOrNullFromObject( input );
         return ToLongOrNullRest( input );
@@ -2164,11 +2220,14 @@ public static partial class SafeConvert {
             decimal value = GenericTypeConverter.ToDecimal( input );
             return ConvertToLong( value );
         }
-        if ( typeof( T ) == typeof( byte[] ) ) {
-            byte[] buffer = GenericTypeConverter.ToByteArray( input );
-            return BufferConvert.ReadInt64OrNull( buffer );
-        }
         return null;
+    }
+
+    /// <summary>
+    /// 将char转换为long?
+    /// </summary>
+    private static long? ConvertToLong( char value ) {
+        return value;
     }
 
     /// <summary>
@@ -2192,7 +2251,8 @@ public static partial class SafeConvert {
     /// </summary>
     private static long? ConvertToLong( float value ) {
         float trunc = MathF.Truncate( value );
-        if ( trunc >= long.MinValue && trunc <= long.MaxValue )
+        // 上界取 2^63 开区间:float 无法表示 long.MaxValue,必须排除 2^63 本身
+        if ( trunc >= -9223372036854775808f && trunc < 9223372036854775808f )
             return (long)trunc;
         return null;
     }
@@ -2202,7 +2262,8 @@ public static partial class SafeConvert {
     /// </summary>
     private static long? ConvertToLong( double value ) {
         double trunc = Math.Truncate( value );
-        if ( trunc >= long.MinValue && trunc <= long.MaxValue )
+        // 上界取 2^63 开区间,避免 2^63 通过检查后被 saturating cast 成 long.MaxValue
+        if ( trunc >= -9223372036854775808d && trunc < 9223372036854775808d )
             return (long)trunc;
         return null;
     }
@@ -2222,7 +2283,7 @@ public static partial class SafeConvert {
     /// </summary>
     /// <param name="input">输入值</param>
     public static long? ToLongOrNull( ReadOnlySpan<char> input ) {
-        return CharSpanParser.Parse<long?>( input );
+        return CharSpanParser.TryParse<long>( input, out long parsed ) ? parsed : null;
     }
 
     /// <summary>
@@ -2348,10 +2409,12 @@ public static partial class SafeConvert {
             string value = GenericTypeConverter.ToString( input );
             return CharSpanParser.Parse<ulong?>( value );
         }
-        if ( TypeMeta<T>.IsEnum ) {
-            var value = EnumHelper.GetValue( input );
-            return value.HasValue ? ConvertToULong( value.Value ) : null;
+        if ( typeof( T ) == typeof( char ) ) {
+            char value = GenericTypeConverter.ToChar( input );
+            return ConvertToULong( value );
         }
+        if ( TypeMeta<T>.IsEnum )
+            return EnumHelper.GetULongValue( input );
         if ( typeof( T ).IsValueType == false )
             return ToULongOrNullFromObject( input );
         return ToULongOrNullRest( input );
@@ -2361,8 +2424,6 @@ public static partial class SafeConvert {
     /// 转换为可空64位无符号整数
     /// </summary>
     private static ulong? ToULongOrNullRest<T>( T input ) {
-        if ( input == null )
-            return null;
         if ( typeof( T ) == typeof( bool? ) ) {
             bool value = GenericTypeConverter.ToNullableBool( input ).Value;
             return ConvertToULong( value );
@@ -2443,15 +2504,14 @@ public static partial class SafeConvert {
             decimal value = GenericTypeConverter.ToDecimal( input );
             return ConvertToULong( value );
         }
-        if ( typeof( T ) == typeof( string ) ) {
-            string value = GenericTypeConverter.ToString( input );
-            return CharSpanParser.Parse<ulong?>( value );
-        }
-        if ( typeof( T ) == typeof( byte[] ) ) {
-            byte[] buffer = GenericTypeConverter.ToByteArray( input );
-            return BufferConvert.ReadUInt64OrNull( buffer );
-        }
         return null;
+    }
+
+    /// <summary>
+    /// 将 char 转换为 ulong?
+    /// </summary>
+    private static ulong? ConvertToULong( char value ) {
+        return value;
     }
 
     /// <summary>
@@ -2502,7 +2562,7 @@ public static partial class SafeConvert {
     /// </summary>
     private static ulong? ConvertToULong( float value ) {
         float trunc = MathF.Truncate( value );
-        if ( trunc >= 0 && trunc <= ulong.MaxValue )
+        if ( trunc >= 0 && trunc < 18446744073709551616f )
             return (ulong)trunc;
         return null;
     }
@@ -2512,7 +2572,7 @@ public static partial class SafeConvert {
     /// </summary>
     private static ulong? ConvertToULong( double value ) {
         double trunc = Math.Truncate( value );
-        if ( trunc >= 0 && trunc <= ulong.MaxValue )
+        if ( trunc >= 0 && trunc < 18446744073709551616d )
             return (ulong)trunc;
         return null;
     }
@@ -2532,7 +2592,7 @@ public static partial class SafeConvert {
     /// </summary>
     /// <param name="input">输入值</param>
     public static ulong? ToULongOrNull( ReadOnlySpan<char> input ) {
-        return CharSpanParser.Parse<ulong?>( input );
+        return CharSpanParser.TryParse<ulong>( input, out ulong parsed ) ? parsed : null;
     }
 
     /// <summary>
@@ -2670,6 +2730,11 @@ public static partial class SafeConvert {
             value = GenericTypeConverter.ToInt( input );
         } else if ( typeof( T ) == typeof( int? ) ) {
             value = GenericTypeConverter.ToNullableInt( input ).Value;
+        } else if ( typeof( T ) == typeof( char ) ) {
+            value = ConvertToFloat( GenericTypeConverter.ToChar( input ) );
+        } else if ( TypeMeta<T>.IsEnum ) {
+            var raw = EnumHelper.GetRawValue( input );
+            value = raw.HasValue ? (float)raw.Value : null;
         } else if ( typeof( T ).IsValueType == false ) {
             value = ToFloatOrNullFromObject( input );
         } else {
@@ -2726,11 +2791,14 @@ public static partial class SafeConvert {
             decimal value = GenericTypeConverter.ToDecimal( input );
             return (float)value;
         }
-        if ( typeof( T ) == typeof( byte[] ) ) {
-            byte[] buffer = GenericTypeConverter.ToByteArray( input );
-            return BufferConvert.ReadSingleOrNull( buffer );
-        }
         return null;
+    }
+
+    /// <summary>
+    /// 将char转换为 float?
+    /// </summary>
+    private static float? ConvertToFloat( char value ) {
+        return value;
     }
 
     /// <summary>
@@ -2760,7 +2828,8 @@ public static partial class SafeConvert {
             return null;
         if ( digits == null || digits < 0 )
             return value;
-        return float.Round( value.Value, digits.Value, MidpointRounding.AwayFromZero );
+        int scale = digits.Value > 6 ? 6 : digits.Value;
+        return float.Round( value.Value, scale, MidpointRounding.AwayFromZero );
     }
 
     /// <summary>
@@ -2844,6 +2913,11 @@ public static partial class SafeConvert {
             value = GenericTypeConverter.ToInt( input );
         } else if ( typeof( T ) == typeof( int? ) ) {
             value = GenericTypeConverter.ToNullableInt( input ).Value;
+        } else if ( typeof( T ) == typeof( char ) ) {
+            value = ConvertToDouble( GenericTypeConverter.ToChar( input ) );
+        } else if ( TypeMeta<T>.IsEnum ) {
+            var raw = EnumHelper.GetRawValue( input );
+            value = raw.HasValue ? (double)raw.Value : null;
         } else if ( typeof( T ).IsValueType == false ) {
             value = ToDoubleOrNullFromObject( input );
         } else {
@@ -2908,11 +2982,14 @@ public static partial class SafeConvert {
             decimal value = GenericTypeConverter.ToDecimal( input );
             return (double)value;
         }
-        if ( typeof( T ) == typeof( byte[] ) ) {
-            byte[] buffer = GenericTypeConverter.ToByteArray( input );
-            return BufferConvert.ReadDoubleOrNull( buffer );
-        }
         return null;
+    }
+
+    /// <summary>
+    /// 将char转换为 double?
+    /// </summary>
+    private static double? ConvertToDouble( char value ) {
+        return value;
     }
 
     /// <summary>
@@ -2935,7 +3012,8 @@ public static partial class SafeConvert {
             return null;
         if ( digits.HasValue == false || digits.Value < 0 )
             return result;
-        return double.Round( result, digits.Value, MidpointRounding.AwayFromZero );
+        int scale = digits.Value > 15 ? 15 : digits.Value;
+        return double.Round( result, scale, MidpointRounding.AwayFromZero );
     }
 
     /// <summary>
@@ -3036,6 +3114,11 @@ public static partial class SafeConvert {
             value = GenericTypeConverter.ToInt( input );
         } else if ( typeof( T ) == typeof( int? ) ) {
             value = GenericTypeConverter.ToNullableInt( input ).Value;
+        } else if ( typeof( T ) == typeof( char ) ) {
+            value = ConvertToDecimal( GenericTypeConverter.ToChar( input ) );
+        } else if ( TypeMeta<T>.IsEnum ) {
+            var raw = EnumHelper.GetRawValue( input );
+            value = raw.HasValue ? (decimal)raw.Value : null;
         } else if ( typeof( T ).IsValueType == false ) {
             value = ToDecimalOrNullFromObject( input );
         } else {
@@ -3092,11 +3175,14 @@ public static partial class SafeConvert {
             float value = GenericTypeConverter.ToFloat( input );
             return ConvertToDecimal( value );
         }
-        if ( typeof( T ) == typeof( byte[] ) ) {
-            byte[] buffer = GenericTypeConverter.ToByteArray( input );
-            return BufferConvert.ReadDecimalOrNull( buffer );
-        }
         return null;
+    }
+
+    /// <summary>
+    /// 将char转换为decimal?
+    /// </summary>
+    private static decimal? ConvertToDecimal( char value ) {
+        return value;
     }
 
     /// <summary>
@@ -3110,19 +3196,28 @@ public static partial class SafeConvert {
     /// 将float转换为decimal?，超出decimal范围返回null
     /// </summary>
     private static decimal? ConvertToDecimal( float value ) {
-        double doubleVal = value;
-        if ( doubleVal >= (double)decimal.MinValue && doubleVal <= (double)decimal.MaxValue )
+        if ( float.IsNaN( value ) || float.IsInfinity( value ) )
+            return null;
+        try {
             return (decimal)value;
-        return null;
+        }
+        catch( OverflowException ) {
+            return null;
+        }
     }
 
     /// <summary>
     /// 将double转换为decimal?，超出decimal范围返回null
     /// </summary>
     private static decimal? ConvertToDecimal( double value ) {
-        if ( value >= (double)decimal.MinValue && value <= (double)decimal.MaxValue )
+        if ( double.IsNaN( value ) || double.IsInfinity( value ) )
+            return null;
+        try {
             return (decimal)value;
-        return null;
+        }
+        catch( OverflowException ) {
+            return null;
+        }
     }
 
     /// <summary>
@@ -3133,7 +3228,8 @@ public static partial class SafeConvert {
     private static decimal Rounding( decimal value, int? digits ) {
         if ( digits.HasValue == false || digits.Value < 0 )
             return value;
-        return decimal.Round( value, digits.Value, MidpointRounding.AwayFromZero );
+        int scale = digits.Value > 28 ? 28 : digits.Value;
+        return decimal.Round( value, scale, MidpointRounding.AwayFromZero );
     }
 
     /// <summary>
@@ -3144,7 +3240,8 @@ public static partial class SafeConvert {
     private static decimal? Rounding( decimal? value, int? digits ) {
         if ( value.HasValue == false || digits.HasValue == false || digits.Value < 0 )
             return value;
-        return decimal.Round( value.Value, digits.Value, MidpointRounding.AwayFromZero );
+        int scale = digits.Value > 28 ? 28 : digits.Value;
+        return decimal.Round( value.Value, scale, MidpointRounding.AwayFromZero );
     }
 
     /// <summary>
@@ -3235,7 +3332,7 @@ public static partial class SafeConvert {
             return GenericTypeConverter.ToNullableDateTime( input );
         if ( typeof( T ) == typeof( string ) ) {
             string value = GenericTypeConverter.ToString( input );
-            return DateConverter.ToDateTimeOrNull( value );
+            return CharSpanParser.Parse<DateTime?>( value );
         }
         if ( typeof( T ) == typeof( long ) )
             return ConvertToDateTime( GenericTypeConverter.ToLong( input ) );
@@ -3245,6 +3342,12 @@ public static partial class SafeConvert {
             return ConvertToDateTime( GenericTypeConverter.ToInt( input ) );
         if ( typeof( T ) == typeof( int? ) )
             return ConvertToDateTime( GenericTypeConverter.ToNullableInt( input ).Value );
+        if ( typeof( T ) == typeof( char ) )
+            return ConvertToDateTime( (long)GenericTypeConverter.ToChar( input ) );
+        if ( TypeMeta<T>.IsEnum ) {
+            var value = EnumHelper.GetLongValue( input );
+            return value.HasValue ? ConvertToDateTime( value.Value ) : null;
+        }
         if ( typeof( T ).IsValueType == false )
             return ToDateTimeOrNullFromObject( input );
         return ToDateTimeOrNullRest( input );
@@ -3258,10 +3361,6 @@ public static partial class SafeConvert {
             return ConvertToDateTime( GenericTypeConverter.ToULong( input ) );
         if ( typeof( T ) == typeof( ulong? ) )
             return ConvertToDateTime( GenericTypeConverter.ToNullableULong( input ).Value );
-        if ( typeof( T ) == typeof( byte[] ) ) {
-            byte[] buffer = GenericTypeConverter.ToByteArray( input );
-            return BufferConvert.ReadDateTimeOrNull( buffer );
-        }
         return null;
     }
 
@@ -3270,9 +3369,9 @@ public static partial class SafeConvert {
     /// </summary>
     private static DateTime? ConvertToDateTime( long value ) {
         if( TimestampHelper.TryConvert( value, out var date ) )
-            return date;
-        if ( value >= DateTime.MinValue.Ticks && value <= DateTime.MaxValue.Ticks )
-            return new DateTime( value );
+            return TimeConvert.Normalize( date );
+        if( value >= DateTime.MinValue.Ticks && value <= DateTime.MaxValue.Ticks )
+            return TimeConvert.Normalize( new DateTime( value ) );
         return null;
     }
 
@@ -3290,7 +3389,9 @@ public static partial class SafeConvert {
     /// </summary>
     /// <param name="input">输入值</param>
     public static DateTime? ToDateTimeOrNull( string input ) {
-        return DateConverter.ToDateTimeOrNull( input );
+        if( input == null )
+            return null;
+        return CharSpanParser.TryParse<DateTime>( input, out DateTime parsed ) ? parsed : null;
     }
 
     /// <summary>
@@ -3298,7 +3399,7 @@ public static partial class SafeConvert {
     /// </summary>
     /// <param name="input">输入值</param>
     public static DateTime? ToDateTimeOrNull( ReadOnlySpan<char> input ) {
-        return CharSpanParser.Parse<DateTime?>( input );
+        return CharSpanParser.TryParse<DateTime>( input, out DateTime parsed ) ? parsed : null;
     }
 
     /// <summary>
@@ -3368,19 +3469,18 @@ public static partial class SafeConvert {
             string value = GenericTypeConverter.ToString( input );
             return CharSpanParser.ParseGuidOrNull( value );
         }
+        if ( typeof( T ) == typeof( char ) ) {
+            char value = GenericTypeConverter.ToChar( input );
+            return value == '\0' ? null : new Guid( value, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 );
+        }
+        if ( TypeMeta<T>.IsEnum ) {
+            var raw = EnumHelper.GetRawValue( input );
+            if( raw.HasValue == false )
+                return null;
+            return new Guid( unchecked( (uint)raw.Value ), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 );
+        }
         if ( typeof( T ).IsValueType == false )
             return ToGuidOrNullFromObject( input );
-        return ToGuidOrNullRest( input );
-    }
-
-    /// <summary>
-    /// 转换为可空 Guid
-    /// </summary>
-    private static Guid? ToGuidOrNullRest<T>( T input ) {
-        if ( typeof( T ) == typeof( byte[] ) ) {
-            byte[] buffer = GenericTypeConverter.ToByteArray( input );
-            return BufferConvert.ReadGuidOrNull( buffer );
-        }
         return null;
     }
 
@@ -3605,6 +3705,274 @@ public static partial class SafeConvert {
 
     #endregion
 
+    #region String overloads
+
+    /// <summary>
+    /// 转换为8位无符号整数
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static byte ToByte( string input ) {
+        return ToByteOrNull( input ) ?? 0;
+    }
+
+    /// <summary>
+    /// 转换为可空8位无符号整数
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static byte? ToByteOrNull( string input ) {
+        if ( input == null )
+            return null;
+        return CharSpanParser.TryParse<byte>( input, out byte parsed ) ? parsed : null;
+    }
+
+    /// <summary>
+    /// 转换为8位有符号整数
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static sbyte ToSByte( string input ) {
+        return ToSByteOrNull( input ) ?? 0;
+    }
+
+    /// <summary>
+    /// 转换为可空8位有符号整数
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static sbyte? ToSByteOrNull( string input ) {
+        if ( input == null )
+            return null;
+        return CharSpanParser.TryParse<sbyte>( input, out sbyte parsed ) ? parsed : null;
+    }
+
+    /// <summary>
+    /// 转换为16位有符号整数
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static short ToShort( string input ) {
+        return ToShortOrNull( input ) ?? 0;
+    }
+
+    /// <summary>
+    /// 转换为16位有符号整数
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static short ToInt16( string input ) {
+        return ToShort( input );
+    }
+
+    /// <summary>
+    /// 转换为可空16位有符号整数
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static short? ToShortOrNull( string input ) {
+        if ( input == null )
+            return null;
+        return CharSpanParser.TryParse<short>( input, out short parsed ) ? parsed : null;
+    }
+
+    /// <summary>
+    /// 转换为可空16位有符号整数
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static short? ToInt16OrNull( string input ) {
+        return ToShortOrNull( input );
+    }
+
+    /// <summary>
+    /// 转换为16位无符号整数
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static ushort ToUShort( string input ) {
+        return ToUShortOrNull( input ) ?? 0;
+    }
+
+    /// <summary>
+    /// 转换为16位无符号整数
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static ushort ToUInt16( string input ) {
+        return ToUShort( input );
+    }
+
+    /// <summary>
+    /// 转换为可空16位无符号整数
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static ushort? ToUShortOrNull( string input ) {
+        if ( input == null )
+            return null;
+        return CharSpanParser.TryParse<ushort>( input, out ushort parsed ) ? parsed : null;
+    }
+
+    /// <summary>
+    /// 转换为可空16位无符号整数
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static ushort? ToUInt16OrNull( string input ) {
+        return ToUShortOrNull( input );
+    }
+
+    /// <summary>
+    /// 转换为32位无符号整数
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static uint ToUInt( string input ) {
+        return ToUIntOrNull( input ) ?? 0;
+    }
+
+    /// <summary>
+    /// 转换为32位无符号整数
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static uint ToUInt32( string input ) {
+        return ToUInt( input );
+    }
+
+    /// <summary>
+    /// 转换为可空32位无符号整数
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static uint? ToUIntOrNull( string input ) {
+        if ( input == null )
+            return null;
+        return CharSpanParser.TryParse<uint>( input, out uint parsed ) ? parsed : null;
+    }
+
+    /// <summary>
+    /// 转换为可空32位无符号整数
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static uint? ToUInt32OrNull( string input ) {
+        return ToUIntOrNull( input );
+    }
+
+    /// <summary>
+    /// 转换为64位有符号整数
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static long ToLong( string input ) {
+        return ToLongOrNull( input ) ?? 0;
+    }
+
+    /// <summary>
+    /// 转换为64位有符号整数
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static long ToInt64( string input ) {
+        return ToLong( input );
+    }
+
+    /// <summary>
+    /// 转换为可空64位有符号整数
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static long? ToLongOrNull( string input ) {
+        if ( input == null )
+            return null;
+        return CharSpanParser.TryParse<long>( input, out long parsed ) ? parsed : null;
+    }
+
+    /// <summary>
+    /// 转换为可空64位有符号整数
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static long? ToInt64OrNull( string input ) {
+        return ToLongOrNull( input );
+    }
+
+    /// <summary>
+    /// 转换为64位无符号整数
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static ulong ToULong( string input ) {
+        return ToULongOrNull( input ) ?? 0;
+    }
+
+    /// <summary>
+    /// 转换为64位无符号整数
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static ulong ToUInt64( string input ) {
+        return ToULong( input );
+    }
+
+    /// <summary>
+    /// 转换为可空64位无符号整数
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static ulong? ToULongOrNull( string input ) {
+        if ( input == null )
+            return null;
+        return CharSpanParser.TryParse<ulong>( input, out ulong parsed ) ? parsed : null;
+    }
+
+    /// <summary>
+    /// 转换为可空64位无符号整数
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static ulong? ToUInt64OrNull( string input ) {
+        return ToULongOrNull( input );
+    }
+
+    /// <summary>
+    /// 转换为32位单精度浮点数
+    /// </summary>
+    /// <param name="input">输入值</param>
+    /// <param name="digits">保留的小数位数，采用四舍五入, 值为 null 时保持原值</param>
+    public static float ToFloat( string input, int? digits = null ) {
+        return ToFloatOrNull( input, digits ) ?? 0f;
+    }
+
+    /// <summary>
+    /// 转换为32位单精度浮点数
+    /// </summary>
+    /// <param name="input">输入值</param>
+    /// <param name="digits">保留的小数位数，采用四舍五入, 值为 null 时保持原值</param>
+    public static float ToSingle( string input, int? digits = null ) {
+        return ToFloat( input, digits );
+    }
+
+    /// <summary>
+    /// 转换为可空32位单精度浮点数
+    /// </summary>
+    /// <param name="input">输入值</param>
+    /// <param name="digits">保留的小数位数，采用四舍五入, 值为 null 时保持原值</param>
+    public static float? ToFloatOrNull( string input, int? digits = null ) {
+        if ( input == null )
+            return null;
+        return Rounding( CharSpanParser.Parse<float?>( input ), digits );
+    }
+
+    /// <summary>
+    /// 转换为可空32位单精度浮点数
+    /// </summary>
+    /// <param name="input">输入值</param>
+    /// <param name="digits">保留的小数位数，采用四舍五入, 值为 null 时保持原值</param>
+    public static float? ToSingleOrNull( string input, int? digits = null ) {
+        return ToFloatOrNull( input, digits );
+    }
+
+    /// <summary>
+    /// 转换为64位双精度浮点数
+    /// </summary>
+    /// <param name="input">输入值</param>
+    /// <param name="digits">保留的小数位数，采用四舍五入, 值为 null 时保持原值</param>
+    public static double ToDouble( string input, int? digits = null ) {
+        return ToDoubleOrNull( input, digits ) ?? 0d;
+    }
+
+    /// <summary>
+    /// 转换为可空64位双精度浮点数
+    /// </summary>
+    /// <param name="input">输入值</param>
+    /// <param name="digits">保留的小数位数，采用四舍五入, 值为 null 时保持原值</param>
+    public static double? ToDoubleOrNull( string input, int? digits = null ) {
+        if ( input == null )
+            return null;
+        return Rounding( CharSpanParser.Parse<double?>( input ), digits );
+    }
+
+    #endregion
+
     #region To
 
     /// <summary>
@@ -3613,6 +3981,7 @@ public static partial class SafeConvert {
     /// <typeparam name="TInput">输入类型</typeparam>
     /// <typeparam name="TResult">返回类型</typeparam>
     /// <param name="input">输入值</param>
+    [EnumParse]
     public static TResult To<TInput, TResult>( TInput input ) {
         if ( input == null )
             return default;        
@@ -3678,17 +4047,33 @@ public static partial class SafeConvert {
                 return default;
             return GenericTypeConverter.FromLong<TResult>( nullableValue.Value );
         }
-        if ( typeof( TResult ) == typeof( string ) ) {
-            string value;
-            if ( input is IFormattable formattable )
-                value = formattable.ToString( null, CultureInfo.InvariantCulture );
-            else
-                value = input.ToString();
-            return GenericTypeConverter.FromString<TResult>( value );
-        }
+        if ( typeof( TResult ) == typeof( string ) )
+            return GenericTypeConverter.FromString<TResult>( ToInvariantString( input ) );
         if ( typeof( TResult ) == typeof( object ) )
             return (TResult)(object)input;
         return ToRest<TInput, TResult>( input );
+    }
+
+    /// <summary>
+    /// 使用固定区域文化格式化,格式化异常时返回空字符串
+    /// </summary>
+    private static string ToInvariantString( object input ) {
+        if( input == null )
+            return null;
+        if( input is IFormattable formattable ) {
+            try {
+                return formattable.ToString( null, CultureInfo.InvariantCulture );
+            }
+            catch( Exception ) {
+                return string.Empty;
+            }
+        }
+        try {
+            return input.ToString();
+        }
+        catch( Exception ) {
+            return string.Empty;
+        }
     }
 
     /// <summary>
@@ -4099,6 +4484,89 @@ public static partial class SafeConvert {
     [EnumParse]
     public static T To<T>( ReadOnlySpan<char> input ) {
         return CharSpanParser.Parse<T>( input );
+    }
+
+    /// <summary>
+    /// 通用泛型转换,字节跨度按二进制读取
+    /// </summary>
+    /// <typeparam name="T">目标类型</typeparam>
+    /// <param name="input">输入值</param>
+    [EnumParse]
+    public static T To<T>( ReadOnlySpan<byte> input ) {
+        Type targetType = typeof( T );
+        if ( targetType == typeof( bool ) )
+            return GenericTypeConverter.FromBool<T>( BufferConvert.ReadBoolOrNull( input ) ?? false );
+        if ( targetType == typeof( bool? ) )
+            return (T)(object)BufferConvert.ReadBoolOrNull( input );
+        if ( targetType == typeof( byte ) )
+            return GenericTypeConverter.FromByte<T>( BufferConvert.ReadByteOrNull( input ) ?? 0 );
+        if ( targetType == typeof( byte? ) )
+            return (T)(object)BufferConvert.ReadByteOrNull( input );
+        if ( targetType == typeof( sbyte ) )
+            return GenericTypeConverter.FromSByte<T>( BufferConvert.ReadSByteOrNull( input ) ?? 0 );
+        if ( targetType == typeof( sbyte? ) )
+            return (T)(object)BufferConvert.ReadSByteOrNull( input );
+        if ( targetType == typeof( short ) )
+            return GenericTypeConverter.FromShort<T>( BufferConvert.ReadInt16OrNull( input ) ?? 0 );
+        if ( targetType == typeof( short? ) )
+            return (T)(object)BufferConvert.ReadInt16OrNull( input );
+        if ( targetType == typeof( ushort ) )
+            return GenericTypeConverter.FromUShort<T>( BufferConvert.ReadUInt16OrNull( input ) ?? 0 );
+        if ( targetType == typeof( ushort? ) )
+            return (T)(object)BufferConvert.ReadUInt16OrNull( input );
+        if ( targetType == typeof( int ) )
+            return GenericTypeConverter.FromInt<T>( BufferConvert.ReadInt32OrNull( input ) ?? 0 );
+        if ( targetType == typeof( int? ) )
+            return (T)(object)BufferConvert.ReadInt32OrNull( input );
+        if ( targetType == typeof( uint ) )
+            return GenericTypeConverter.FromUInt<T>( BufferConvert.ReadUInt32OrNull( input ) ?? 0 );
+        if ( targetType == typeof( uint? ) )
+            return (T)(object)BufferConvert.ReadUInt32OrNull( input );
+        if ( targetType == typeof( long ) )
+            return GenericTypeConverter.FromLong<T>( BufferConvert.ReadInt64OrNull( input ) ?? 0 );
+        if ( targetType == typeof( long? ) )
+            return (T)(object)BufferConvert.ReadInt64OrNull( input );
+        if ( targetType == typeof( ulong ) )
+            return GenericTypeConverter.FromULong<T>( BufferConvert.ReadUInt64OrNull( input ) ?? 0 );
+        if ( targetType == typeof( ulong? ) )
+            return (T)(object)BufferConvert.ReadUInt64OrNull( input );
+        if ( targetType == typeof( float ) )
+            return GenericTypeConverter.FromFloat<T>( BufferConvert.ReadSingleOrNull( input ) ?? 0f );
+        if ( targetType == typeof( float? ) )
+            return (T)(object)BufferConvert.ReadSingleOrNull( input );
+        if ( targetType == typeof( double ) )
+            return GenericTypeConverter.FromDouble<T>( BufferConvert.ReadDoubleOrNull( input ) ?? 0d );
+        if ( targetType == typeof( double? ) )
+            return (T)(object)BufferConvert.ReadDoubleOrNull( input );
+        if ( targetType == typeof( decimal ) )
+            return GenericTypeConverter.FromDecimal<T>( BufferConvert.ReadDecimalOrNull( input ) ?? 0m );
+        if ( targetType == typeof( decimal? ) )
+            return (T)(object)BufferConvert.ReadDecimalOrNull( input );
+        if ( targetType == typeof( char ) )
+            return GenericTypeConverter.FromChar<T>( BufferConvert.ReadCharOrNull( input ) ?? '\0' );
+        if ( targetType == typeof( char? ) )
+            return (T)(object)BufferConvert.ReadCharOrNull( input );
+        if ( targetType == typeof( DateTime ) )
+            return GenericTypeConverter.FromDateTime<T>( BufferConvert.ReadDateTimeOrNull( input ) ?? default );
+        if ( targetType == typeof( DateTime? ) )
+            return (T)(object)BufferConvert.ReadDateTimeOrNull( input );
+        if ( targetType == typeof( Guid ) )
+            return GenericTypeConverter.FromGuid<T>( BufferConvert.ReadGuidOrNull( input ) ?? Guid.Empty );
+        if ( targetType == typeof( Guid? ) )
+            return (T)(object)BufferConvert.ReadGuidOrNull( input );
+        if ( targetType == typeof( string ) )
+            return GenericTypeConverter.FromString<T>( BufferConvert.ReadString( input ) );
+        if ( targetType == typeof( byte[] ) )
+            return GenericTypeConverter.FromByteArray<T>( input.ToArray() );
+        if ( targetType == typeof( TimeSpan ) ) {
+            long? ticks = BufferConvert.ReadInt64OrNull( input );
+            return GenericTypeConverter.FromTimeSpan<T>( ticks.HasValue ? new TimeSpan( ticks.Value ) : default );
+        }
+        if ( targetType == typeof( TimeSpan? ) ) {
+            long? ticks = BufferConvert.ReadInt64OrNull( input );
+            return (T)(object)( ticks.HasValue ? new TimeSpan( ticks.Value ) : (TimeSpan?)null );
+        }
+        return default;
     }
 
     /// <summary>

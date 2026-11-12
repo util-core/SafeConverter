@@ -102,3 +102,70 @@ dotnet run -c Release --project benchmarks/SafeConverter.Benchmarks -- --job sho
 ```
 
 完整命令与场景矩阵见 [benchmarks/README.md](../benchmarks/README.md)。
+
+## 六、第二轮系统性优化
+
+> 日期:2026-11-12
+> 方法:同机 BenchmarkDotNet 0.15.8 ShortRun,优化前后各跑一次相同的 76 项新增基准,报告分别保存在 `benchmarks/artifacts-before/results/` 与 `benchmarks/artifacts-after/results/`。
+> 两次运行期间机器负载不同,BCL 基线绝对耗时整体上浮 20%~40%,因此以同次运行内相对 BCL 基线的 `Ratio` 判断收益,不以跨次绝对纳秒数为准。
+
+### 1. 基准覆盖扩充
+
+原有基准只覆盖 `string→int/decimal/DateTime/bool/Guid/enum`、装箱、失败路径、二进制读 long 与 Guid 轮换。本轮新增三个基准类共 76 项:
+
+- `NumericTextBenchmarks`:纯数字 char/UTF-8、泛型入口、容错格式(hex/小数截断/千分位/符号/引号)、多点失败、枚举变体;
+- `DateTextBenchmarks`:8 位与 14 位紧凑日期、ISO 日期时间、Unix 秒/毫秒、DateOnly/TimeOnly/TimeSpan/DateTimeOffset,均含 UTF-8 对照;
+- `PipelineBenchmarks`:`SpanCleaner` char/byte、UTF-8 基元、泛型与专用入口对照、返回集合/数组的分配路径。
+
+### 2. 改动
+
+- **纯 ASCII 数字快路径**:新增 `Internal/AsciiNumberParser.cs`,一次扫描完成无溢出累加,命中时直接返回;符号、千分位、空白、十六进制与小数截断仍回退 BCL,`NumberStyles` 语义不变;
+- **移除入口固定成本**:两个 span 解析器的 `TryParse<T>` 不再无条件执行 `IsNumeric<T>()` 与全串多点扫描,多点校验下沉到整数截断分支;
+- **多点失败路径短路**:实测多点校验下沉后脏串从 1.7 ns 退化到 17.6 ns,随即在 int/long 核心的快路径之后补回短路;最终复测为 2.43 ns / 2.83 ns / 4.14 ns(char、char 泛型、UTF-8),与优化前同量级,且纯数字路径不受影响;
+- **固定格式日期手写解析**:新增 `Internal/DateTextParser.cs`,8/14 位紧凑日期与 19 位 `yyyy-MM-dd HH:mm:ss`(含 `/`、`T` 变体)按位解析并做完整范围校验,非法输入回退 BCL;UTF-8 侧同步接入,紧凑/ISO 日期不再转码;
+- **UTF-8 清洗对齐**:`SpanCleaner.Clean(byte)` 补齐与 char 版一致的干净输入直接返回快路径;
+- **非可空文本入口**:`ToXOrNull(ReadOnlySpan<char>)` 系列由 `Parse<T?>` 改为非可空 `TryParse<T>`,消除大结构体可空返回;基准中 long/DateTime 路径原有的 32 B 分配随之归零;
+- **边界护栏**:新增 `AsciiNumberParserTest` 与 `DateTextParserTest` 共 10 个用例,锁定溢出、非纯数字回退、多点截断与日期非法分量。
+
+### 3. 收益
+
+`Ratio` 为该类别内相对 BCL 基线的倍数,数值越小越快。
+
+| 场景 | 优化前 Ratio | 优化后 Ratio | 变化 |
+|---|---:|---:|---:|
+| string→int | 4.01 | 0.72 | **-82%** |
+| span→int | 4.08 | 0.66 | **-84%** |
+| 泛型 `Parse<int>` | 5.17 | 0.68 | **-87%** |
+| UTF-8→int | 4.82 | 0.89 | **-82%** |
+| string→long | 10.33 | 0.65 | **-94%** |
+| UTF-8→long | 5.79 | 0.90 | **-84%** |
+| 8 位紧凑日期 | 1.68 | 0.11 | **-93%** |
+| 14 位紧凑日期 | 2.02 | 0.35 | **-83%** |
+| ISO 日期时间 | 1.40 | 0.09 | **-94%** |
+| 泛型 ISO 日期时间 | 1.08 | 0.09 | **-92%** |
+| UTF-8 ISO 日期时间 | 1.14 | 0.12 | **-89%** |
+| 枚举名称 | 1.09 | 0.57 | **-48%** |
+
+数字与多点路径取最终复测 `artifacts-final/results/`(含多点短路修复),其余类别取 `artifacts-after/results/`(该修复不影响这些类别)。优化后 `SafeConvert.ToInt( "123456789" )` 为 4.88 ns,同次运行 `int.Parse` 为 6.78 ns;ISO 日期时间为 8.28 ns,同次运行 `DateTime.Parse` 为 90.14 ns。
+
+管线类补充:UTF-8 干净文本清洗 1.72 → 0.60 ns,泛型 `To<int>(span)` 21.23 → 4.66 ns,泛型 `To<DateTime>(span)` 79.45 → 8.05 ns,专用 `ToDateTime(span)` 96.10 → 8.27 ns 且 32 B 分配归零。
+
+### 4. 分配
+
+优化前 `SafeConvert_Long`、`CompactDate8_SafeConvert`、`CompactDateTime14_SafeConvert`、`Iso_SafeConvert`、`Unix_Seconds`、`Unix_Milliseconds`、`Typed_DateTime` 均报 32 B;优化后这些项全部为 `0 B`,零分配主张扩展到 long 与日期文本入口。返回数组/集合的 API 仍按预期分配。
+
+### 5. 护栏
+
+- 213 个运行期用例与 5 个生成器用例全部通过;
+- 新增基准中新增类别的 `Allocated` 列除返回集合/数组的 API 外均为 `0 B`;
+- 多点串(`1.2.3`)、hex、小数截断、千分位、符号、引号包裹与 BOM、非法日期、非 int 底层枚举等语义保持不变;
+- 已知边界:int/long 的多点失败输入已短路至 2~4 ns;byte/sbyte/short/ushort/uint/ulong 仍走完整解析链(约 17 ns),远低于 `System.Convert` + try/catch 的异常路径,该路径不是热路径,后续可按需补同样的短路。
+
+### 6. 复现
+
+```bash
+dotnet run -c Release --project benchmarks/SafeConverter.Benchmarks -- --job short --filter "*NumericTextBenchmarks*" "*DateTextBenchmarks*" "*PipelineBenchmarks*" --artifacts "benchmarks/artifacts-after"
+
+# 只复测数值类(多点短路修复后的最终口径)
+dotnet run -c Release --project benchmarks/SafeConverter.Benchmarks -- --job short --filter "*NumericTextBenchmarks*" --artifacts "benchmarks/artifacts-final"
+```

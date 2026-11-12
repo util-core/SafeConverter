@@ -5,6 +5,13 @@ namespace SafeConverter;
 /// </summary>
 public static class BufferConvert {
 
+    /// <summary>
+    /// 校验字节数组从指定位置起是否有足够长度
+    /// </summary>
+    private static bool HasRange( byte[] buffer, int startIndex, int size ) {
+        return buffer != null && startIndex >= 0 && buffer.Length - startIndex >= size;
+    }
+
     #region ReadBool
 
     /// <summary>
@@ -44,7 +51,7 @@ public static class BufferConvert {
     /// <param name="buffer">字节缓冲区</param>
     /// <param name="startIndex">起始位置</param>
     public static bool? ReadBoolOrNull( byte[] buffer, int startIndex = 0 ) {
-        if ( buffer == null || buffer.Length - startIndex < 1 )
+        if ( HasRange( buffer, startIndex, 1 ) == false )
             return null;
         return buffer[startIndex] != 0;
     }
@@ -137,7 +144,7 @@ public static class BufferConvert {
     /// <param name="buffer">字节缓冲区</param>
     /// <param name="startIndex">起始位置</param>
     public static byte? ReadByteOrNull( byte[] buffer, int startIndex = 0 ) {
-        if ( buffer == null || buffer.Length - startIndex < 1 )
+        if ( HasRange( buffer, startIndex, 1 ) == false )
             return null;
         return buffer[startIndex];
     }
@@ -183,7 +190,7 @@ public static class BufferConvert {
     /// <param name="buffer">字节缓冲区</param>
     /// <param name="startIndex">起始位置</param>
     public static sbyte? ReadSByteOrNull( byte[] buffer, int startIndex = 0 ) {
-        if ( buffer == null || buffer.Length - startIndex < 1 )
+        if ( HasRange( buffer, startIndex, 1 ) == false )
             return null;
         return (sbyte)buffer[startIndex];
     }
@@ -614,7 +621,10 @@ public static class BufferConvert {
         int mid = BinaryPrimitives.ReadInt32LittleEndian( data.Slice( 4 ) );
         int hi = BinaryPrimitives.ReadInt32LittleEndian( data.Slice( 8 ) );
         int flags = BinaryPrimitives.ReadInt32LittleEndian( data.Slice( 12 ) );
-        return new decimal( lo, mid, hi, ( flags & 0x80000000 ) != 0, (byte)( ( flags >> 16 ) & 0xFF ) );
+        int scale = ( flags >> 16 ) & 0xFF;
+        if ( scale > 28 )
+            return null;
+        return new decimal( lo, mid, hi, ( flags & unchecked( (int)0x80000000 ) ) != 0, (byte)scale );
     }
 
     /// <summary>
@@ -790,11 +800,7 @@ public static class BufferConvert {
     /// <param name="startIndex">起始位置</param>
     /// <param name="isLittleEndian">是否小端序,默认值: true</param>
     public static Guid? ReadGuidOrNull( byte[] buffer, int startIndex = 0, bool isLittleEndian = true ) {
-        if ( buffer == null )
-            return null;
-        if ( startIndex < 0 )
-            return null;
-        if ( buffer.Length - startIndex != 16 )
+        if ( buffer == null || startIndex < 0 || buffer.Length - startIndex < 16 )
             return null;
         return ReadGuidOrNull( buffer.AsSpan( startIndex, 16 ), isLittleEndian );
     }
@@ -961,6 +967,7 @@ public static class BufferConvert {
             return Array.Empty<byte>();
         if ( Validation.IsHexString( input ) )
             return HexToBytes( input );
+        encoding ??= Encoding.UTF8;
         return encoding.GetBytes( input );
     }
 
@@ -1011,7 +1018,7 @@ public static class BufferConvert {
     /// <param name="buffer">目标缓冲区</param>
     /// <param name="startIndex">缓冲区起始位置</param>
     public static bool TryWriteBool( bool input, byte[] buffer, int startIndex = 0 ) {
-        if ( buffer == null || buffer.Length - startIndex < 1 )
+        if ( HasRange( buffer, startIndex, 1 ) == false )
             return false;
         return TryWriteBool( input, buffer.AsSpan( startIndex, 1 ) );
     }
@@ -1040,7 +1047,7 @@ public static class BufferConvert {
     /// <param name="startIndex">缓冲区起始位置</param>
     /// <param name="isLittleEndian">是否小端序,默认值: true</param>
     public static bool TryWriteChar( char input, byte[] buffer, int startIndex = 0, bool isLittleEndian = true ) {
-        if ( buffer == null || buffer.Length - startIndex < 2 )
+        if ( HasRange( buffer, startIndex, 2 ) == false )
             return false;
         return TryWriteChar( input, buffer.AsSpan( startIndex, 2 ), isLittleEndian );
     }
@@ -1073,7 +1080,7 @@ public static class BufferConvert {
     /// <param name="buffer">目标缓冲区</param>
     /// <param name="startIndex">缓冲区起始位置</param>
     public static bool TryWriteByte( byte input, byte[] buffer, int startIndex = 0 ) {
-        if ( buffer == null || buffer.Length - startIndex < 1 )
+        if ( HasRange( buffer, startIndex, 1 ) == false )
             return false;
         return TryWriteByte( input, buffer.AsSpan( startIndex, 1 ) );
     }
@@ -1101,7 +1108,7 @@ public static class BufferConvert {
     /// <param name="buffer">目标缓冲区</param>
     /// <param name="startIndex">缓冲区起始位置</param>
     public static bool TryWriteSByte( sbyte input, byte[] buffer, int startIndex = 0 ) {
-        if ( buffer == null || buffer.Length - startIndex < 1 )
+        if ( HasRange( buffer, startIndex, 1 ) == false )
             return false;
         return TryWriteSByte( input, buffer.AsSpan( startIndex, 1 ) );
     }
@@ -1130,7 +1137,7 @@ public static class BufferConvert {
     /// <param name="startIndex">缓冲区起始位置</param>
     /// <param name="isLittleEndian">是否小端序,默认值: true</param>
     public static bool TryWriteInt16( short input, byte[] buffer, int startIndex = 0, bool isLittleEndian = true ) {
-        if ( buffer == null || buffer.Length - startIndex < 2 )
+        if ( HasRange( buffer, startIndex, 2 ) == false )
             return false;
         return TryWriteInt16( input, buffer.AsSpan( startIndex, 2 ), isLittleEndian );
     }
@@ -1163,7 +1170,7 @@ public static class BufferConvert {
     /// <param name="startIndex">缓冲区起始位置</param>
     /// <param name="isLittleEndian">是否小端序,默认值: true</param>
     public static bool TryWriteUInt16( ushort input, byte[] buffer, int startIndex = 0, bool isLittleEndian = true ) {
-        if ( buffer == null || buffer.Length - startIndex < 2 )
+        if ( HasRange( buffer, startIndex, 2 ) == false )
             return false;
         return TryWriteUInt16( input, buffer.AsSpan( startIndex, 2 ), isLittleEndian );
     }
@@ -1196,7 +1203,7 @@ public static class BufferConvert {
     /// <param name="startIndex">缓冲区起始位置</param>
     /// <param name="isLittleEndian">是否小端序,默认值: true</param>
     public static bool TryWriteInt32( int input, byte[] buffer, int startIndex = 0, bool isLittleEndian = true ) {
-        if ( buffer == null || buffer.Length - startIndex < 4 )
+        if ( HasRange( buffer, startIndex, 4 ) == false )
             return false;
         return TryWriteInt32( input, buffer.AsSpan( startIndex, 4 ), isLittleEndian );
     }
@@ -1229,7 +1236,7 @@ public static class BufferConvert {
     /// <param name="startIndex">缓冲区起始位置</param>
     /// <param name="isLittleEndian">是否小端序,默认值: true</param>
     public static bool TryWriteUInt32( uint input, byte[] buffer, int startIndex = 0, bool isLittleEndian = true ) {
-        if ( buffer == null || buffer.Length - startIndex < 4 )
+        if ( HasRange( buffer, startIndex, 4 ) == false )
             return false;
         return TryWriteUInt32( input, buffer.AsSpan( startIndex, 4 ), isLittleEndian );
     }
@@ -1262,7 +1269,7 @@ public static class BufferConvert {
     /// <param name="startIndex">缓冲区起始位置</param>
     /// <param name="isLittleEndian">是否小端序,默认值: true</param>
     public static bool TryWriteInt64( long input, byte[] buffer, int startIndex = 0, bool isLittleEndian = true ) {
-        if ( buffer == null || buffer.Length - startIndex < 8 )
+        if ( HasRange( buffer, startIndex, 8 ) == false )
             return false;
         return TryWriteInt64( input, buffer.AsSpan( startIndex, 8 ), isLittleEndian );
     }
@@ -1295,7 +1302,7 @@ public static class BufferConvert {
     /// <param name="startIndex">缓冲区起始位置</param>
     /// <param name="isLittleEndian">是否小端序,默认值: true</param>
     public static bool TryWriteUInt64( ulong input, byte[] buffer, int startIndex = 0, bool isLittleEndian = true ) {
-        if ( buffer == null || buffer.Length - startIndex < 8 )
+        if ( HasRange( buffer, startIndex, 8 ) == false )
             return false;
         return TryWriteUInt64( input, buffer.AsSpan( startIndex, 8 ), isLittleEndian );
     }
@@ -1328,7 +1335,7 @@ public static class BufferConvert {
     /// <param name="startIndex">缓冲区起始位置</param>
     /// <param name="isLittleEndian">是否小端序,默认值: true</param>
     public static bool TryWriteSingle( float input, byte[] buffer, int startIndex = 0, bool isLittleEndian = true ) {
-        if ( buffer == null || buffer.Length - startIndex < 4 )
+        if ( HasRange( buffer, startIndex, 4 ) == false )
             return false;
         return TryWriteSingle( input, buffer.AsSpan( startIndex, 4 ), isLittleEndian );
     }
@@ -1361,7 +1368,7 @@ public static class BufferConvert {
     /// <param name="startIndex">缓冲区起始位置</param>
     /// <param name="isLittleEndian">是否小端序,默认值: true</param>
     public static bool TryWriteDouble( double input, byte[] buffer, int startIndex = 0, bool isLittleEndian = true ) {
-        if ( buffer == null || buffer.Length - startIndex < 8 )
+        if ( HasRange( buffer, startIndex, 8 ) == false )
             return false;
         return TryWriteDouble( input, buffer.AsSpan( startIndex, 8 ), isLittleEndian );
     }
@@ -1394,7 +1401,7 @@ public static class BufferConvert {
     /// <param name="startIndex">缓冲区起始位置</param>
     /// <param name="isLittleEndian">是否小端序,默认值: true</param>
     public static bool TryWriteDecimal( decimal input, byte[] buffer, int startIndex = 0, bool isLittleEndian = true ) {
-        if ( buffer == null || buffer.Length - startIndex < 16 )
+        if ( HasRange( buffer, startIndex, 16 ) == false )
             return false;
         return TryWriteDecimal( input, buffer.AsSpan( startIndex, 16 ), isLittleEndian );
     }
@@ -1409,12 +1416,13 @@ public static class BufferConvert {
         if ( buffer.Length < 16 )
             return false;
         int[] bits = decimal.GetBits( input );
-        BinaryPrimitives.WriteInt32LittleEndian( buffer, bits[0] );
-        BinaryPrimitives.WriteInt32LittleEndian( buffer.Slice( 4 ), bits[1] );
-        BinaryPrimitives.WriteInt32LittleEndian( buffer.Slice( 8 ), bits[2] );
-        BinaryPrimitives.WriteInt32LittleEndian( buffer.Slice( 12 ), bits[3] );
+        Span<byte> target = buffer.Slice( 0, 16 );
+        BinaryPrimitives.WriteInt32LittleEndian( target, bits[0] );
+        BinaryPrimitives.WriteInt32LittleEndian( target.Slice( 4 ), bits[1] );
+        BinaryPrimitives.WriteInt32LittleEndian( target.Slice( 8 ), bits[2] );
+        BinaryPrimitives.WriteInt32LittleEndian( target.Slice( 12 ), bits[3] );
         if ( isLittleEndian == false )
-            buffer.Reverse();
+            target.Reverse();
         return true;
     }
 
@@ -1442,7 +1450,7 @@ public static class BufferConvert {
     /// <param name="startIndex">缓冲区起始位置</param>
     /// <param name="encoding">字符编码,默认值: UTF8</param>
     public static bool TryWriteString( string input, byte[] buffer, int startIndex, Encoding encoding = null ) {
-        if ( buffer == null )
+        if ( buffer == null || startIndex < 0 || startIndex > buffer.Length )
             return false;
         return TryWriteString( input, buffer, startIndex, buffer.Length - startIndex, encoding );
     }
@@ -1471,10 +1479,14 @@ public static class BufferConvert {
     public static bool TryWriteString( string input, Span<byte> buffer, Encoding encoding = null ) {
         if ( buffer.Length == 0 )
             return false;
-        buffer.Clear();
-        if ( string.IsNullOrEmpty( input ) )
+        if ( string.IsNullOrEmpty( input ) ) {
+            buffer.Clear();
             return true;
+        }
         encoding ??= Encoding.UTF8;
+        if ( encoding.GetByteCount( input ) > buffer.Length )
+            return false;
+        buffer.Clear();
         encoding.GetBytes( input, buffer );
         return true;
     }
@@ -1515,7 +1527,7 @@ public static class BufferConvert {
     /// <param name="startIndex">起始偏移</param>
     /// <param name="isLittleEndian">是否小端序,默认值: true</param>
     public static bool TryWriteGuid( Guid input, byte[] buffer, int startIndex = 0, bool isLittleEndian = true ) {
-        if ( buffer == null || buffer.Length - startIndex < 16 )
+        if ( HasRange( buffer, startIndex, 16 ) == false )
             return false;
         return TryWriteGuid( input, buffer.AsSpan( startIndex, 16 ), isLittleEndian );
     }
@@ -1561,7 +1573,7 @@ public static class BufferConvert {
     /// <param name="buffer">目标缓冲区</param>
     /// <param name="startIndex">缓冲区起始位置</param>
     public static bool TryWriteByteArray( byte[] input, byte[] buffer, int startIndex = 0 ) {
-        if ( buffer == null || buffer.Length - startIndex < input.Length )
+        if ( input == null || HasRange( buffer, startIndex, input.Length ) == false )
             return false;
         return TryWriteByteArray( input, buffer.AsSpan( startIndex ) );
     }
@@ -1720,7 +1732,7 @@ public static class BufferConvert {
     /// <param name="startIndex">写入起始偏移,默认值: 0</param>
     /// <param name="isLittleEndian">是否小端序,默认值: true</param>
     public static bool TryWrite<T>( T input, byte[] buffer, int startIndex = 0, bool isLittleEndian = true ) {
-        if ( buffer == null )
+        if ( buffer == null || startIndex < 0 || startIndex > buffer.Length )
             return false;
         return TryWrite( input, buffer.AsSpan( startIndex ), isLittleEndian );
     } 

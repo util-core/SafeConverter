@@ -7,7 +7,7 @@ public static class ByteSpanParser {
     /// <summary>
     /// 十进制数字解析样式，仅允许正负数字
     /// </summary>
-    private const NumberStyles IntegerStyle = NumberStyles.Integer;
+    private const NumberStyles IntegerStyle = NumberStyles.Integer | NumberStyles.AllowThousands;
     /// <summary>
     /// 十六进制数字解析样式，仅支持0-9、A-F、a-f字符
     /// </summary>
@@ -141,6 +141,8 @@ public static class ByteSpanParser {
     /// </summary>
     public static bool TryParseBool<T>( ReadOnlySpan<byte> value, out T result ) {
         result = default;
+        if ( typeof( T ) != typeof( bool ) && typeof( T ) != typeof( bool? ) )
+            return false;
         if ( value.Length == 1 ) {
             if ( value[0] == (byte)'1' ) {
                 result = GenericTypeConverter.FromBool<T>( true );
@@ -198,6 +200,14 @@ public static class ByteSpanParser {
     }
 
     /// <summary>
+    /// 是否包含多个小数点
+    /// </summary>
+    private static bool HasMultipleDots( ReadOnlySpan<byte> value ) {
+        int firstDot = value.IndexOf( Dot );
+        return firstDot >= 0 && value.Slice( firstDot + 1 ).IndexOf( Dot ) >= 0;
+    }
+
+    /// <summary>
     /// 转换为小写
     /// </summary>
     private static byte ToLower( byte b ) {
@@ -209,14 +219,27 @@ public static class ByteSpanParser {
     /// </summary>
     private static bool TryParseSByte<T>( ReadOnlySpan<byte> value, out T result, bool truncateFraction = true ) {
         result = default;
+        if ( AsciiNumberParser.TryParse( value, (ulong)sbyte.MaxValue, out ulong digits ) ) {
+            result = GenericTypeConverter.FromSByte<T>( (sbyte)digits );
+            return true;
+        }
         sbyte resultValue;
         if ( sbyte.TryParse( value, IntegerStyle, InvariantCulture, out resultValue ) ) {
             result = GenericTypeConverter.FromSByte<T>( resultValue );
             return true;
         }
+        if ( Validation.IsHexPrefix( value ) ) {
+            var hexSpan = value.Slice( 2 );
+            if ( sbyte.TryParse( hexSpan, HexStyle, InvariantCulture, out resultValue ) ) {
+                result = GenericTypeConverter.FromSByte<T>( resultValue );
+                return true;
+            }
+        }
         if ( truncateFraction == false )
             return false;
         int dotIndex = value.IndexOf( Dot );
+        if ( dotIndex >= 0 && value.Slice( dotIndex + 1 ).IndexOf( Dot ) >= 0 )
+            return false;
         if ( dotIndex < 0 )
             return false;
         ReadOnlySpan<byte> integer = value.Slice( 0, dotIndex );
@@ -232,6 +255,10 @@ public static class ByteSpanParser {
     /// </summary>
     private static bool TryParseByte<T>( ReadOnlySpan<byte> value, out T result, bool truncateFraction = true ) {
         result = default;
+        if ( AsciiNumberParser.TryParse( value, byte.MaxValue, out ulong digits ) ) {
+            result = GenericTypeConverter.FromByte<T>( (byte)digits );
+            return true;
+        }
         byte resultValue;
         if ( byte.TryParse( value, IntegerStyle, InvariantCulture, out resultValue ) ) {
             result = GenericTypeConverter.FromByte<T>( resultValue );
@@ -247,6 +274,8 @@ public static class ByteSpanParser {
         if ( truncateFraction == false )
             return false;
         int dotIndex = value.IndexOf( Dot );
+        if ( dotIndex >= 0 && value.Slice( dotIndex + 1 ).IndexOf( Dot ) >= 0 )
+            return false;
         if ( dotIndex >= 0 ) {
             ReadOnlySpan<byte> integer = value.Slice( 0, dotIndex );
             if ( byte.TryParse( integer, IntegerStyle, InvariantCulture, out resultValue ) ) {
@@ -263,14 +292,27 @@ public static class ByteSpanParser {
     /// </summary>
     private static bool TryParseShort<T>( ReadOnlySpan<byte> value, out T result, bool truncateFraction = true ) {
         result = default;
+        if ( AsciiNumberParser.TryParse( value, (ulong)short.MaxValue, out ulong digits ) ) {
+            result = GenericTypeConverter.FromShort<T>( (short)digits );
+            return true;
+        }
         short resultValue;
         if ( short.TryParse( value, IntegerStyle, InvariantCulture, out resultValue ) ) {
             result = GenericTypeConverter.FromShort<T>( resultValue );
             return true;
         }
+        if ( Validation.IsHexPrefix( value ) ) {
+            var hexSpan = value.Slice( 2 );
+            if ( short.TryParse( hexSpan, HexStyle, InvariantCulture, out resultValue ) ) {
+                result = GenericTypeConverter.FromShort<T>( resultValue );
+                return true;
+            }
+        }
         if ( truncateFraction == false )
             return false;
         int dotIndex = value.IndexOf( Dot );
+        if ( dotIndex >= 0 && value.Slice( dotIndex + 1 ).IndexOf( Dot ) >= 0 )
+            return false;
         if ( dotIndex < 0 )
             return false;
         ReadOnlySpan<byte> integer = value.Slice( 0, dotIndex );
@@ -286,6 +328,10 @@ public static class ByteSpanParser {
     /// </summary>
     private static bool TryParseUShort<T>( ReadOnlySpan<byte> value, out T result, bool truncateFraction = true ) {
         result = default;
+        if ( AsciiNumberParser.TryParse( value, ushort.MaxValue, out ulong digits ) ) {
+            result = GenericTypeConverter.FromUShort<T>( (ushort)digits );
+            return true;
+        }
         ushort resultValue;
         if ( ushort.TryParse( value, IntegerStyle, InvariantCulture, out resultValue ) ) {
             result = GenericTypeConverter.FromUShort<T>( resultValue );
@@ -301,6 +347,8 @@ public static class ByteSpanParser {
         if ( truncateFraction == false )
             return false;
         int dotIndex = value.IndexOf( Dot );
+        if ( dotIndex >= 0 && value.Slice( dotIndex + 1 ).IndexOf( Dot ) >= 0 )
+            return false;
         if ( dotIndex >= 0 ) {
             ReadOnlySpan<byte> integer = value.Slice( 0, dotIndex );
             if ( ushort.TryParse( integer, IntegerStyle, InvariantCulture, out resultValue ) ) {
@@ -317,6 +365,12 @@ public static class ByteSpanParser {
     /// </summary>
     private static bool TryParseInt<T>( ReadOnlySpan<byte> value, out T result, bool truncateFraction = true ) {
         result = default;
+        if ( AsciiNumberParser.TryParse( value, int.MaxValue, out ulong digits ) ) {
+            result = GenericTypeConverter.FromInt<T>( (int)digits );
+            return true;
+        }
+        if ( HasMultipleDots( value ) )
+            return false;
         int resultValue;
         if ( int.TryParse( value, IntegerStyle, InvariantCulture, out resultValue ) ) {
             result = GenericTypeConverter.FromInt<T>( resultValue );
@@ -332,6 +386,8 @@ public static class ByteSpanParser {
         if ( truncateFraction == false )
             return false;
         int dotIndex = value.IndexOf( Dot );
+        if ( dotIndex >= 0 && value.Slice( dotIndex + 1 ).IndexOf( Dot ) >= 0 )
+            return false;
         if ( dotIndex >= 0 ) {
             ReadOnlySpan<byte> integer = value.Slice( 0, dotIndex );
             if ( int.TryParse( integer, IntegerStyle, InvariantCulture, out resultValue ) ) {
@@ -348,6 +404,10 @@ public static class ByteSpanParser {
     /// </summary>
     private static bool TryParseUInt<T>( ReadOnlySpan<byte> value, out T result, bool truncateFraction = true ) {
         result = default;
+        if ( AsciiNumberParser.TryParse( value, uint.MaxValue, out ulong digits ) ) {
+            result = GenericTypeConverter.FromUInt<T>( (uint)digits );
+            return true;
+        }
         uint resultValue;
         if ( uint.TryParse( value, IntegerStyle, InvariantCulture, out resultValue ) ) {
             result = GenericTypeConverter.FromUInt<T>( resultValue );
@@ -363,6 +423,8 @@ public static class ByteSpanParser {
         if ( truncateFraction == false )
             return false;
         int dotIndex = value.IndexOf( Dot );
+        if ( dotIndex >= 0 && value.Slice( dotIndex + 1 ).IndexOf( Dot ) >= 0 )
+            return false;
         if ( dotIndex >= 0 ) {
             ReadOnlySpan<byte> integer = value.Slice( 0, dotIndex );
             if ( uint.TryParse( integer, IntegerStyle, InvariantCulture, out resultValue ) ) {
@@ -379,6 +441,12 @@ public static class ByteSpanParser {
     /// </summary>
     private static bool TryParseLong<T>( ReadOnlySpan<byte> value, out T result, bool truncateFraction = true ) {
         result = default;
+        if ( AsciiNumberParser.TryParse( value, long.MaxValue, out ulong digits ) ) {
+            result = GenericTypeConverter.FromLong<T>( (long)digits );
+            return true;
+        }
+        if ( HasMultipleDots( value ) )
+            return false;
         long resultValue;
         if ( long.TryParse( value, IntegerStyle, InvariantCulture, out resultValue ) ) {
             result = GenericTypeConverter.FromLong<T>( resultValue );
@@ -394,6 +462,8 @@ public static class ByteSpanParser {
         if ( truncateFraction == false )
             return false;
         int dotIndex = value.IndexOf( Dot );
+        if ( dotIndex >= 0 && value.Slice( dotIndex + 1 ).IndexOf( Dot ) >= 0 )
+            return false;
         if ( dotIndex >= 0 ) {
             ReadOnlySpan<byte> integer = value.Slice( 0, dotIndex );
             if ( long.TryParse( integer, IntegerStyle, InvariantCulture, out resultValue ) ) {
@@ -410,6 +480,10 @@ public static class ByteSpanParser {
     /// </summary>
     private static bool TryParseULong<T>( ReadOnlySpan<byte> value, out T result, bool truncateFraction = true ) {
         result = default;
+        if ( AsciiNumberParser.TryParse( value, ulong.MaxValue, out ulong digits ) ) {
+            result = GenericTypeConverter.FromULong<T>( digits );
+            return true;
+        }
         if ( value.IsEmpty )
             return false;
         ulong resultValue;
@@ -427,6 +501,8 @@ public static class ByteSpanParser {
         if ( truncateFraction == false )
             return false;
         int dotIndex = value.IndexOf( Dot );
+        if ( dotIndex >= 0 && value.Slice( dotIndex + 1 ).IndexOf( Dot ) >= 0 )
+            return false;
         if ( dotIndex >= 0 ) {
             ReadOnlySpan<byte> integer = value.Slice( 0, dotIndex );
             if ( ulong.TryParse( integer, IntegerStyle, InvariantCulture, out resultValue ) ) {
@@ -509,6 +585,8 @@ public static class ByteSpanParser {
     /// </summary>
     public static bool TryParseDateTime<T>( ReadOnlySpan<byte> value, out T result ) {
         result = default;
+        if ( typeof( T ) != typeof( DateTime ) && typeof( T ) != typeof( DateTime? ) )
+            return false;
         if ( TryParseDateTimeCore<T>( value, out var date ) ) {
             result = GenericTypeConverter.FromDateTime<T>( TimeConvert.Normalize( date ) );
             return true;
@@ -525,6 +603,10 @@ public static class ByteSpanParser {
             result = date;
             return true;
         }
+        if ( DateTextParser.TryParseCompact( value, out result ) )
+            return true;
+        if ( DateTextParser.TryParseIso( value, out result ) )
+            return true;
         int maxCharCount = value.Length;
         if ( maxCharCount > StackAllocThreshold )
             return false;
@@ -547,14 +629,14 @@ public static class ByteSpanParser {
     /// </summary>
     private static bool TryParseUnixTimestamp( ReadOnlySpan<byte> value, out DateTime result ) {
         result = default;
-        if ( value.Length != 10 && value.Length != 13 )
+        if ( value.Length < 10 )
             return false;
         for ( int i = 0; i < value.Length; i++ ) {
             byte b = value[i];
             if ( b < (byte)'0' || b > (byte)'9' )
                 return false;
         }
-        if ( long.TryParse( value, out long num ) ) {
+        if ( long.TryParse( value, NumberStyles.None, InvariantCulture, out long num ) ) {
             if ( TimestampHelper.TryConvert( num, out var date ) ) {
                 result = date;
                 return true;
@@ -568,6 +650,8 @@ public static class ByteSpanParser {
     /// </summary>
     public static bool TryParseDateTimeOffset<T>( ReadOnlySpan<byte> value, out T result ) {
         result = default;
+        if ( typeof( T ) != typeof( DateTimeOffset ) && typeof( T ) != typeof( DateTimeOffset? ) )
+            return false;
         if ( TryParseUnixTimestamp( value, out DateTime date ) ) {
             DateTimeOffset offset = new DateTimeOffset( TimeConvert.Normalize( date ) );
             result = GenericTypeConverter.FromDateTimeOffset<T>( offset );
@@ -595,6 +679,8 @@ public static class ByteSpanParser {
     /// </summary>
     public static bool TryParseDateOnly<T>( ReadOnlySpan<byte> value, out T result ) {
         result = default;
+        if ( typeof( T ) != typeof( DateOnly ) && typeof( T ) != typeof( DateOnly? ) )
+            return false;
         int maxCharCount = value.Length;
         if ( maxCharCount > StackAllocThreshold )
             return false;
@@ -617,6 +703,8 @@ public static class ByteSpanParser {
     /// </summary>
     public static bool TryParseTimeOnly<T>( ReadOnlySpan<byte> value, out T result ) {
         result = default;
+        if ( typeof( T ) != typeof( TimeOnly ) && typeof( T ) != typeof( TimeOnly? ) )
+            return false;
         int maxCharCount = value.Length;
         if ( maxCharCount > StackAllocThreshold )
             return false;
@@ -647,6 +735,8 @@ public static class ByteSpanParser {
     /// </summary>
     public static bool TryParseGuid<T>( ReadOnlySpan<byte> input, out T result ) {
         result = default;
+        if ( typeof( T ) != typeof( Guid ) && typeof( T ) != typeof( Guid? ) )
+            return false;
         Guid guid;
         if ( Guid.TryParse( input, out guid ) ) {
             result = GenericTypeConverter.FromGuid<T>( guid );
@@ -658,8 +748,6 @@ public static class ByteSpanParser {
         if ( hex.Length != 32 )
             return false;
         int maxCharCount = hex.Length;
-        if ( maxCharCount > StackAllocThreshold )
-            return false;
         Span<char> buffer = stackalloc char[maxCharCount];
         int written = System.Text.Encoding.UTF8.GetChars( hex, buffer );
         ReadOnlySpan<char> charSpan = buffer.Slice( 0, written );
@@ -687,6 +775,8 @@ public static class ByteSpanParser {
     /// </summary>
     public static bool TryParseString<T>( ReadOnlySpan<byte> value, out T result ) {
         result = default;
+        if ( typeof( T ) != typeof( string ) )
+            return false;
         int maxCharCount = value.Length;
         if ( maxCharCount <= StackAllocThreshold ) {
             Span<char> charBuffer = stackalloc char[maxCharCount];
@@ -713,6 +803,8 @@ public static class ByteSpanParser {
     /// </summary>
     public static bool TryParseObject<T>( ReadOnlySpan<byte> value, out T result ) {
         result = default;
+        if ( typeof( T ) != typeof( object ) )
+            return false;
         object obj;
         if ( TryParseBool( value, out bool boolValue ) ) {
             obj = boolValue;
@@ -741,11 +833,6 @@ public static class ByteSpanParser {
         }
         if ( TryParseDateTime( value, out DateTime dateTimeValue ) ) {
             obj = dateTimeValue;
-            result = (T)obj;
-            return true;
-        }
-        if ( TryParseString( value, out string stringValue ) ) {
-            obj = stringValue;
             result = (T)obj;
             return true;
         }
@@ -806,6 +893,11 @@ public static class ByteSpanParser {
         }
         if ( TryParseULong( value, out ulong ulongValue, false ) ) {
             obj = ulongValue;
+            result = (T)obj;
+            return true;
+        }
+        if ( TryParseString( value, out string stringValue ) ) {
+            obj = stringValue;
             result = (T)obj;
             return true;
         }

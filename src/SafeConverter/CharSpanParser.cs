@@ -7,7 +7,7 @@ public static class CharSpanParser {
     /// <summary>
     /// 十进制数字解析样式
     /// </summary>
-    private const NumberStyles IntegerStyle = NumberStyles.Integer;
+    private const NumberStyles IntegerStyle = NumberStyles.Integer | NumberStyles.AllowThousands;
     /// <summary>
     /// 十六进制数字解析样式
     /// </summary>
@@ -127,6 +127,14 @@ public static class CharSpanParser {
     }
 
     /// <summary>
+    /// 是否包含多个小数点
+    /// </summary>
+    private static bool HasMultipleDots( ReadOnlySpan<char> value ) {
+        int firstDot = value.IndexOf( '.' );
+        return firstDot >= 0 && value.Slice( firstDot + 1 ).IndexOf( '.' ) >= 0;
+    }
+
+    /// <summary>
     /// 解析字符片段为 bool 类型
     /// </summary>
     private static bool TryParseBool<T>( ReadOnlySpan<char> value, out T result ) {
@@ -194,16 +202,25 @@ public static class CharSpanParser {
     /// </summary>
     private static bool TryParseSByte<T>( ReadOnlySpan<char> value, out T result, bool truncateFraction = true ) {
         result = default;
+        if ( AsciiNumberParser.TryParse( value, (ulong)sbyte.MaxValue, out ulong digits ) ) {
+            result = GenericTypeConverter.FromSByte<T>( (sbyte)digits );
+            return true;
+        }
         if ( sbyte.TryParse( value, IntegerStyle, InvariantCulture, out sbyte resultValue ) ) {
             result = GenericTypeConverter.FromSByte<T>( resultValue );
             return true;
         }
+        if ( Validation.IsHexPrefix( value ) ) {
+            var hexSpan = value.Slice( 2 );
+            if ( sbyte.TryParse( hexSpan, HexStyle, InvariantCulture, out resultValue ) ) {
+                result = GenericTypeConverter.FromSByte<T>( resultValue );
+                return true;
+            }
+        }
         if ( truncateFraction == false )
             return false;
-        int dotIndex = value.IndexOf( '.' );
-        if ( dotIndex < 0 )
+        if ( AsciiNumberParser.TryGetIntegerPart( value, out ReadOnlySpan<char> integer ) == false )
             return false;
-        ReadOnlySpan<char> integer = value.Slice( 0, dotIndex );
         if ( sbyte.TryParse( integer, IntegerStyle, InvariantCulture, out resultValue ) ) {
             result = GenericTypeConverter.FromSByte<T>( resultValue );
             return true;
@@ -216,6 +233,10 @@ public static class CharSpanParser {
     /// </summary>
     private static bool TryParseByte<T>( ReadOnlySpan<char> value, out T result, bool truncateFraction = true ) {
         result = default;
+        if ( AsciiNumberParser.TryParse( value, byte.MaxValue, out ulong digits ) ) {
+            result = GenericTypeConverter.FromByte<T>( (byte)digits );
+            return true;
+        }
         if ( byte.TryParse( value, IntegerStyle, InvariantCulture, out byte resultValue ) ) {
             result = GenericTypeConverter.FromByte<T>( resultValue );
             return true;
@@ -230,6 +251,8 @@ public static class CharSpanParser {
         if ( truncateFraction == false )
             return false;
         int dotIndex = value.IndexOf( '.' );
+        if ( dotIndex >= 0 && value.Slice( dotIndex + 1 ).IndexOf( '.' ) >= 0 )
+            return false;
         if ( dotIndex >= 0 ) {
             ReadOnlySpan<char> integer = value.Slice( 0, dotIndex );
             if ( byte.TryParse( integer, IntegerStyle, InvariantCulture, out resultValue ) ) {
@@ -246,13 +269,26 @@ public static class CharSpanParser {
     /// </summary>
     private static bool TryParseShort<T>( ReadOnlySpan<char> value, out T result, bool truncateFraction = true ) {
         result = default;
-        if ( short.TryParse( value, IntegerStyle, InvariantCulture, out short resultValue ) ) {
+        if ( AsciiNumberParser.TryParse( value, (ulong)short.MaxValue, out ulong digits ) ) {
+            result = GenericTypeConverter.FromShort<T>( (short)digits );
+            return true;
+        }
+        if( short.TryParse( value, IntegerStyle, InvariantCulture, out short resultValue ) ) {
             result = GenericTypeConverter.FromShort<T>( resultValue );
             return true;
+        }
+        if( Validation.IsHexPrefix( value ) ) {
+            var hexSpan = value.Slice( 2 );
+            if( short.TryParse( hexSpan, HexStyle, InvariantCulture, out resultValue ) ) {
+                result = GenericTypeConverter.FromShort<T>( resultValue );
+                return true;
+            }
         }
         if ( truncateFraction == false )
             return false;
         int dotIndex = value.IndexOf( '.' );
+        if ( dotIndex >= 0 && value.Slice( dotIndex + 1 ).IndexOf( '.' ) >= 0 )
+            return false;
         if ( dotIndex < 0 )
             return false;
         ReadOnlySpan<char> integer = value.Slice( 0, dotIndex );
@@ -268,6 +304,10 @@ public static class CharSpanParser {
     /// </summary>
     private static bool TryParseUShort<T>( ReadOnlySpan<char> value, out T result, bool truncateFraction = true ) {
         result = default;
+        if ( AsciiNumberParser.TryParse( value, ushort.MaxValue, out ulong digits ) ) {
+            result = GenericTypeConverter.FromUShort<T>( (ushort)digits );
+            return true;
+        }
         if ( ushort.TryParse( value, IntegerStyle, InvariantCulture, out ushort resultValue ) ) {
             result = GenericTypeConverter.FromUShort<T>( resultValue );
             return true;
@@ -282,6 +322,8 @@ public static class CharSpanParser {
         if ( truncateFraction == false )
             return false;
         int dotIndex = value.IndexOf( '.' );
+        if ( dotIndex >= 0 && value.Slice( dotIndex + 1 ).IndexOf( '.' ) >= 0 )
+            return false;
         if ( dotIndex >= 0 ) {
             ReadOnlySpan<char> integer = value.Slice( 0, dotIndex );
             if ( ushort.TryParse( integer, IntegerStyle, InvariantCulture, out resultValue ) ) {
@@ -294,10 +336,9 @@ public static class CharSpanParser {
     }
 
     /// <summary>
-    /// 解析为可空 int
+    /// 解析为可空 int,跳过泛型分发与 FromInt 桥接
     /// </summary>
     /// <param name="input">输入值</param>
-    /// <remarks>热路径专用:跳过泛型分发与 FromInt 桥接,行为与 Parse&lt;int?&gt; 一致</remarks>
     internal static int? ParseInt32OrNull( ReadOnlySpan<char> input ) {
         if ( input.IsEmpty )
             return null;
@@ -322,6 +363,12 @@ public static class CharSpanParser {
     /// </summary>
     private static bool TryParseInt32( ReadOnlySpan<char> value, out int result, bool truncateFraction = true ) {
         result = 0;
+        if ( AsciiNumberParser.TryParse( value, int.MaxValue, out ulong digits ) ) {
+            result = (int)digits;
+            return true;
+        }
+        if ( HasMultipleDots( value ) )
+            return false;
         if ( int.TryParse( value, IntegerStyle, InvariantCulture, out result ) )
             return true;
         if ( Validation.IsHexPrefix( value ) ) {
@@ -332,6 +379,8 @@ public static class CharSpanParser {
         if ( truncateFraction == false )
             return false;
         int dotIndex = value.IndexOf( '.' );
+        if ( dotIndex >= 0 && value.Slice( dotIndex + 1 ).IndexOf( '.' ) >= 0 )
+            return false;
         if ( dotIndex >= 0 ) {
             ReadOnlySpan<char> integer = value.Slice( 0, dotIndex );
             if ( int.TryParse( integer, IntegerStyle, InvariantCulture, out result ) )
@@ -346,6 +395,10 @@ public static class CharSpanParser {
     /// </summary>
     private static bool TryParseUInt<T>( ReadOnlySpan<char> value, out T result, bool truncateFraction = true ) {
         result = default;
+        if ( AsciiNumberParser.TryParse( value, uint.MaxValue, out ulong digits ) ) {
+            result = GenericTypeConverter.FromUInt<T>( (uint)digits );
+            return true;
+        }
         if ( uint.TryParse( value, IntegerStyle, InvariantCulture, out uint resultValue ) ) {
             result = GenericTypeConverter.FromUInt<T>( resultValue );
             return true;
@@ -360,6 +413,8 @@ public static class CharSpanParser {
         if ( truncateFraction == false )
             return false;
         int dotIndex = value.IndexOf( '.' );
+        if ( dotIndex >= 0 && value.Slice( dotIndex + 1 ).IndexOf( '.' ) >= 0 )
+            return false;
         if ( dotIndex >= 0 ) {
             ReadOnlySpan<char> integer = value.Slice( 0, dotIndex );
             if ( uint.TryParse( integer, IntegerStyle, InvariantCulture, out resultValue ) ) {
@@ -376,6 +431,12 @@ public static class CharSpanParser {
     /// </summary>
     private static bool TryParseLong<T>( ReadOnlySpan<char> value, out T result, bool truncateFraction = true ) {
         result = default;
+        if ( AsciiNumberParser.TryParse( value, long.MaxValue, out ulong digits ) ) {
+            result = GenericTypeConverter.FromLong<T>( (long)digits );
+            return true;
+        }
+        if ( HasMultipleDots( value ) )
+            return false;
         if ( long.TryParse( value, IntegerStyle, InvariantCulture, out long resultValue ) ) {
             result = GenericTypeConverter.FromLong<T>( resultValue );
             return true;
@@ -390,6 +451,8 @@ public static class CharSpanParser {
         if ( truncateFraction == false )
             return false;
         int dotIndex = value.IndexOf( '.' );
+        if ( dotIndex >= 0 && value.Slice( dotIndex + 1 ).IndexOf( '.' ) >= 0 )
+            return false;
         if ( dotIndex >= 0 ) {
             ReadOnlySpan<char> integer = value.Slice( 0, dotIndex );
             if ( long.TryParse( integer, IntegerStyle, InvariantCulture, out resultValue ) ) {
@@ -406,6 +469,10 @@ public static class CharSpanParser {
     /// </summary>
     private static bool TryParseULong<T>( ReadOnlySpan<char> value, out T result, bool truncateFraction = true ) {
         result = default;
+        if ( AsciiNumberParser.TryParse( value, ulong.MaxValue, out ulong digits ) ) {
+            result = GenericTypeConverter.FromULong<T>( digits );
+            return true;
+        }
         if ( ulong.TryParse( value, IntegerStyle, InvariantCulture, out ulong resultValue ) ) {
             result = GenericTypeConverter.FromULong<T>( resultValue );
             return true;
@@ -420,6 +487,8 @@ public static class CharSpanParser {
         if ( truncateFraction == false )
             return false;
         int dotIndex = value.IndexOf( '.' );
+        if ( dotIndex >= 0 && value.Slice( dotIndex + 1 ).IndexOf( '.' ) >= 0 )
+            return false;
         if ( dotIndex >= 0 ) {
             ReadOnlySpan<char> integer = value.Slice( 0, dotIndex );
             if ( ulong.TryParse( integer, IntegerStyle, InvariantCulture, out resultValue ) ) {
@@ -535,8 +604,11 @@ public static class CharSpanParser {
             result = date;
             return true;
         }
-        // 纯数字 8/14 位即紧凑日期,直接走精确格式,避免 DateTime.TryParse 的失败成本
-        bool isCompact = DateConverter.IsCompactDate( value );
+        bool isCompact = IsCompactDate( value );
+        if ( isCompact && DateTextParser.TryParseCompact( value, out result ) )
+            return true;
+        if ( DateTextParser.TryParseIso( value, out result ) )
+            return true;
         if ( isCompact && DateTime.TryParseExact( value, DatePatterns, InvariantCulture, DateTimeStyles.None, out DateTime datetime ) ) {
             result = datetime;
             return true;
@@ -559,19 +631,32 @@ public static class CharSpanParser {
     /// </summary>
     private static bool TryParseUnixTimestamp( ReadOnlySpan<char> value, out DateTime result ) {
         result = default;
-        if ( value.Length != 10 && value.Length != 13 )
+        if( value.Length < 10 )
             return false;
-        foreach ( var c in value ) {
-            if ( char.IsDigit( c ) == false )
+        foreach( var c in value ) {
+            if( char.IsDigit( c ) == false )
                 return false;
         }
-        if ( long.TryParse( value, out long num ) ) {
-            if ( TimestampHelper.TryConvert( num, out var date ) ) {
+        if( long.TryParse( value, NumberStyles.None, InvariantCulture, out long num ) ) {
+            if( TimestampHelper.TryConvert( num, out var date ) ) {
                 result = date;
                 return true;
             }
         }
         return false;
+    }
+
+    /// <summary>
+    /// 是否为紧凑日期(8位日期或14位日期时间,全部为数字)
+    /// </summary>
+    private static bool IsCompactDate( ReadOnlySpan<char> value ) {
+        if( value.Length != 8 && value.Length != 14 )
+            return false;
+        for( int i = 0; i < value.Length; i++ ) {
+            if( (uint)( value[i] - '0' ) > 9 )
+                return false;
+        }
+        return true;
     }
 
     /// <summary>
@@ -676,10 +761,9 @@ public static class CharSpanParser {
     }
 
     /// <summary>
-    /// 解析为可空 Guid
+    /// 解析为可空 Guid,跳过泛型分发与 FromGuid 桥接
     /// </summary>
     /// <param name="input">输入值</param>
-    /// <remarks>热路径专用:跳过泛型分发与 FromGuid 桥接,行为与 Parse&lt;Guid?&gt; 一致</remarks>
     internal static Guid? ParseGuidOrNull( ReadOnlySpan<char> input ) {
         return TryParseGuid( input, out Guid result ) ? result : null;
     }
@@ -740,7 +824,7 @@ public static class CharSpanParser {
     }
 
     /// <summary>
-    /// 解析为 object 类型
+    /// 解析为 object 类型,string 作为最后兜底,保证前面的数值/时间分支可达
     /// </summary>
     private static bool TryParseObject<T>( ReadOnlySpan<char> value, out T result ) {
         result = default;
@@ -772,11 +856,6 @@ public static class CharSpanParser {
         }
         if ( TryParseDateTime( value, out DateTime dateTimeValue ) ) {
             obj = dateTimeValue;
-            result = (T)obj;
-            return true;
-        }
-        if ( TryParseString( value, out string stringValue ) ) {
-            obj = stringValue;
             result = (T)obj;
             return true;
         }
@@ -837,6 +916,11 @@ public static class CharSpanParser {
         }
         if ( TryParseULong( value, out ulong ulongValue, false ) ) {
             obj = ulongValue;
+            result = (T)obj;
+            return true;
+        }
+        if ( TryParseString( value, out string stringValue ) ) {
+            obj = stringValue;
             result = (T)obj;
             return true;
         }
