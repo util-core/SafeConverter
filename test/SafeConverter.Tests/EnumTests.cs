@@ -121,7 +121,7 @@ public class EnumTests {
         Assert.Equal( TestLong.Small, value );
         Assert.True( EnumParser.TryParse<TestLong>( "1", out value ) );
         Assert.Equal( TestLong.Small, value );
-        // 超出 int 范围的成员:值映射表以 int 为键,解析失败返回 false(Util 同语义)
+        // 超出 int 范围的成员:值映射表以 int 为键,解析失败返回 false
         Assert.False( EnumParser.TryParse<TestLong>( "Big", out _ ) );
         Assert.False( EnumParser.TryParse<TestLong>( "9223372036854775807", out _ ) );
     }

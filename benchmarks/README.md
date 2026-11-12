@@ -1,6 +1,6 @@
 # SafeConverter 性能基准
 
-基于 BenchmarkDotNet 的基准工程,用于复现并守护 [迁移方案](../document/migration-plan.md) 中的性能主张:
+基于 BenchmarkDotNet 的基准工程,用于复现并守护性能主张:
 
 - **0 分配**:`Allocated` 列中 SafeConverter 路径应为 `0 B`(`ToList` 等返回集合的 API 除外);
 - **失败路径收益**:脏数据下与 `System.Convert` + `try/catch` 对照;
@@ -46,9 +46,7 @@ dotnet run -c Release --project benchmarks/SafeConverter.Benchmarks -- --job dry
 
 ## 基线
 
-历史基线数字固化在 [迁移方案 2.1 / 3.2 节](../document/migration-plan.md)(2026-11-12, .NET 10)。本工程不把数字写死在代码里,回归时以同机复跑的结果为准。
-
-2026-11-12 热路径优化(含前后对照)见 [performance-optimization.md](../document/performance-optimization.md)。
+历史基线数字与 2026-11-12 热路径优化前后对照见 [performance-optimization.md](../document/performance-optimization.md)。本工程不把数字写死在代码里,回归时以同机复跑的结果为准。
 
 ## 说明
 

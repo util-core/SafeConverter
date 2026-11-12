@@ -291,6 +291,13 @@ public sealed class EnumMetaGenerator : IIncrementalGenerator {
     private static string BuildMetaClass( EnumInfo info, string className, ImportScope scope ) {
         var enumRef = scope.Reference( info.FullName );
         var underlyingRef = scope.Reference( info.UnderlyingType );
+        var enumMetaRef = scope.Reference( "SafeConverter.IEnumMeta" );
+        var typeRef = scope.Reference( "System.Type" );
+        var readOnlyDictionaryRef = scope.Reference( "System.Collections.Generic.IReadOnlyDictionary" );
+        var dictionaryRef = scope.Reference( "System.Collections.Generic.Dictionary" );
+        var stringComparerRef = scope.Reference( "System.StringComparer" );
+        var systemEnumRef = scope.Reference( "System.Enum" );
+        var readOnlySpanRef = scope.Reference( "System.ReadOnlySpan" );
         var byValue = new Dictionary<int, EnumMember>();
         foreach( var member in info.Members ) {
             // 别名值成员与运行时 Enum.GetName 口径对齐:同值取先声明的成员,运行时对同值成员返回先声明者,生成侧钉住先声明者保证确定性
@@ -303,16 +310,16 @@ public sealed class EnumMetaGenerator : IIncrementalGenerator {
         builder.AppendLine( "/// <summary>" );
         builder.AppendLine( $"/// {TypeNameText.StripGlobal( info.FullName )} 枚举元数据" );
         builder.AppendLine( "/// </summary>" );
-        builder.AppendLine( $"internal sealed class {className} : IEnumMeta<{enumRef}>, IEnumMeta<{enumRef}?> {{" );
+        builder.AppendLine( $"internal sealed class {className} : {enumMetaRef}<{enumRef}>, {enumMetaRef}<{enumRef}?> {{" );
         builder.AppendLine( "    /// <summary>" );
         builder.AppendLine( "    /// 枚举基础数据类型" );
         builder.AppendLine( "    /// </summary>" );
-        builder.AppendLine( $"    public Type DataType => typeof( {underlyingRef} );" );
+        builder.AppendLine( $"    public {typeRef} DataType => typeof( {underlyingRef} );" );
         builder.AppendLine();
         builder.AppendLine( "    /// <summary>" );
         builder.AppendLine( "    /// 枚举名称到值映射字典" );
         builder.AppendLine( "    /// </summary>" );
-        builder.AppendLine( "    public IReadOnlyDictionary<string, int> NameToValueMap { get; } = new Dictionary<string, int>( StringComparer.OrdinalIgnoreCase ) {" );
+        builder.AppendLine( $"    public {readOnlyDictionaryRef}<string, int> NameToValueMap {{ get; }} = new {dictionaryRef}<string, int>( {stringComparerRef}.OrdinalIgnoreCase ) {{" );
         foreach( var member in info.Members )
             builder.AppendLine( $"        [{DefaultValueFormatter.Quote( member.Name )}] = {ToInt32( member.Value )}," );
         builder.AppendLine( "    };" );
@@ -320,7 +327,7 @@ public sealed class EnumMetaGenerator : IIncrementalGenerator {
         builder.AppendLine( "    /// <summary>" );
         builder.AppendLine( "    /// 枚举值到名称映射字典" );
         builder.AppendLine( "    /// </summary>" );
-        builder.AppendLine( "    public IReadOnlyDictionary<int, string> ValueToNameMap { get; } = new Dictionary<int, string>() {" );
+        builder.AppendLine( $"    public {readOnlyDictionaryRef}<int, string> ValueToNameMap {{ get; }} = new {dictionaryRef}<int, string>() {{" );
         foreach( var pair in byValue )
             builder.AppendLine( $"        [{pair.Key}] = {DefaultValueFormatter.Quote( pair.Value.Name )}," );
         builder.AppendLine( "    };" );
@@ -328,7 +335,7 @@ public sealed class EnumMetaGenerator : IIncrementalGenerator {
         builder.AppendLine( "    /// <summary>" );
         builder.AppendLine( "    /// 枚举值到描述映射字典" );
         builder.AppendLine( "    /// </summary>" );
-        builder.AppendLine( "    public IReadOnlyDictionary<int, string> ValueToDescriptionMap { get; } = new Dictionary<int, string>() {" );
+        builder.AppendLine( $"    public {readOnlyDictionaryRef}<int, string> ValueToDescriptionMap {{ get; }} = new {dictionaryRef}<int, string>() {{" );
         foreach( var pair in byValue )
             builder.AppendLine( $"        [{pair.Key}] = {DefaultValueFormatter.Quote( pair.Value.Description ?? pair.Value.Name )}," );
         builder.AppendLine( "    };" );
@@ -336,15 +343,15 @@ public sealed class EnumMetaGenerator : IIncrementalGenerator {
         builder.AppendLine( "    /// <summary>" );
         builder.AppendLine( "    /// 解析枚举成员名或值" );
         builder.AppendLine( "    /// </summary>" );
-        builder.AppendLine( $"    public bool TryParse( ReadOnlySpan<char> input, out {enumRef} value ) {{" );
-        builder.AppendLine( "        return Enum.TryParse( input, true, out value );" );
+        builder.AppendLine( $"    public bool TryParse( {readOnlySpanRef}<char> input, out {enumRef} value ) {{" );
+        builder.AppendLine( $"        return {systemEnumRef}.TryParse( input, true, out value );" );
         builder.AppendLine( "    }" );
         builder.AppendLine();
         builder.AppendLine( "    /// <summary>" );
         builder.AppendLine( "    /// 解析枚举成员名或值,可空返回" );
         builder.AppendLine( "    /// </summary>" );
-        builder.AppendLine( $"    public bool TryParse( ReadOnlySpan<char> input, out {enumRef}? value ) {{" );
-        builder.AppendLine( $"        if( Enum.TryParse<{enumRef}>( input, true, out var result ) ) {{" );
+        builder.AppendLine( $"    public bool TryParse( {readOnlySpanRef}<char> input, out {enumRef}? value ) {{" );
+        builder.AppendLine( $"        if( {systemEnumRef}.TryParse<{enumRef}>( input, true, out var result ) ) {{" );
         builder.AppendLine( "            value = result;" );
         builder.AppendLine( "            return true;" );
         builder.AppendLine( "        }" );
@@ -355,8 +362,8 @@ public sealed class EnumMetaGenerator : IIncrementalGenerator {
         builder.AppendLine( "    /// <summary>" );
         builder.AppendLine( "    /// 解析枚举成员名或值" );
         builder.AppendLine( "    /// </summary>" );
-        builder.AppendLine( "    public bool TryParse( ReadOnlySpan<char> input, out int value ) {" );
-        builder.AppendLine( $"        if( Enum.TryParse<{enumRef}>( input, true, out var result ) ) {{" );
+        builder.AppendLine( $"    public bool TryParse( {readOnlySpanRef}<char> input, out int value ) {{" );
+        builder.AppendLine( $"        if( {systemEnumRef}.TryParse<{enumRef}>( input, true, out var result ) ) {{" );
         builder.AppendLine( "            value = (int)result;" );
         builder.AppendLine( "            return true;" );
         builder.AppendLine( "        }" );
