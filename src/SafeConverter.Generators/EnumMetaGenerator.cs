@@ -26,7 +26,7 @@ public sealed class EnumMetaGenerator : IIncrementalGenerator {
                 .Where( static infos => infos.IsEmpty == false )
                 .SelectMany( static ( infos, _ ) => infos )
                 .Collect()
-                .Select( static ( infos, _ ) => new EnumInfoCollection( infos.ToImmutableArray() ) );
+                .Select( static ( infos, _ ) => new EnumInfoCollection( infos ) );
         var enums = context.CompilationProvider
                 .Select( static ( compilation, _ ) => new EnumMetaPipeline( new EnumInfoCollection( Collect( compilation ) ), EnumMetaIgnoreFilter.Read( compilation ) ) );
         var index = context.CompilationProvider
@@ -191,6 +191,8 @@ public sealed class EnumMetaGenerator : IIncrementalGenerator {
             return false;
         if( IsOpenGenericContainer( type ) )
             return false;
+        if( IsFileLocalChain( type ) )
+            return false;
         if( compilation.IsSymbolAccessibleWithin( type, compilation.Assembly ) == false )
             return false;
         return IsExternal( compilation, type ) == false || IsPublicChain( type );
@@ -211,6 +213,17 @@ public sealed class EnumMetaGenerator : IIncrementalGenerator {
                 return false;
         }
         return true;
+    }
+
+    /// <summary>
+    /// 枚举或其包含类型是否为文件局部类型,这类枚举无法被其它文件的产物引用
+    /// </summary>
+    private static bool IsFileLocalChain( INamedTypeSymbol type ) {
+        for( var current = type; current != null; current = current.ContainingType ) {
+            if( current.IsFileLocal )
+                return true;
+        }
+        return false;
     }
 
     /// <summary>
@@ -323,6 +336,7 @@ public sealed class EnumMetaGenerator : IIncrementalGenerator {
         var systemEnumRef = scope.Reference( "System.Enum" );
         var readOnlySpanRef = scope.Reference( "System.ReadOnlySpan" );
         var byValue = new Dictionary<decimal, EnumMember>();
+        var byName = new HashSet<string>( StringComparer.OrdinalIgnoreCase );
         foreach( var member in info.Members ) {
             // 别名值成员与运行时 Enum.GetName 口径对齐:同值取先声明的成员,运行时对同值成员返回先声明者,生成侧钉住先声明者保证确定性
             if( TryToDecimal( member.Value, out decimal key ) == false )
@@ -352,6 +366,8 @@ public sealed class EnumMetaGenerator : IIncrementalGenerator {
         builder.AppendLine( $"    public {readOnlyDictionaryRef}<string, {int128Ref}> NameToValueMap {{ get; }} = new {dictionaryRef}<string, {int128Ref}>( {stringComparerRef}.OrdinalIgnoreCase ) {{" );
         foreach( var member in info.Members ) {
             if( TryToDecimal( member.Value, out decimal value ) == false )
+                continue;
+            if( byName.Add( member.Name ) == false )
                 continue;
             builder.AppendLine( $"        [{DefaultValueFormatter.Quote( member.Name )}] = {FormatValue( member.Value )}," );
         }

@@ -25,6 +25,7 @@ public static class EnumParser {
     [EnumParse]
     public static bool TryParse<T>( ReadOnlySpan<byte> input, out T result ) {
         result = default;
+        input = SpanCleaner.Clean( input );
         if( input.IsEmpty || TypeMeta<T>.IsEnum == false )
             return false;
         int maxCharCount = input.Length;
@@ -54,6 +55,7 @@ public static class EnumParser {
     [EnumParse]
     public static bool TryParse<T>( ReadOnlySpan<char> value, out T result ) {
         result = default;
+        value = SpanCleaner.Clean( value );
         if( value.IsEmpty || TypeMeta<T>.IsEnum == false )
             return false;
         var meta = EnumMeta<T>.Meta;
@@ -62,9 +64,9 @@ public static class EnumParser {
             return false;
         if( typed.TryParse( value, out T parsed ) == false )
             return false;
-        // 名称由 TryParse 自身保证已定义;数字/符号/逗号/空白输入,以及非 int 底层,
-        // 需要用原始值映射校验(Flags 允许已定义位的合法组合)
-        if( meta.DataType != typeof( int ) || NeedsDefinitionCheck( value ) ) {
+        // 非 Flags 枚举始终校验原始值是否已定义;Flags 的纯数字/符号/逗号/空白输入
+        // 需要额外校验(名称组合与名称均由 Enum.TryParse 保证成员存在,已定义位组合合法)
+        if( meta.IsFlags == false || meta.DataType != typeof( int ) || NeedsDefinitionCheck( value ) ) {
             Int128? rawValue = EnumHelper.GetRawValue( parsed );
             if( rawValue.HasValue == false || EnumHelper.IsDefinedValue( meta, rawValue.Value ) == false )
                 return false;

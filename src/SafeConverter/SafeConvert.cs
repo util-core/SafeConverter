@@ -446,8 +446,9 @@ public static partial class SafeConvert {
     /// 将float转换为byte?
     /// </summary>
     private static byte? ConvertToByte( float value ) {
-        if ( value >= 0 && value <= byte.MaxValue )
-            return (byte)MathF.Truncate( value );
+        float trunc = MathF.Truncate( value );
+        if ( trunc >= 0 && trunc <= byte.MaxValue )
+            return (byte)trunc;
         return null;
     }
 
@@ -455,8 +456,9 @@ public static partial class SafeConvert {
     /// 将double转换为byte?
     /// </summary>
     private static byte? ConvertToByte( double value ) {
-        if ( value >= 0 && value <= byte.MaxValue )
-            return (byte)Math.Truncate( value );
+        double trunc = Math.Truncate( value );
+        if ( trunc >= 0 && trunc <= byte.MaxValue )
+            return (byte)trunc;
         return null;
     }
 
@@ -464,8 +466,9 @@ public static partial class SafeConvert {
     /// 将decimal转换为byte?
     /// </summary>
     private static byte? ConvertToByte( decimal value ) {
-        if ( value >= 0 && value <= byte.MaxValue )
-            return (byte)decimal.Truncate( value );
+        decimal trunc = decimal.Truncate( value );
+        if ( trunc >= 0 && trunc <= byte.MaxValue )
+            return (byte)trunc;
         return null;
     }
 
@@ -727,8 +730,9 @@ public static partial class SafeConvert {
     /// 将float转换为sbyte?
     /// </summary>
     private static sbyte? ConvertToSByte( float value ) {
-        if ( value >= sbyte.MinValue && value <= sbyte.MaxValue )
-            return (sbyte)MathF.Truncate( value );
+        float trunc = MathF.Truncate( value );
+        if ( trunc >= sbyte.MinValue && trunc <= sbyte.MaxValue )
+            return (sbyte)trunc;
         return null;
     }
 
@@ -736,8 +740,9 @@ public static partial class SafeConvert {
     /// 将double转换为sbyte?
     /// </summary>
     private static sbyte? ConvertToSByte( double value ) {
-        if ( value >= sbyte.MinValue && value <= sbyte.MaxValue )
-            return (sbyte)Math.Truncate( value );
+        double trunc = Math.Truncate( value );
+        if ( trunc >= sbyte.MinValue && trunc <= sbyte.MaxValue )
+            return (sbyte)trunc;
         return null;
     }
 
@@ -745,8 +750,9 @@ public static partial class SafeConvert {
     /// 将decimal转换为sbyte?
     /// </summary>
     private static sbyte? ConvertToSByte( decimal value ) {
-        if ( value >= sbyte.MinValue && value <= sbyte.MaxValue )
-            return (sbyte)decimal.Truncate( value );
+        decimal trunc = decimal.Truncate( value );
+        if ( trunc >= sbyte.MinValue && trunc <= sbyte.MaxValue )
+            return (sbyte)trunc;
         return null;
     }
 
@@ -1671,7 +1677,7 @@ public static partial class SafeConvert {
     /// </summary>
     private static int? ConvertToInt( float value ) {
         float trunc = MathF.Truncate( value );
-        if ( trunc >= int.MinValue && trunc <= int.MaxValue )
+        if ( trunc >= -2147483648f && trunc < 2147483648f )
             return (int)trunc;
         return null;
     }
@@ -1993,7 +1999,7 @@ public static partial class SafeConvert {
     /// </summary>
     private static uint? ConvertToUInt( float value ) {
         float trunc = MathF.Truncate( value );
-        if ( trunc >= 0 && trunc <= uint.MaxValue )
+        if ( trunc >= 0 && trunc < 4294967296f )
             return (uint)trunc;
         return null;
     }
@@ -3309,8 +3315,9 @@ public static partial class SafeConvert {
     /// 转换为日期时间
     /// </summary>
     /// <param name="input">输入值</param>
-    public static DateTime ToDateTime( ReadOnlySpan<byte> input ) {
-        return ToDateTimeOrNull( input ) ?? default;
+    /// <param name="isLittleEndian">是否小端序,默认值: true</param>
+    public static DateTime ToDateTime( ReadOnlySpan<byte> input, bool isLittleEndian = true ) {
+        return ToDateTimeOrNull( input, isLittleEndian ) ?? default;
     }
 
     #endregion
@@ -3342,6 +3349,10 @@ public static partial class SafeConvert {
             return ConvertToDateTime( GenericTypeConverter.ToInt( input ) );
         if ( typeof( T ) == typeof( int? ) )
             return ConvertToDateTime( GenericTypeConverter.ToNullableInt( input ).Value );
+        if ( typeof( T ) == typeof( uint ) )
+            return ConvertToDateTime( GenericTypeConverter.ToUInt( input ) );
+        if ( typeof( T ) == typeof( uint? ) )
+            return ConvertToDateTime( GenericTypeConverter.ToNullableUInt( input ).Value );
         if ( typeof( T ) == typeof( char ) )
             return ConvertToDateTime( (long)GenericTypeConverter.ToChar( input ) );
         if ( TypeMeta<T>.IsEnum ) {
@@ -3406,8 +3417,9 @@ public static partial class SafeConvert {
     /// 转换为可空日期时间
     /// </summary>
     /// <param name="input">输入值</param>
-    public static DateTime? ToDateTimeOrNull( ReadOnlySpan<byte> input ) {
-        return BufferConvert.ReadDateTimeOrNull( input );
+    /// <param name="isLittleEndian">是否小端序,默认值: true</param>
+    public static DateTime? ToDateTimeOrNull( ReadOnlySpan<byte> input, bool isLittleEndian = true ) {
+        return BufferConvert.ReadDateTimeOrNull( input, isLittleEndian );
     }
 
     #endregion
@@ -3444,8 +3456,9 @@ public static partial class SafeConvert {
     /// 转换为 Guid
     /// </summary>
     /// <param name="input">输入值</param>
-    public static Guid ToGuid( ReadOnlySpan<byte> input ) {
-        return ToGuidOrNull( input ) ?? Guid.Empty;
+    /// <param name="isLittleEndian">是否小端序,默认值: true</param>
+    public static Guid ToGuid( ReadOnlySpan<byte> input, bool isLittleEndian = true ) {
+        return ToGuidOrNull( input, isLittleEndian ) ?? Guid.Empty;
     }
 
     #endregion
@@ -3506,8 +3519,202 @@ public static partial class SafeConvert {
     /// 转换为可空 Guid
     /// </summary>
     /// <param name="input">输入字节只读跨度</param>
-    public static Guid? ToGuidOrNull( ReadOnlySpan<byte> input ) {
-        return BufferConvert.ReadGuidOrNull( input );
+    /// <param name="isLittleEndian">是否小端序,默认值: true</param>
+    public static Guid? ToGuidOrNull( ReadOnlySpan<byte> input, bool isLittleEndian = true ) {
+        return BufferConvert.ReadGuidOrNull( input, isLittleEndian );
+    }
+
+    #endregion
+
+    #region TimeSpan / DateTimeOffset / DateOnly / TimeOnly / char
+
+    /// <summary>
+    /// 转换为时间跨度
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static TimeSpan ToTimeSpan( string input ) {
+        return ToTimeSpanOrNull( input ) ?? default;
+    }
+
+    /// <summary>
+    /// 转换为时间跨度
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static TimeSpan ToTimeSpan( ReadOnlySpan<char> input ) {
+        return ToTimeSpanOrNull( input ) ?? default;
+    }
+
+    /// <summary>
+    /// 转换为时间跨度,字节跨度按 Ticks 二进制读取
+    /// </summary>
+    /// <param name="input">输入值</param>
+    /// <param name="isLittleEndian">是否小端序,默认值: true</param>
+    public static TimeSpan ToTimeSpan( ReadOnlySpan<byte> input, bool isLittleEndian = true ) {
+        return ToTimeSpanOrNull( input, isLittleEndian ) ?? default;
+    }
+
+    /// <summary>
+    /// 转换为可空时间跨度
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static TimeSpan? ToTimeSpanOrNull( string input ) {
+        if( input == null )
+            return null;
+        return TimeSpanParser.TryParse( input, out TimeSpan result ) ? result : null;
+    }
+
+    /// <summary>
+    /// 转换为可空时间跨度
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static TimeSpan? ToTimeSpanOrNull( ReadOnlySpan<char> input ) {
+        return TimeSpanParser.TryParse( input, out TimeSpan result ) ? result : null;
+    }
+
+    /// <summary>
+    /// 转换为可空时间跨度,字节跨度按 Ticks 二进制读取
+    /// </summary>
+    /// <param name="input">输入值</param>
+    /// <param name="isLittleEndian">是否小端序,默认值: true</param>
+    public static TimeSpan? ToTimeSpanOrNull( ReadOnlySpan<byte> input, bool isLittleEndian = true ) {
+        long? ticks = BufferConvert.ReadInt64OrNull( input, isLittleEndian );
+        return ticks.HasValue ? new TimeSpan( ticks.Value ) : null;
+    }
+
+    /// <summary>
+    /// 转换为带偏移时间
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static DateTimeOffset ToDateTimeOffset( string input ) {
+        return ToDateTimeOffsetOrNull( input ) ?? default;
+    }
+
+    /// <summary>
+    /// 转换为带偏移时间
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static DateTimeOffset ToDateTimeOffset( ReadOnlySpan<char> input ) {
+        return CharSpanParser.Parse<DateTimeOffset>( input );
+    }
+
+    /// <summary>
+    /// 转换为可空带偏移时间
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static DateTimeOffset? ToDateTimeOffsetOrNull( string input ) {
+        if( input == null )
+            return null;
+        return CharSpanParser.TryParse<DateTimeOffset>( input, out DateTimeOffset result ) ? result : null;
+    }
+
+    /// <summary>
+    /// 转换为可空带偏移时间
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static DateTimeOffset? ToDateTimeOffsetOrNull( ReadOnlySpan<char> input ) {
+        return CharSpanParser.TryParse<DateTimeOffset>( input, out DateTimeOffset result ) ? result : null;
+    }
+
+    /// <summary>
+    /// 转换为日期
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static DateOnly ToDateOnly( string input ) {
+        return ToDateOnlyOrNull( input ) ?? default;
+    }
+
+    /// <summary>
+    /// 转换为日期
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static DateOnly ToDateOnly( ReadOnlySpan<char> input ) {
+        return CharSpanParser.Parse<DateOnly>( input );
+    }
+
+    /// <summary>
+    /// 转换为可空日期
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static DateOnly? ToDateOnlyOrNull( string input ) {
+        if( input == null )
+            return null;
+        return CharSpanParser.TryParse<DateOnly>( input, out DateOnly result ) ? result : null;
+    }
+
+    /// <summary>
+    /// 转换为可空日期
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static DateOnly? ToDateOnlyOrNull( ReadOnlySpan<char> input ) {
+        return CharSpanParser.TryParse<DateOnly>( input, out DateOnly result ) ? result : null;
+    }
+
+    /// <summary>
+    /// 转换为时间
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static TimeOnly ToTimeOnly( string input ) {
+        return ToTimeOnlyOrNull( input ) ?? default;
+    }
+
+    /// <summary>
+    /// 转换为时间
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static TimeOnly ToTimeOnly( ReadOnlySpan<char> input ) {
+        return CharSpanParser.Parse<TimeOnly>( input );
+    }
+
+    /// <summary>
+    /// 转换为可空时间
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static TimeOnly? ToTimeOnlyOrNull( string input ) {
+        if( input == null )
+            return null;
+        return CharSpanParser.TryParse<TimeOnly>( input, out TimeOnly result ) ? result : null;
+    }
+
+    /// <summary>
+    /// 转换为可空时间
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static TimeOnly? ToTimeOnlyOrNull( ReadOnlySpan<char> input ) {
+        return CharSpanParser.TryParse<TimeOnly>( input, out TimeOnly result ) ? result : null;
+    }
+
+    /// <summary>
+    /// 转换为字符
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static char ToChar( string input ) {
+        return ToCharOrNull( input ) ?? default;
+    }
+
+    /// <summary>
+    /// 转换为字符
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static char ToChar( ReadOnlySpan<char> input ) {
+        return CharSpanParser.Parse<char>( input );
+    }
+
+    /// <summary>
+    /// 转换为可空字符
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static char? ToCharOrNull( string input ) {
+        if( input == null )
+            return null;
+        return CharSpanParser.TryParse<char>( input, out char result ) ? result : null;
+    }
+
+    /// <summary>
+    /// 转换为可空字符
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static char? ToCharOrNull( ReadOnlySpan<char> input ) {
+        return CharSpanParser.TryParse<char>( input, out char result ) ? result : null;
     }
 
     #endregion
@@ -3638,6 +3845,14 @@ public static partial class SafeConvert {
             DateTime? nullableValue = GenericTypeConverter.ToNullableDateTime( input );
             return BufferConvert.ToBytes( nullableValue.Value, isLittleEndian );
         }
+        if ( typeof( T ) == typeof( TimeSpan ) ) {
+            TimeSpan value = GenericTypeConverter.ToTimeSpan( input );
+            return BufferConvert.ToBytes( value, isLittleEndian );
+        }
+        if ( typeof( T ) == typeof( TimeSpan? ) ) {
+            TimeSpan? nullableValue = GenericTypeConverter.ToNullableTimeSpan( input );
+            return BufferConvert.ToBytes( nullableValue.Value, isLittleEndian );
+        }
         if ( typeof( T ) == typeof( Guid ) ) {
             Guid value = GenericTypeConverter.ToGuid( input );
             return BufferConvert.ToBytes( value, isLittleEndian );
@@ -3695,7 +3910,7 @@ public static partial class SafeConvert {
             return result;
         foreach ( var item in input.Split( ',' ) ) {
             ReadOnlySpan<char> segment = input[item];
-            if ( segment.IsEmpty )
+            if ( SpanCleaner.Clean( segment ).IsEmpty )
                 continue;
             if ( CharSpanParser.TryParse<T>( segment, out var value ) )
                 result.Add( value );
@@ -3984,7 +4199,9 @@ public static partial class SafeConvert {
     [EnumParse]
     public static TResult To<TInput, TResult>( TInput input ) {
         if ( input == null )
-            return default;        
+            return default;
+        if ( typeof( TInput ) == typeof( object ) )
+            return To<TResult>( (object)input );
         if ( typeof( TResult ) == typeof( int ) ) {
             int value = ToInt( input );
             return GenericTypeConverter.FromInt<TResult>( value );
@@ -4034,7 +4251,85 @@ public static partial class SafeConvert {
             if ( nullableValue == null )
                 return default;
             return GenericTypeConverter.FromGuid<TResult>( nullableValue.Value );
-        }        
+        }
+        if ( typeof( TResult ) == typeof( char ) ) {
+            if ( input is string text && CharSpanParser.TryParse<char>( text, out char parsedChar ) )
+                return GenericTypeConverter.FromChar<TResult>( parsedChar );
+            if ( input is byte[] charBytes && BufferConvert.ReadCharOrNull( charBytes ) is char binaryChar )
+                return GenericTypeConverter.FromChar<TResult>( binaryChar );
+            if ( typeof( TInput ) == typeof( char ) )
+                return GenericTypeConverter.FromChar<TResult>( GenericTypeConverter.ToChar( input ) );
+            return default;
+        }
+        if ( typeof( TResult ) == typeof( char? ) ) {
+            if ( input is string text && CharSpanParser.TryParse<char?>( text, out char? parsedChar ) )
+                return (TResult)(object)parsedChar;
+            if ( input is byte[] charBytes )
+                return (TResult)(object)BufferConvert.ReadCharOrNull( charBytes );
+            if ( typeof( TInput ) == typeof( char ) )
+                return (TResult)(object)(char?)GenericTypeConverter.ToChar( input );
+            return default;
+        }
+        if ( typeof( TResult ) == typeof( TimeSpan ) ) {
+            if ( input is TimeSpan timeSpan )
+                return (TResult)(object)timeSpan;
+            if ( input is string timeSpanText && TimeSpanParser.TryParse( timeSpanText, out TimeSpan parsedTimeSpan ) )
+                return (TResult)(object)parsedTimeSpan;
+            if ( input is byte[] timeSpanBytes && BufferConvert.ReadInt64OrNull( timeSpanBytes ) is long ticks )
+                return (TResult)(object)new TimeSpan( ticks );
+            return default;
+        }
+        if ( typeof( TResult ) == typeof( TimeSpan? ) ) {
+            if ( input is TimeSpan timeSpan )
+                return (TResult)(object)(TimeSpan?)timeSpan;
+            if ( input is string timeSpanText && TimeSpanParser.TryParse( timeSpanText, out TimeSpan parsedTimeSpan ) )
+                return (TResult)(object)(TimeSpan?)parsedTimeSpan;
+            if ( input is byte[] timeSpanBytes && BufferConvert.ReadInt64OrNull( timeSpanBytes ) is long ticks )
+                return (TResult)(object)(TimeSpan?)new TimeSpan( ticks );
+            return default;
+        }
+        if ( typeof( TResult ) == typeof( DateTimeOffset ) ) {
+            if ( input is DateTimeOffset offset )
+                return (TResult)(object)offset;
+            if ( input is string offsetText )
+                return GenericTypeConverter.FromDateTimeOffset<TResult>( CharSpanParser.Parse<DateTimeOffset>( offsetText ) );
+            return default;
+        }
+        if ( typeof( TResult ) == typeof( DateTimeOffset? ) ) {
+            if ( input is DateTimeOffset offset )
+                return (TResult)(object)(DateTimeOffset?)offset;
+            if ( input is string offsetText )
+                return (TResult)(object)CharSpanParser.Parse<DateTimeOffset?>( offsetText );
+            return default;
+        }
+        if ( typeof( TResult ) == typeof( DateOnly ) ) {
+            if ( input is DateOnly dateOnly )
+                return (TResult)(object)dateOnly;
+            if ( input is string dateText )
+                return GenericTypeConverter.FromDateOnly<TResult>( CharSpanParser.Parse<DateOnly>( dateText ) );
+            return default;
+        }
+        if ( typeof( TResult ) == typeof( DateOnly? ) ) {
+            if ( input is DateOnly dateOnly )
+                return (TResult)(object)(DateOnly?)dateOnly;
+            if ( input is string dateText )
+                return (TResult)(object)CharSpanParser.Parse<DateOnly?>( dateText );
+            return default;
+        }
+        if ( typeof( TResult ) == typeof( TimeOnly ) ) {
+            if ( input is TimeOnly timeOnly )
+                return (TResult)(object)timeOnly;
+            if ( input is string timeText )
+                return GenericTypeConverter.FromTimeOnly<TResult>( CharSpanParser.Parse<TimeOnly>( timeText ) );
+            return default;
+        }
+        if ( typeof( TResult ) == typeof( TimeOnly? ) ) {
+            if ( input is TimeOnly timeOnly )
+                return (TResult)(object)(TimeOnly?)timeOnly;
+            if ( input is string timeText )
+                return (TResult)(object)CharSpanParser.Parse<TimeOnly?>( timeText );
+            return default;
+        }
         if ( TypeMeta<TResult>.IsEnum )
             return EnumHelper.Parse<TInput, TResult>( input );
         if ( typeof( TResult ) == typeof( long ) ) {
@@ -4058,8 +4353,6 @@ public static partial class SafeConvert {
     /// 使用固定区域文化格式化,格式化异常时返回空字符串
     /// </summary>
     private static string ToInvariantString( object input ) {
-        if( input == null )
-            return null;
         if( input is IFormattable formattable ) {
             try {
                 return formattable.ToString( null, CultureInfo.InvariantCulture );
@@ -4491,8 +4784,9 @@ public static partial class SafeConvert {
     /// </summary>
     /// <typeparam name="T">目标类型</typeparam>
     /// <param name="input">输入值</param>
+    /// <param name="isLittleEndian">是否小端序,默认值: true</param>
     [EnumParse]
-    public static T To<T>( ReadOnlySpan<byte> input ) {
+    public static T To<T>( ReadOnlySpan<byte> input, bool isLittleEndian = true ) {
         Type targetType = typeof( T );
         if ( targetType == typeof( bool ) )
             return GenericTypeConverter.FromBool<T>( BufferConvert.ReadBoolOrNull( input ) ?? false );
@@ -4507,63 +4801,63 @@ public static partial class SafeConvert {
         if ( targetType == typeof( sbyte? ) )
             return (T)(object)BufferConvert.ReadSByteOrNull( input );
         if ( targetType == typeof( short ) )
-            return GenericTypeConverter.FromShort<T>( BufferConvert.ReadInt16OrNull( input ) ?? 0 );
+            return GenericTypeConverter.FromShort<T>( BufferConvert.ReadInt16OrNull( input, isLittleEndian ) ?? 0 );
         if ( targetType == typeof( short? ) )
-            return (T)(object)BufferConvert.ReadInt16OrNull( input );
+            return (T)(object)BufferConvert.ReadInt16OrNull( input, isLittleEndian );
         if ( targetType == typeof( ushort ) )
-            return GenericTypeConverter.FromUShort<T>( BufferConvert.ReadUInt16OrNull( input ) ?? 0 );
+            return GenericTypeConverter.FromUShort<T>( BufferConvert.ReadUInt16OrNull( input, isLittleEndian ) ?? 0 );
         if ( targetType == typeof( ushort? ) )
-            return (T)(object)BufferConvert.ReadUInt16OrNull( input );
+            return (T)(object)BufferConvert.ReadUInt16OrNull( input, isLittleEndian );
         if ( targetType == typeof( int ) )
-            return GenericTypeConverter.FromInt<T>( BufferConvert.ReadInt32OrNull( input ) ?? 0 );
+            return GenericTypeConverter.FromInt<T>( BufferConvert.ReadInt32OrNull( input, isLittleEndian ) ?? 0 );
         if ( targetType == typeof( int? ) )
-            return (T)(object)BufferConvert.ReadInt32OrNull( input );
+            return (T)(object)BufferConvert.ReadInt32OrNull( input, isLittleEndian );
         if ( targetType == typeof( uint ) )
-            return GenericTypeConverter.FromUInt<T>( BufferConvert.ReadUInt32OrNull( input ) ?? 0 );
+            return GenericTypeConverter.FromUInt<T>( BufferConvert.ReadUInt32OrNull( input, isLittleEndian ) ?? 0 );
         if ( targetType == typeof( uint? ) )
-            return (T)(object)BufferConvert.ReadUInt32OrNull( input );
+            return (T)(object)BufferConvert.ReadUInt32OrNull( input, isLittleEndian );
         if ( targetType == typeof( long ) )
-            return GenericTypeConverter.FromLong<T>( BufferConvert.ReadInt64OrNull( input ) ?? 0 );
+            return GenericTypeConverter.FromLong<T>( BufferConvert.ReadInt64OrNull( input, isLittleEndian ) ?? 0 );
         if ( targetType == typeof( long? ) )
-            return (T)(object)BufferConvert.ReadInt64OrNull( input );
+            return (T)(object)BufferConvert.ReadInt64OrNull( input, isLittleEndian );
         if ( targetType == typeof( ulong ) )
-            return GenericTypeConverter.FromULong<T>( BufferConvert.ReadUInt64OrNull( input ) ?? 0 );
+            return GenericTypeConverter.FromULong<T>( BufferConvert.ReadUInt64OrNull( input, isLittleEndian ) ?? 0 );
         if ( targetType == typeof( ulong? ) )
-            return (T)(object)BufferConvert.ReadUInt64OrNull( input );
+            return (T)(object)BufferConvert.ReadUInt64OrNull( input, isLittleEndian );
         if ( targetType == typeof( float ) )
-            return GenericTypeConverter.FromFloat<T>( BufferConvert.ReadSingleOrNull( input ) ?? 0f );
+            return GenericTypeConverter.FromFloat<T>( BufferConvert.ReadSingleOrNull( input, isLittleEndian ) ?? 0f );
         if ( targetType == typeof( float? ) )
-            return (T)(object)BufferConvert.ReadSingleOrNull( input );
+            return (T)(object)BufferConvert.ReadSingleOrNull( input, isLittleEndian );
         if ( targetType == typeof( double ) )
-            return GenericTypeConverter.FromDouble<T>( BufferConvert.ReadDoubleOrNull( input ) ?? 0d );
+            return GenericTypeConverter.FromDouble<T>( BufferConvert.ReadDoubleOrNull( input, isLittleEndian ) ?? 0d );
         if ( targetType == typeof( double? ) )
-            return (T)(object)BufferConvert.ReadDoubleOrNull( input );
+            return (T)(object)BufferConvert.ReadDoubleOrNull( input, isLittleEndian );
         if ( targetType == typeof( decimal ) )
-            return GenericTypeConverter.FromDecimal<T>( BufferConvert.ReadDecimalOrNull( input ) ?? 0m );
+            return GenericTypeConverter.FromDecimal<T>( BufferConvert.ReadDecimalOrNull( input, isLittleEndian ) ?? 0m );
         if ( targetType == typeof( decimal? ) )
-            return (T)(object)BufferConvert.ReadDecimalOrNull( input );
+            return (T)(object)BufferConvert.ReadDecimalOrNull( input, isLittleEndian );
         if ( targetType == typeof( char ) )
-            return GenericTypeConverter.FromChar<T>( BufferConvert.ReadCharOrNull( input ) ?? '\0' );
+            return GenericTypeConverter.FromChar<T>( BufferConvert.ReadCharOrNull( input, isLittleEndian ) ?? '\0' );
         if ( targetType == typeof( char? ) )
-            return (T)(object)BufferConvert.ReadCharOrNull( input );
+            return (T)(object)BufferConvert.ReadCharOrNull( input, isLittleEndian );
         if ( targetType == typeof( DateTime ) )
-            return GenericTypeConverter.FromDateTime<T>( BufferConvert.ReadDateTimeOrNull( input ) ?? default );
+            return GenericTypeConverter.FromDateTime<T>( BufferConvert.ReadDateTimeOrNull( input, isLittleEndian ) ?? default );
         if ( targetType == typeof( DateTime? ) )
-            return (T)(object)BufferConvert.ReadDateTimeOrNull( input );
+            return (T)(object)BufferConvert.ReadDateTimeOrNull( input, isLittleEndian );
         if ( targetType == typeof( Guid ) )
-            return GenericTypeConverter.FromGuid<T>( BufferConvert.ReadGuidOrNull( input ) ?? Guid.Empty );
+            return GenericTypeConverter.FromGuid<T>( BufferConvert.ReadGuidOrNull( input, isLittleEndian ) ?? Guid.Empty );
         if ( targetType == typeof( Guid? ) )
-            return (T)(object)BufferConvert.ReadGuidOrNull( input );
+            return (T)(object)BufferConvert.ReadGuidOrNull( input, isLittleEndian );
         if ( targetType == typeof( string ) )
             return GenericTypeConverter.FromString<T>( BufferConvert.ReadString( input ) );
         if ( targetType == typeof( byte[] ) )
             return GenericTypeConverter.FromByteArray<T>( input.ToArray() );
         if ( targetType == typeof( TimeSpan ) ) {
-            long? ticks = BufferConvert.ReadInt64OrNull( input );
+            long? ticks = BufferConvert.ReadInt64OrNull( input, isLittleEndian );
             return GenericTypeConverter.FromTimeSpan<T>( ticks.HasValue ? new TimeSpan( ticks.Value ) : default );
         }
         if ( targetType == typeof( TimeSpan? ) ) {
-            long? ticks = BufferConvert.ReadInt64OrNull( input );
+            long? ticks = BufferConvert.ReadInt64OrNull( input, isLittleEndian );
             return (T)(object)( ticks.HasValue ? new TimeSpan( ticks.Value ) : (TimeSpan?)null );
         }
         return default;
@@ -4574,9 +4868,18 @@ public static partial class SafeConvert {
     /// </summary>
     /// <typeparam name="T">目标类型</typeparam>
     /// <param name="input">输入值</param>
+    /// <param name="isLittleEndian">是否小端序,默认值: true</param>
     [EnumParse]
-    public static T To<T>( byte[] input ) {
-        return To<byte[], T>( input );
+    public static T To<T>( byte[] input, bool isLittleEndian = true ) {
+        if( input == null )
+            return default;
+        if( typeof( T ) == typeof( byte[] ) )
+            return GenericTypeConverter.FromByteArray<T>( input );
+        if( typeof( T ) == typeof( string ) )
+            return GenericTypeConverter.FromString<T>( ToInvariantString( input ) );
+        if( typeof( T ) == typeof( object ) )
+            return (T)(object)input;
+        return To<T>( input.AsSpan(), isLittleEndian );
     }
 
     #endregion    

@@ -36,9 +36,12 @@ public static class EnumHelper {
         var meta = EnumMeta<TEnum>.Meta;
         if( meta == null )
             return false;
-        if( Int128.TryParse( input, NumberStyles.Integer, CultureInfo.InvariantCulture, out Int128 number ) )
+        ReadOnlySpan<char> value = SpanCleaner.Clean( input.AsSpan() );
+        if( value.IsEmpty )
+            return false;
+        if( Int128.TryParse( value, NumberStyles.Integer, CultureInfo.InvariantCulture, out Int128 number ) )
             return meta.ValueToNameMap.ContainsKey( number );
-        return meta.NameToValueMap.ContainsKey( input );
+        return meta.NameToValueMap.ContainsKey( value.ToString() );
     }
 
     #endregion
@@ -158,6 +161,16 @@ public static class EnumHelper {
     }
 
     /// <summary>
+    /// 获取装箱枚举的 ulong 值,负值或超出范围返回 null
+    /// </summary>
+    internal static ulong? GetULongValueFromObject( object input ) {
+        Int128? raw = GetRawValueFromObject( input );
+        if( raw.HasValue == false || raw.Value < 0 || raw.Value > ulong.MaxValue )
+            return null;
+        return (ulong)raw.Value;
+    }
+
+    /// <summary>
     /// 判断原始值是否为已定义成员或合法的 Flags 组合
     /// </summary>
     internal static bool IsDefinedValue( IEnumMeta meta, Int128 value ) {
@@ -264,8 +277,11 @@ public static class EnumHelper {
             return GetIntValueFromObject( input );
         if( input is string value ) {
             var meta = EnumMetaCatalog.GetMeta( realEnumType );
-            if( meta != null && meta.TryParse( value.AsSpan(), out Int128 parsed )
-                && parsed >= int.MinValue && parsed <= int.MaxValue )
+            ReadOnlySpan<char> text = SpanCleaner.Clean( value.AsSpan() );
+            if( meta != null && text.IsEmpty == false
+                && meta.TryParse( text, out Int128 parsed )
+                && parsed >= int.MinValue && parsed <= int.MaxValue
+                && IsDefinedValue( meta, parsed ) )
                 return (int)parsed;
             return null;
         }

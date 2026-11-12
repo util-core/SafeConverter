@@ -153,24 +153,27 @@ SafeConvert.ToInt( " 0x1F " )      // 31
 
 | 类别 | 规则 |
 |---|---|
-| 整数 | `NumberStyles.Integer \| AllowThousands`；全部整数类型支持 `0x` / `0X` 十六进制前缀；带小数点的输入截断小数部分（`"12.9"` → `12`），包含多个小数点的输入判定失败 |
+| 整数 | `NumberStyles.Integer \| AllowThousands`；全部整数类型支持 `0x` / `0X` 十六进制前缀；带小数点的输入截断小数部分（`"12.9"` → `12`），小数部分必须全部为数字（`"12.abc"`、`"12.-3"` 判定失败），包含多个小数点的输入判定失败 |
 | 浮点 | `NumberStyles.Float \| AllowThousands`，支持指数与千分位 |
 | `decimal` | `AllowDecimalPoint \| AllowLeadingSign \| AllowThousands` |
 | `bool` | `true` / `false` / `yes` / `no` / `1` / `0`，忽略大小写 |
 | 数值输入转 `bool` | 非零为 `true`，零为 `false` |
 | `char` | 清洗后必须恰好一个字符 |
-| 日期 | Unix 秒/毫秒（10~13 位数字，按数值区间识别）、`yyyyMMdd`、`yyyyMMddHHmmss`、InvariantCulture 常规格式 |
+| 日期 | Unix 秒/毫秒（10~13 位数字，按数值区间识别；整数输入支持 `int`/`uint`/`long`/`ulong`）、`yyyyMMdd`、`yyyyMMddHHmmss`、InvariantCulture 常规格式 |
 | `Guid` | 标准 D/N/B/P/X 格式，以及 `0x` + 32 位十六进制 |
 
 ### 二进制输入
 
 `ReadOnlySpan<byte>` 入口是**二进制读取**，不是 UTF-8 文本：
 
-- 数值按固定字节数读取，默认小端序，可用 `isLittleEndian` 切换；
+- 数值按固定字节数读取，默认小端序，可用 `isLittleEndian` 切换；通用入口 `To<T>(byte[])` / `To<T>(ReadOnlySpan<byte>)` 也提供该参数；
 - `bool` 读 1 字节（非 0 为 `true`）；
-- `DateTime` 读 8 字节 `Ticks`；
+- `char` 读 2 字节，`TimeSpan` 读 8 字节 `Ticks`；
+- `DateTime` 读 8 字节 `Ticks`，**保持原始 Ticks，不应用 `TimeConvert.Normalize`**；
 - `Guid` 读 16 字节；
 - `string` 通过 `BufferConvert.ReadString` 按指定编码解码，默认 UTF-8。
+
+> `To<T>(byte[])` 的 `string`/`byte[]`/`object` 目标保留对象路径语义（`string` 为目标时使用 `byte[].ToString()`），其余目标委托给 `To<T>(ReadOnlySpan<byte>)`。
 
 如需解析 UTF-8 **文本**字节，请使用 `ByteSpanParser.Parse<T>` / `TryParse<T>`。
 
@@ -195,7 +198,7 @@ SafeConvert.ToInt( " 0x1F " )      // 31
 
 | 类 | 职责 |
 |---|---|
-| `SafeConvert` | 主门面：类型化 `ToX` / `ToXOrNull`、`To<T>`、`ToList`、`ToGuidList`、`ToBytes`、`ToBase64` |
+| `SafeConvert` | 主门面：类型化 `ToX` / `ToXOrNull`、`To<T>`、`ToList`、`ToGuidList`、`ToBytes`、`ToBase64`、日期/时间/字符专用入口 |
 | `BufferConvert` | 二进制读写：`Read*` / `Read*OrNull` / `ToBytes` / `TryWrite*` |
 | `CharSpanParser` | UTF-16 文本 → 类型 |
 | `ByteSpanParser` | UTF-8 文本字节 → 类型 |
@@ -224,12 +227,12 @@ SafeConvert.ToInt( " 0x1F " )      // 31
 | `float` | `ToFloat` / `ToSingle` | ✔ | ✔ | 4 字节 |
 | `double` | `ToDouble` | ✔ | ✔ | 8 字节 |
 | `decimal` | `ToDecimal` | ✔ | ✔ | 16 字节 |
-| `char` | —（用 `To<char>`） | ✔（文本 span） | ✔ | 2 字节 |
+| `char` | `ToChar` / `ToCharOrNull` | ✔（文本 span） | ✔ | 2 字节 |
 | `DateTime` | `ToDateTime` | ✔ | ✔ | 8 字节 `Ticks` |
-| `DateTimeOffset` | —（用 `To<DateTimeOffset>`） | ✔（文本 span） | ✔ | — |
-| `DateOnly` | —（用 `To<DateOnly>`） | ✔（文本 span） | ✔ | — |
-| `TimeOnly` | —（用 `To<TimeOnly>`） | ✔（文本 span） | ✔ | — |
-| `TimeSpan` | —（用 `To<TimeSpan>`） | ✔（文本 span） | ✔ | — |
+| `DateTimeOffset` | `ToDateTimeOffset` / `ToDateTimeOffsetOrNull` | ✔（文本 span） | ✔ | — |
+| `DateOnly` | `ToDateOnly` / `ToDateOnlyOrNull` | ✔（文本 span） | ✔ | — |
+| `TimeOnly` | `ToTimeOnly` / `ToTimeOnlyOrNull` | ✔（文本 span） | ✔ | — |
+| `TimeSpan` | `ToTimeSpan` / `ToTimeSpanOrNull` | ✔（文本 span） | ✔ | 8 字节 `Ticks` |
 | `Guid` | `ToGuid` / `ToGuidOrNull` | ✔ | ✔ | 16 字节 |
 | `string` | —（用 `To<string>`） | ✔ | ✔ | `BufferConvert.ReadString` |
 | 枚举 | —（用 `To<TEnum>`） | ✔ | ✔ | — |
@@ -378,11 +381,10 @@ SafeConvert.ToInt( " 0x1F " )      // 31
 
 ### char
 
-`SafeConvert` 没有独立的 `ToChar` 方法，通过通用泛型入口使用：
-
 | 方法 | 输入 | 失败返回 |
 |---|---|---|
-| `SafeConvert.To<char>(ReadOnlySpan<char>)` / `To<char?>(...)` | 清洗后恰好一个字符 | `'\0'` / `null` |
+| `SafeConvert.ToChar(string)` / `ToChar(ReadOnlySpan<char>)` / `ToCharOrNull...` | 清洗后恰好一个字符 | `'\0'` / `null` |
+| `SafeConvert.To<char>(ReadOnlySpan<char>)` / `To<char?>(...)` | 同上 | `'\0'` / `null` |
 | `CharSpanParser.Parse<char>(ReadOnlySpan<char>)` | 同上 | `'\0'` |
 | `BufferConvert.ReadChar(ReadOnlySpan<byte>, bool isLittleEndian = true)` | 2 字节二进制 | `'\0'` |
 | `SafeConvert.ToBytes<char>(char)` / `BufferConvert.ToBytes(char)` | 写出 2 字节 | — |
@@ -393,7 +395,7 @@ SafeConvert.ToInt( " 0x1F " )      // 31
 |---|---|---|
 | `ToDateTime<T>(T)` | `DateTime`、`DateTime?`、`string`、整数时间戳、`byte[]` | `default` |
 | `ToDateTime(string)` / `ToDateTime(ReadOnlySpan<char>)` | 文本 | `default` |
-| `ToDateTime(ReadOnlySpan<byte>)` | 8 字节 `Ticks` 二进制 | `default` |
+| `ToDateTime(ReadOnlySpan<byte>, bool isLittleEndian = true)` | 8 字节 `Ticks` 二进制 | `default` |
 | `ToDateTimeOrNull...` | 同上 | `null` |
 
 文本支持：
@@ -408,10 +410,9 @@ SafeConvert.ToInt( " 0x1F " )      // 31
 
 ### DateTimeOffset
 
-`SafeConvert` 没有独立的 `ToDateTimeOffset` 方法，通过文本 span 通用入口使用：
-
 | 方法 | 输入 | 失败返回 |
 |---|---|---|
+| `SafeConvert.ToDateTimeOffset` / `ToDateTimeOffsetOrNull` | `string` / `ReadOnlySpan<char>` | `default` / `null` |
 | `SafeConvert.To<DateTimeOffset>(ReadOnlySpan<char>)` / `To<DateTimeOffset?>(...)` | 文本 | `default` / `null` |
 | `CharSpanParser.Parse<DateTimeOffset>(ReadOnlySpan<char>)` | 文本 | `default` |
 | `ByteSpanParser.Parse<DateTimeOffset>(ReadOnlySpan<byte>)` | UTF-8 文本字节 | `default` |
@@ -423,6 +424,7 @@ SafeConvert.ToInt( " 0x1F " )      // 31
 
 | 方法 | 输入 | 失败返回 |
 |---|---|---|
+| `SafeConvert.ToDateOnly` / `ToDateOnlyOrNull` | `string` / `ReadOnlySpan<char>` | `default` / `null` |
 | `SafeConvert.To<DateOnly>(ReadOnlySpan<char>)` / `To<DateOnly?>(...)` | 文本 | `default` / `null` |
 | `CharSpanParser.Parse<DateOnly>(ReadOnlySpan<char>)` | 文本 | `default` |
 | `ByteSpanParser.Parse<DateOnly>(ReadOnlySpan<byte>)` | UTF-8 文本字节 | `default` |
@@ -434,6 +436,7 @@ SafeConvert.ToInt( " 0x1F " )      // 31
 
 | 方法 | 输入 | 失败返回 |
 |---|---|---|
+| `SafeConvert.ToTimeOnly` / `ToTimeOnlyOrNull` | `string` / `ReadOnlySpan<char>` | `default` / `null` |
 | `SafeConvert.To<TimeOnly>(ReadOnlySpan<char>)` / `To<TimeOnly?>(...)` | 文本 | `default` / `null` |
 | `CharSpanParser.Parse<TimeOnly>(ReadOnlySpan<char>)` | 文本 | `default` |
 | `ByteSpanParser.Parse<TimeOnly>(ReadOnlySpan<byte>)` | UTF-8 文本字节 | `default` |
@@ -443,6 +446,7 @@ SafeConvert.ToInt( " 0x1F " )      // 31
 
 | 方法 | 输入 | 失败返回 |
 |---|---|---|
+| `SafeConvert.ToTimeSpan` / `ToTimeSpanOrNull` | `string` / `ReadOnlySpan<char>` / `ReadOnlySpan<byte>` | `default` / `null` |
 | `SafeConvert.To<TimeSpan>(ReadOnlySpan<char>)` / `To<TimeSpan?>(...)` | 文本 | `default` / `null` |
 | `TimeSpanParser.TryParse(ReadOnlySpan<char>, out TimeSpan)` | 文本 | `false` |
 | `TimeSpanParser.TryParse(ReadOnlySpan<byte>, out TimeSpan)` | UTF-8 文本字节 | `false` |
@@ -464,7 +468,7 @@ TimeSpanParser.TryParse( "-30s", out var t3 );    // -00:00:30
 |---|---|---|
 | `ToGuid<T>(T)` | `Guid`、`Guid?`、`string`、`byte[]` | `Guid.Empty` |
 | `ToGuid(string)` / `ToGuid(ReadOnlySpan<char>)` | 文本 | `Guid.Empty` |
-| `ToGuid(ReadOnlySpan<byte>)` | 16 字节二进制 | `Guid.Empty` |
+| `ToGuid(ReadOnlySpan<byte>)` / `ToGuid(ReadOnlySpan<byte>, bool)` | 16 字节二进制 | `Guid.Empty` |
 | `ToGuidOrNull...` | 同上 | `null` |
 | `ToGuidList(ReadOnlySpan<char>)` | 逗号分隔的 Guid 文本 | 空列表/跳过失败项 |
 
@@ -501,10 +505,10 @@ TimeSpanParser.TryParse( "-30s", out var t3 );    // -00:00:30
 
 文本解析规则：
 
-- 成员名忽略大小写；
+- 成员名忽略大小写，首尾空白/BOM/成对引号会被清洗；
 - 支持 `Enum.TryParse` 的逗号组合写法；
-- 纯数值、符号、逗号或空白输入会额外校验值是否在 `ValueToNameMap` 中，未定义值解析失败；
-- `[Flags]` 枚举额外接受全部已定义位的合法组合（例如 `1 | 2` 接受 `"3"`）；
+- 非 `[Flags]` 枚举会校验解析结果的原始值必须已定义，名称组合得到未定义值时解析失败；
+- `[Flags]` 枚举额外接受全部已定义位的合法组合（例如 `1 | 2` 接受 `"3"`），纯数值/符号/逗号/空白输入同样校验已定义位；
 - 没有元数据时不做反射回退，直接返回失败。
 
 枚举源到其它目标的转换：`ToBool`（非零为 `true`）、`ToByte/SByte/Short/UShort/Int/UInt/Long/ULong`（范围检查）、`ToFloat/ToDouble/ToDecimal`（数值）、`ToDateTime`（按 Ticks/时间戳规则）、`ToGuid`（枚举整数值写入 Guid 首段，其余为零）。
@@ -531,10 +535,10 @@ TimeSpanParser.TryParse( "-30s", out var t3 );    // -00:00:30
 | 方法 | 说明 |
 |---|---|
 | `SafeConvert.To<T>(object input)` | 运行期类型分派；支持布尔、整数、浮点、`decimal`、`DateTime`、`Guid`、`string`、枚举、`byte[]`、`char`、`TimeSpan`、`DateTimeOffset`、`DateOnly`、`TimeOnly` 及对应可空类型 |
-| `SafeConvert.To<TInput, TResult>(TInput input)` | 泛型转换；支持上述类型与 `byte[]`，目标类型不支持时返回 `default` |
+| `SafeConvert.To<TInput, TResult>(TInput input)` | 泛型转换；支持上述类型与 `byte[]`，包括 `char`/`TimeSpan`/`DateTimeOffset`/`DateOnly`/`TimeOnly` 文本目标；目标类型不支持时返回 `default` |
 | `SafeConvert.To<T>(ReadOnlySpan<char>)` | 文本 → 任意 `CharSpanParser` 支持的类型 |
-| `SafeConvert.To<T>(ReadOnlySpan<byte>)` | 二进制 → 目标类型；目标为 `string` 时按 UTF-8 解码，其余语义与 `To<T>(byte[])` 相同 |
-| `SafeConvert.To<T>(byte[])` | 二进制 → 目标类型 |
+| `SafeConvert.To<T>(ReadOnlySpan<byte>, bool isLittleEndian = true)` | 二进制 → 目标类型；目标为 `string` 时按 UTF-8 解码 |
+| `SafeConvert.To<T>(byte[], bool isLittleEndian = true)` | 二进制 → 目标类型；`string`/`byte[]`/`object` 目标保留对象路径语义，其余委托给 span 入口 |
 
 `To<T>(object)` 与 `To<TInput, TResult>` 不做反射，只按预定义类型链分派；不支持的目标类型返回 `default`。
 
@@ -554,10 +558,11 @@ TimeSpanParser.TryParse( "-30s", out var t3 );    // -00:00:30
 | `ReadDecimal` / `ReadDecimalOrNull` | 16 字节（4 个 `int` 位段） |
 | `ReadString` | 按编码解码，默认 UTF-8 |
 | `ReadDateTime` / `ReadDateTimeOrNull` | 8 字节 `Ticks` |
+| `ReadTimeSpan` / `ReadTimeSpanOrNull` | 8 字节 `Ticks` |
 | `ReadGuid` / `ReadGuidOrNull` | 16 字节 |
 
 - 每个 `Read*` 都有 `ReadOnlySpan<byte>` 与 `byte[]` 重载；
-- `byte[]` 重载多数支持 `startIndex`，`startIndex < 0` 或长度不足时返回失败值；
+- 多字节 `byte[]` 重载均支持 `startIndex`，`startIndex < 0` 或长度不足时返回失败值；`ReadString` 以 `index`/`count` 形式提供偏移；
 - 非 `OrNull` 版本在长度不足时返回默认值，`OrNull` 版本返回 `null`；
 - `ReadGuidOrNull` 接受长度 ≥ 16 的缓冲区，按 `startIndex` 读取前 16 字节；
 - 默认小端序，`isLittleEndian: false` 切换为大端。
@@ -567,7 +572,7 @@ TimeSpanParser.TryParse( "-30s", out var t3 );    // -00:00:30
 | 方法族 | 说明 |
 |---|---|
 | `ToBytes(...)` | 分配新数组并写入 |
-| `TryWriteBool/Char/Byte/SByte/Int16/UInt16/Int32/UInt32/Int64/UInt64/Single/Double/Decimal/String/DateTime/Guid` | 写入 `Span<byte>` 或 `byte[]`，成功返回 `true` |
+| `TryWriteBool/Char/Byte/SByte/Int16/UInt16/Int32/UInt32/Int64/UInt64/Single/Double/Decimal/String/DateTime/TimeSpan/Guid` | 写入 `Span<byte>` 或 `byte[]`，成功返回 `true` |
 | `TryWriteByteArray` | 复制字节数组 |
 | `TryWrite<T>` | 按类型分派到上述方法 |
 
@@ -581,12 +586,13 @@ TimeSpanParser.TryParse( "-30s", out var t3 );    // -00:00:30
 | `short` / `ushort` | 2 | 按字节序 |
 | `int` / `uint` / `float` | 4 | 按字节序 |
 | `long` / `ulong` / `double` | 8 | 按字节序 |
-| `decimal` | 16 | 四个 `int` 位段 |
-| `DateTime` | 8 | `Ticks` |
+| `decimal` | 16 | 四个 `int` 位段；大端模式为整个 16 字节块反转（与自身读写对称，跨系统互操作需按此约定） |
+| `DateTime` | 8 | `Ticks`（原始值，不做时区标准化） |
+| `TimeSpan` | 8 | `Ticks` |
 | `Guid` | 16 | 前三段按字节序转换 |
 | `string` | 可变 | `BufferConvert.ToBytes` 优先按十六进制文本转换，否则默认 UTF-8，可指定编码 |
 
-> `TryWriteString` 在目标缓冲区不足时返回 `false` 且不修改缓冲区；`TryWriteByteArray` 在输入为 `null`、`startIndex < 0` 或缓冲区不足时返回 `false`。`ToBytes(string)` 仅在输入确实包含十六进制数字（可带 `0x` 前缀及空格、`-`、`:` 分隔）时按十六进制转换，纯分隔符按普通文本编码。
+> `TryWriteString` 在目标缓冲区不足或编码失败时返回 `false` 且不修改缓冲区；成功时只写入实际字节，不清除缓冲区尾部。`TryWriteByteArray` 在输入为 `null`、`startIndex < 0` 或缓冲区不足时返回 `false`。`ToBytes(string)` 仅在输入确实包含十六进制数字（可带 `0x` 前缀及空格、`-`、`:` 分隔）时按十六进制转换，纯分隔符按普通文本编码。自定义 `Encoding` 的异常回退可能让 `ReadString` / `ToBytes(string, encoding)` 抛出编码器异常。
 
 ## 枚举元数据生成器
 
@@ -597,7 +603,7 @@ TimeSpanParser.TryParse( "-30s", out var t3 );    // -00:00:30
 1. 收集当前程序集声明的全部枚举；
 2. 收集当前程序集类型的字段、属性、方法返回值/参数中使用的外部枚举；
 3. 收集标记了 `[EnumParse]` 的方法调用点上的枚举类型实参、所在泛型容器类型实参与实参表达式类型；
-4. 跳过不可访问、开放泛型容器内、被 `[IgnoreEnumMeta]` 匹配的枚举。
+4. 跳过不可访问（含文件局部类型）、开放泛型容器内、被 `[IgnoreEnumMeta]` 匹配的枚举。
 
 `SafeConvert` 的泛型入口与 `EnumParser` / `EnumHelper` 的泛型入口都带有 `[EnumParse]`，因此常见调用会自动收集枚举，包括 BCL 枚举。
 
@@ -624,7 +630,7 @@ TimeSpanParser.TryParse( "-30s", out var t3 );    // -00:00:30
 | `DataType` | 枚举底层类型 |
 | `IsFlags` | 枚举是否标记 `[Flags]` |
 | `NameToValueMap` | 名称 → `Int128` 值，忽略大小写 |
-| `ValueToNameMap` | `Int128` 值 → 名称；别名值取先声明成员 |
+| `ValueToNameMap` | `Int128` 值 → 名称；别名值与忽略大小写后同名的成员均取先声明者 |
 | `ValueToDescriptionMap` | `Int128` 值 → `[Description]` 文本，缺省用成员名 |
 | `TryParse(ReadOnlySpan<char>, out T)` / `out T?` / `out Int128` | 成员名/数值解析 |
 
@@ -808,19 +814,25 @@ dotnet test test/SafeConverter.Tests/SafeConverter.Tests.csproj -c Release
 dotnet pack src/SafeConverter/SafeConverter.csproj -c Release
 ```
 
-当前测试：213 个运行期用例与 5 个生成器单元用例全部通过，覆盖可空枚举、非 int 底层枚举、`[Flags]` 组合、UTF-8 枚举、手动注册元数据、Guid 全格式、二进制读写、参数边界，以及数字/日期快速路径的溢出与非法分量。
+当前测试：258 个运行期用例与 7 个生成器单元用例全部通过，覆盖可空枚举、非 int 底层枚举、`[Flags]` 组合、UTF-8 枚举、手动注册元数据、Guid 全格式、二进制读写与 `startIndex` 偏移、参数边界、数字/日期快速路径的溢出与非法分量、浮点上界、缓冲区索引溢出、文件局部枚举跳过、大小写冲突成员、时间转换全局开关，以及 byte/sbyte 截断、object 枚举大值、char 二进制、通用入口字节序与双泛型目标矩阵等 TDD 缺陷回归场景。
 
 ## 已知限制
 
 - 当前仅提供 `net10.0` 资产。
+- 项目当前关闭 NRT（`<Nullable>disable</Nullable>`），公共 API 不提供可空性注解；可空返回值需按文档/API 名称判断。
 - 枚举解析依赖生成器或手动注册的元数据；没有元数据时返回失败值，不做反射回退。
 - `TimeConvert.IsUseUtc` / `UnspecifiedIsUtc` 是进程级全局开关，应在启动阶段设置。
 - `ToList<T>` 按逗号分隔，跳过空段与解析失败的段。
 - `ToBase64` 只做编码，不提供解码。
-- `TryWriteString` 在目标缓冲区不足时返回 `false`，不写入；`TryWriteByteArray` 在输入为 `null` 时返回 `false`。
+- `TryWriteString` 在目标缓冲区不足或编码失败时返回 `false`，不写入；成功时只写实际字节，不清除尾部。`TryWriteByteArray` 在输入为 `null` 时返回 `false`。
 - `null` 字面量在 `ToX(...)` 的 `string` 与 `ReadOnlySpan<byte>` 重载之间，以及泛型 `To<T>(null)` 的多个可空源重载之间仍存在编译期二义；请显式转换为具体类型（如 `(string)null`、`ReadOnlySpan<byte>.Empty`）。
-- `GenericTypeConverter.To<TSource, TTarget>` 会校验引用/值类型类别、引用类型可赋值方向、值类型尺寸与是否含引用；不满足时抛 `NotSupportedException`。
+- `GenericTypeConverter.To<TSource, TTarget>` 会校验引用/值类型类别、引用类型可赋值方向、值类型尺寸与是否含引用；引用类型只允许安全向上转换或运行时类型确实匹配的向下转换，不满足时抛 `NotSupportedException`。
 - `To<T>(object)` 与 `To<TInput, TResult>` 不为任意自定义类型做反射转换，未列出的目标类型返回 `default`。
+- `InvariantCulture` + `AllowThousands` 会把逗号视为千分位：`"1,5"` 解析为 `15`，不是 `1.5`；需要小数逗号语义时应先按目标文化规范化。
+- 自定义 `Encoding` 使用异常回退时，`BufferConvert.ReadString` / `ToBytes(string, encoding)` 仍可能抛出编码器异常；`TryWriteString` 已返回 `false`。
+- 二进制 `DateTime` / `TimeSpan` 是原始 Ticks，不应用 `TimeConvert.Normalize`。
+- 大端 `decimal` 为整个 16 字节块反转，不是四个 `int` 位段各自大端；跨系统互操作需确认字节序约定。
+- `DateTime.TryParse` 的宽松回退会把 `"12:30"`、`"1/1"` 补成当天/当年；需要严格日期时应使用显式格式或 `DateOnly`/`TimeOnly`。
 
 ## 说明
 

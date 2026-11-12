@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build
+        run: dotnet build SafeConverter.slnx -c Release --nologo -p:TreatWarningsAsErrors=true
+      - name: Test (UTC, coverage)
+        run: dotnet test SafeConverter.slnx -c Release --no-build --nologo --collect:"XPlat Code Coverage" --results-directory coverage
+      - name: Upload coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage/**
+      - name: Test (non-UTC timezone)
+        env:
+          TZ: America/Los_Angeles
+        run: dotnet test SafeConverter.slnx -c Release --no-build --nologo
+      - name: Pack
+        run: dotnet pack src/SafeConverter/SafeConverter.csproj -c Release --no-build -o artifacts --nologo

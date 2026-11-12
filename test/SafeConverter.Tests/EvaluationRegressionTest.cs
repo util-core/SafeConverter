@@ -345,7 +345,7 @@ public class EvaluationRegressionTest {
         Assert.Equal( 'x', SafeConvert.To<char>( (object)'x' ) );
         Assert.Equal( TimeSpan.FromMinutes( 90 ), SafeConvert.To<TimeSpan>( (object)"1h30m" ) );
         Assert.Equal( TimeSpan.FromMinutes( 90 ), SafeConvert.To<TimeSpan?>( (object)"1h30m" ) );
-        Assert.NotNull( SafeConvert.To<DateTimeOffset>( (object)"2023-01-01" ) );
+        Assert.NotEqual( default( DateTimeOffset ), SafeConvert.To<DateTimeOffset>( (object)"2023-01-01" ) );
         Assert.Equal( new DateOnly( 2023, 1, 1 ), SafeConvert.To<DateOnly>( (object)"2023-01-01" ) );
         Assert.Equal( new TimeOnly( 12, 30 ), SafeConvert.To<TimeOnly>( (object)"12:30" ) );
     }

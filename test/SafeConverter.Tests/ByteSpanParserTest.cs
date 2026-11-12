@@ -1077,13 +1077,9 @@ public class ByteSpanParserTest {
     /// </summary>
     [Fact]
     public void TestParse_DateTime2() {
-        DateTime baseDt = new DateTime( 2023, 10, 26, 10, 0, 0 );
-        DateTime baseDateOnly = new DateTime( 2023, 10, 26, 0, 0, 0 );
-        DateTime dtMs = new DateTime( 2023, 10, 26, 10, 0, 0, 123 );
-        DateTime utcSource = new DateTime( 2023, 10, 26, 10, 0, 0, DateTimeKind.Utc );
-        DateTime localFromUtc = utcSource.AddHours( 8 );
-
         Assert.Equal( new DateTime( 2023, 10, 26, 10, 0, 0 ), ByteSpanParser.Parse<DateTime>( ToByteSpan( "20231026100000" ) ) );
+        Assert.Equal( new DateTime( 2023, 10, 26 ), ByteSpanParser.Parse<DateTime>( ToByteSpan( "20231026" ) ) );
+        Assert.Equal( default, ByteSpanParser.Parse<DateTime>( ToByteSpan( "20230230" ) ) );
     }
 
     /// <summary>
@@ -1095,7 +1091,7 @@ public class ByteSpanParserTest {
         DateTime baseDateOnly = new DateTime( 2023, 10, 26, 0, 0, 0 );
         DateTime dtMs = new DateTime( 2023, 10, 26, 10, 0, 0, 123 );
         DateTime utcSource = new DateTime( 2023, 10, 26, 10, 0, 0, DateTimeKind.Utc );
-        DateTime localFromUtc = utcSource.AddHours( 8 );
+        DateTime localFromUtc = utcSource.ToLocalTime();
 
         // 1. 空白输入统一返回 default(DateTime)
         Assert.Equal( default, ByteSpanParser.Parse<DateTime>( ToByteSpan( "" ) ) );
@@ -1130,7 +1126,7 @@ public class ByteSpanParserTest {
         Assert.Equal( baseDt, ByteSpanParser.Parse<DateTime>( ToByteSpan( "2023-10-26T10:00:00" ) ) );
         Assert.Equal( dtMs, ByteSpanParser.Parse<DateTime>( ToByteSpan( "2023-10-26T10:00:00.123" ) ) );
         Assert.Equal( localFromUtc, ByteSpanParser.Parse<DateTime>( ToByteSpan( "2023-10-26T10:00:00Z" ) ) );
-        Assert.Equal( baseDt, ByteSpanParser.Parse<DateTime>( ToByteSpan( "2023-10-26T10:00:00+08:00" ) ) );
+        Assert.Equal( new DateTimeOffset( 2023, 10, 26, 10, 0, 0, TimeSpan.FromHours( 8 ) ).LocalDateTime, ByteSpanParser.Parse<DateTime>( ToByteSpan( "2023-10-26T10:00:00+08:00" ) ) );
 
         // 6. 英文月份简写格式
         Assert.Equal( baseDateOnly, ByteSpanParser.Parse<DateTime>( ToByteSpan( "Oct 26, 2023" ) ) );
@@ -1155,7 +1151,7 @@ public class ByteSpanParserTest {
         DateTime baseDateOnly = new DateTime( 2023, 10, 26, 0, 0, 0 );
         DateTime dtMs = new DateTime( 2023, 10, 26, 10, 0, 0, 123 );
         DateTime utcSource = new DateTime( 2023, 10, 26, 10, 0, 0, DateTimeKind.Utc );
-        DateTime localFromUtc = utcSource.AddHours( 8 );
+        DateTime localFromUtc = utcSource.ToLocalTime();
 
         // 1. 空白输入返回 null
         Assert.Null( ByteSpanParser.Parse<DateTime?>( ToByteSpan( "" ) ) );
@@ -1185,7 +1181,7 @@ public class ByteSpanParserTest {
         Assert.Equal( baseDt, ByteSpanParser.Parse<DateTime?>( ToByteSpan( "2023-10-26T10:00:00" ) ) );
         Assert.Equal( dtMs, ByteSpanParser.Parse<DateTime?>( ToByteSpan( "2023-10-26T10:00:00.123" ) ) );
         Assert.Equal( localFromUtc, ByteSpanParser.Parse<DateTime?>( ToByteSpan( "2023-10-26T10:00:00Z" ) ) );
-        Assert.Equal( baseDt, ByteSpanParser.Parse<DateTime?>( ToByteSpan( "2023-10-26T10:00:00+08:00" ) ) );
+        Assert.Equal( new DateTimeOffset( 2023, 10, 26, 10, 0, 0, TimeSpan.FromHours( 8 ) ).LocalDateTime, ByteSpanParser.Parse<DateTime?>( ToByteSpan( "2023-10-26T10:00:00+08:00" ) ) );
 
         // 6. 英文月份
         Assert.Equal( baseDateOnly, ByteSpanParser.Parse<DateTime?>( ToByteSpan( "Oct 26, 2023" ) ) );
@@ -1474,8 +1470,9 @@ public class ByteSpanParserTest {
     /// </summary>
     [Fact]
     public void TestParse_Object() {
-        object obj = "123";
-        string value = obj.ToString();
-        Assert.Equal( 123, ByteSpanParser.Parse<int>( ToByteSpan( value ) ) );
+        object parsed = ByteSpanParser.Parse<object>( ToByteSpan( "123" ) );
+        Assert.IsType<int>( parsed );
+        Assert.Equal( 123, parsed );
+        Assert.IsType<double>( ByteSpanParser.Parse<object>( ToByteSpan( "1.5" ) ) );
     }
 }

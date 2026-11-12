@@ -33,43 +33,15 @@ internal static class Validation {
     }
 
     /// <summary>
-    /// 是否数值类型
-    /// </summary>
-    /// <typeparam name="T">待判定类型</typeparam>
-    public static bool IsNumeric<T>() {
-        Type type = Nullable.GetUnderlyingType( typeof( T ) ) ?? typeof( T );
-        switch( Type.GetTypeCode( type ) ) {
-            case TypeCode.Byte:
-            case TypeCode.SByte:
-            case TypeCode.Int16:
-            case TypeCode.UInt16:
-            case TypeCode.Int32:
-            case TypeCode.UInt32:
-            case TypeCode.Int64:
-            case TypeCode.UInt64:
-            case TypeCode.Single:
-            case TypeCode.Double:
-            case TypeCode.Decimal:
-                return true;
-            default:
-                return false;
-        }
-    }
-
-    /// <summary>
     /// 是否十六进制字符串
     /// </summary>
     /// <param name="input">输入值</param>
-    /// <param name="requireEvenLength">是否需要偶数长度, 默认值: false</param>
-    /// <param name="requireHexPrefix">是否需要 0x 前缀, 默认值: false</param>
-    public static bool IsHexString( ReadOnlySpan<char> input, bool requireEvenLength = false, bool requireHexPrefix = false ) {
+    public static bool IsHexString( ReadOnlySpan<char> input ) {
         if( input.IsEmpty )
             return false;
         int startIndex = 0;
-        if( IsHexPrefix( input ) ) {
+        if( IsHexPrefix( input ) )
             startIndex = 2;
-        } else if( requireHexPrefix )
-            return false;
         if( startIndex >= input.Length )
             return false;
         bool isOdd = false;

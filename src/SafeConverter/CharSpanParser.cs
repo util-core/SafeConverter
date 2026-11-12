@@ -66,6 +66,10 @@ public static class CharSpanParser {
     [EnumParse]
     public static bool TryParse<T>( ReadOnlySpan<char> input, bool isClean, out T result ) {
         if ( input.IsEmpty ) {
+            if ( typeof( T ) == typeof( string ) ) {
+                result = GenericTypeConverter.FromString<T>( string.Empty );
+                return true;
+            }
             result = default;
             return false;
         }
@@ -250,17 +254,12 @@ public static class CharSpanParser {
         }
         if ( truncateFraction == false )
             return false;
-        int dotIndex = value.IndexOf( '.' );
-        if ( dotIndex >= 0 && value.Slice( dotIndex + 1 ).IndexOf( '.' ) >= 0 )
+        if ( AsciiNumberParser.TryGetIntegerPart( value, out ReadOnlySpan<char> byteInteger ) == false )
             return false;
-        if ( dotIndex >= 0 ) {
-            ReadOnlySpan<char> integer = value.Slice( 0, dotIndex );
-            if ( byte.TryParse( integer, IntegerStyle, InvariantCulture, out resultValue ) ) {
-                result = GenericTypeConverter.FromByte<T>( resultValue );
-                return true;
-            }
-            return false;
-        }        
+        if ( byte.TryParse( byteInteger, IntegerStyle, InvariantCulture, out resultValue ) ) {
+            result = GenericTypeConverter.FromByte<T>( resultValue );
+            return true;
+        }
         return false;
     }
 
@@ -286,13 +285,9 @@ public static class CharSpanParser {
         }
         if ( truncateFraction == false )
             return false;
-        int dotIndex = value.IndexOf( '.' );
-        if ( dotIndex >= 0 && value.Slice( dotIndex + 1 ).IndexOf( '.' ) >= 0 )
+        if ( AsciiNumberParser.TryGetIntegerPart( value, out ReadOnlySpan<char> shortInteger ) == false )
             return false;
-        if ( dotIndex < 0 )
-            return false;
-        ReadOnlySpan<char> integer = value.Slice( 0, dotIndex );
-        if ( short.TryParse( integer, IntegerStyle, InvariantCulture, out resultValue ) ) {
+        if ( short.TryParse( shortInteger, IntegerStyle, InvariantCulture, out resultValue ) ) {
             result = GenericTypeConverter.FromShort<T>( resultValue );
             return true;
         }
@@ -321,17 +316,12 @@ public static class CharSpanParser {
         }
         if ( truncateFraction == false )
             return false;
-        int dotIndex = value.IndexOf( '.' );
-        if ( dotIndex >= 0 && value.Slice( dotIndex + 1 ).IndexOf( '.' ) >= 0 )
+        if ( AsciiNumberParser.TryGetIntegerPart( value, out ReadOnlySpan<char> ushortInteger ) == false )
             return false;
-        if ( dotIndex >= 0 ) {
-            ReadOnlySpan<char> integer = value.Slice( 0, dotIndex );
-            if ( ushort.TryParse( integer, IntegerStyle, InvariantCulture, out resultValue ) ) {
-                result = GenericTypeConverter.FromUShort<T>( resultValue );
-                return true;
-            }
-            return false;
-        }        
+        if ( ushort.TryParse( ushortInteger, IntegerStyle, InvariantCulture, out resultValue ) ) {
+            result = GenericTypeConverter.FromUShort<T>( resultValue );
+            return true;
+        }
         return false;
     }
 
@@ -378,16 +368,9 @@ public static class CharSpanParser {
         }
         if ( truncateFraction == false )
             return false;
-        int dotIndex = value.IndexOf( '.' );
-        if ( dotIndex >= 0 && value.Slice( dotIndex + 1 ).IndexOf( '.' ) >= 0 )
+        if ( AsciiNumberParser.TryGetIntegerPart( value, out ReadOnlySpan<char> intInteger ) == false )
             return false;
-        if ( dotIndex >= 0 ) {
-            ReadOnlySpan<char> integer = value.Slice( 0, dotIndex );
-            if ( int.TryParse( integer, IntegerStyle, InvariantCulture, out result ) )
-                return true;
-            return false;
-        }
-        return false;
+        return int.TryParse( intInteger, IntegerStyle, InvariantCulture, out result );
     }
 
     /// <summary>
@@ -412,16 +395,11 @@ public static class CharSpanParser {
         }
         if ( truncateFraction == false )
             return false;
-        int dotIndex = value.IndexOf( '.' );
-        if ( dotIndex >= 0 && value.Slice( dotIndex + 1 ).IndexOf( '.' ) >= 0 )
+        if ( AsciiNumberParser.TryGetIntegerPart( value, out ReadOnlySpan<char> uintInteger ) == false )
             return false;
-        if ( dotIndex >= 0 ) {
-            ReadOnlySpan<char> integer = value.Slice( 0, dotIndex );
-            if ( uint.TryParse( integer, IntegerStyle, InvariantCulture, out resultValue ) ) {
-                result = GenericTypeConverter.FromUInt<T>( resultValue );
-                return true;
-            }
-            return false;
+        if ( uint.TryParse( uintInteger, IntegerStyle, InvariantCulture, out resultValue ) ) {
+            result = GenericTypeConverter.FromUInt<T>( resultValue );
+            return true;
         }
         return false;
     }
@@ -450,16 +428,11 @@ public static class CharSpanParser {
         }
         if ( truncateFraction == false )
             return false;
-        int dotIndex = value.IndexOf( '.' );
-        if ( dotIndex >= 0 && value.Slice( dotIndex + 1 ).IndexOf( '.' ) >= 0 )
+        if ( AsciiNumberParser.TryGetIntegerPart( value, out ReadOnlySpan<char> longInteger ) == false )
             return false;
-        if ( dotIndex >= 0 ) {
-            ReadOnlySpan<char> integer = value.Slice( 0, dotIndex );
-            if ( long.TryParse( integer, IntegerStyle, InvariantCulture, out resultValue ) ) {
-                result = GenericTypeConverter.FromLong<T>( resultValue );
-                return true;
-            }
-            return false;
+        if ( long.TryParse( longInteger, IntegerStyle, InvariantCulture, out resultValue ) ) {
+            result = GenericTypeConverter.FromLong<T>( resultValue );
+            return true;
         }
         return false;
     }
@@ -486,16 +459,11 @@ public static class CharSpanParser {
         }
         if ( truncateFraction == false )
             return false;
-        int dotIndex = value.IndexOf( '.' );
-        if ( dotIndex >= 0 && value.Slice( dotIndex + 1 ).IndexOf( '.' ) >= 0 )
+        if ( AsciiNumberParser.TryGetIntegerPart( value, out ReadOnlySpan<char> ulongInteger ) == false )
             return false;
-        if ( dotIndex >= 0 ) {
-            ReadOnlySpan<char> integer = value.Slice( 0, dotIndex );
-            if ( ulong.TryParse( integer, IntegerStyle, InvariantCulture, out resultValue ) ) {
-                result = GenericTypeConverter.FromULong<T>( resultValue );
-                return true;
-            }
-            return false;
+        if ( ulong.TryParse( ulongInteger, IntegerStyle, InvariantCulture, out resultValue ) ) {
+            result = GenericTypeConverter.FromULong<T>( resultValue );
+            return true;
         }
         return false;
     }
@@ -859,63 +827,13 @@ public static class CharSpanParser {
             result = (T)obj;
             return true;
         }
-        if ( TryParseDecimalCore( value, out decimal decimalValue ) ) {
-            obj = decimalValue;
-            result = (T)obj;
-            return true;
-        }
         if ( TryParseDateTimeOffset( value, out DateTimeOffset dateTimeOffsetValue ) ) {
             obj = dateTimeOffsetValue;
             result = (T)obj;
             return true;
         }
-        if ( TryParseByte( value, out byte byteValue, false ) ) {
-            obj = byteValue;
-            result = (T)obj;
-            return true;
-        }
-        if ( TryParseShort( value, out short shortValue, false ) ) {
-            obj = shortValue;
-            result = (T)obj;
-            return true;
-        }
-        if ( TryParseFloat( value, out float floatValue ) ) {
-            obj = floatValue;
-            result = (T)obj;
-            return true;
-        }
-        if ( TryParseDateOnly( value, out DateOnly dateOnlyValue ) ) {
-            obj = dateOnlyValue;
-            result = (T)obj;
-            return true;
-        }
-        if ( TryParseTimeOnly( value, out TimeOnly timeOnlyValue ) ) {
-            obj = timeOnlyValue;
-            result = (T)obj;
-            return true;
-        }
         if ( TryParseTimeSpan( value, out TimeSpan timeSpanValue ) ) {
             obj = timeSpanValue;
-            result = (T)obj;
-            return true;
-        }
-        if ( TryParseUShort( value, out ushort ushortValue, false ) ) {
-            obj = ushortValue;
-            result = (T)obj;
-            return true;
-        }
-        if ( TryParseSByte( value, out sbyte sbyteValue, false ) ) {
-            obj = sbyteValue;
-            result = (T)obj;
-            return true;
-        }
-        if ( TryParseUInt( value, out uint uintValue, false ) ) {
-            obj = uintValue;
-            result = (T)obj;
-            return true;
-        }
-        if ( TryParseULong( value, out ulong ulongValue, false ) ) {
-            obj = ulongValue;
             result = (T)obj;
             return true;
         }

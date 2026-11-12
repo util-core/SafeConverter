@@ -75,6 +75,13 @@ internal static class AsciiNumberParser {
             integer = default;
             return false;
         }
+        ReadOnlySpan<char> fraction = value.Slice( dotIndex + 1 );
+        foreach( char c in fraction ) {
+            if( (uint)( c - '0' ) > 9 ) {
+                integer = default;
+                return false;
+            }
+        }
         integer = value.Slice( 0, dotIndex );
         return true;
     }
@@ -89,6 +96,13 @@ internal static class AsciiNumberParser {
         if( dotIndex < 0 || value.Slice( dotIndex + 1 ).IndexOf( DotByte ) >= 0 ) {
             integer = default;
             return false;
+        }
+        ReadOnlySpan<byte> fraction = value.Slice( dotIndex + 1 );
+        foreach( byte b in fraction ) {
+            if( (uint)( b - (byte)'0' ) > 9 ) {
+                integer = default;
+                return false;
+            }
         }
         integer = value.Slice( 0, dotIndex );
         return true;

@@ -21,4 +21,9 @@
 		<PackageReference Include="SourceGenerators.Shared" Version="1.0.1" PrivateAssets="all" />
 	</ItemGroup>
 
+	<ItemGroup>
+		<AdditionalFiles Include="AnalyzerReleases.Shipped.md" />
+		<AdditionalFiles Include="AnalyzerReleases.Unshipped.md" />
+	</ItemGroup>
+
 </Project>

@@ -192,7 +192,7 @@ SafeConverter.nupkg(单一包,生成器嵌入 analyzers/dotnet/cs,CallSiteAop �
 | 小改造 | `DateConverter`(63,复制 `Time.Normalize`/`GetTimeFromUnixTime*` 为私有实现)、`To<T>` 砍掉 JsonElement fallback(保持零依赖) | `SafeConverter` |
 | 留在 Util.Core(本次不动) | `Buffer`(1730,D2R 专用)、`ToProperties`/`ToDictionary`(`IProperty` 体系)、`Helpers/Enum.cs`(838)、`Enums/EnumHelper.cs`(138,不被底座引用)、`Reflections/TypeMeta.cs` 原件 | — |
 
-底座与转换包均零 NuGet 依赖(net10.0 单目标起步);SafeConverter 仅引用 TypeMetadata。
+底座零 NuGet 依赖(net10.0 单目标起步);SafeConverter 引用 TypeMetadata,生成器引用 Microsoft.CodeAnalysis 与 SourceGenerators.Shared(仅编译期/分析器)。
 
 ### 5.4 枚举接入决策(已全部落定并实施)
 
@@ -209,9 +209,9 @@ SafeConverter.nupkg(单一包,生成器嵌入 analyzers/dotnet/cs,CallSiteAop �
 1. ✔ `TypeMetadata/` 底座(net10.0,零依赖):TypeMeta<T> 纯类型事实,6 测试全绿;
 2. ✔ `SafeConverter/` 转换库:全量迁移 + Convert→SafeConvert 改名 + 门面 [EnumParse] 标记 + 枚举体系(去除反射回退);`BufferConvert` 全量随迁(ToBytes 依赖 TryWrite 族,裁剪会级联,修正原"留 D2R"计划——字节转换工具本属转换包);
 3. ✔ `SafeConverter.Generators/`:EnumMetaGenerator retarget(SourceGenerators.Shared 接入),嵌入主包 analyzers 通道;
-4. ✔ 测试:ConvertTest 4015 行(剔除 ToProperties/ToDictionary/Json 元素用例)+ Span 全套 + 新语义测试 + 评估回归测试,**203/203 全绿**;生成器单元测试 5/5 全绿;
+4. ✔ 测试:ConvertTest + Span 全套 + 新语义/评估回归 + TDD 缺陷回归,**258/258 全绿**;生成器单元测试 7/7 全绿;
 5. ✔ 基准复跑(`C:\temp\SafeConvertPerf`):零抛错 **45/45**(含此前崩溃的 `To<ConsoleColor>`,现直接解析成功)、0 分配全路径、失败路径 32.7ns/0B vs 1612ns/624B(**49 倍**)、enum→int 12.4ns/0B,与 Util 基线数字对齐;
-6. ⬜ NuGet 占位包推送锁 ID(TypeMetadata、SafeConverter)、CI、中英双语 XML 注释。
+6. ⬜ NuGet 占位包推送锁 ID(TypeMetadata、SafeConverter)、中英双语 XML 注释;✔ CI 已加入 build/test/pack 与时区复跑。
 
 ### 5.6 后续:Util 重构时接入(不在本次范围)
 

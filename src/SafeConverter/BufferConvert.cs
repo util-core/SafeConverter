@@ -77,6 +77,16 @@ public static class BufferConvert {
         return ReadCharOrNull( buffer, isLittleEndian ) ?? '\0';
     }
 
+    /// <summary>
+    /// 从字节数组指定位置读取字符
+    /// </summary>
+    /// <param name="buffer">字节数组</param>
+    /// <param name="startIndex">起始位置</param>
+    /// <param name="isLittleEndian">是否小端序,默认值: true</param>
+    public static char ReadChar( byte[] buffer, int startIndex, bool isLittleEndian = true ) {
+        return ReadCharOrNull( buffer, startIndex, isLittleEndian ) ?? '\0';
+    }
+
     #endregion
 
     #region ReadCharOrNull
@@ -101,6 +111,18 @@ public static class BufferConvert {
         if ( buffer == null || buffer.Length < 2 )
             return null;
         return ReadCharOrNull( buffer.AsSpan( 0, 2 ), isLittleEndian );
+    }
+
+    /// <summary>
+    /// 从字节数组指定位置读取可空字符
+    /// </summary>
+    /// <param name="buffer">字节数组</param>
+    /// <param name="startIndex">起始位置</param>
+    /// <param name="isLittleEndian">是否小端序,默认值: true</param>
+    public static char? ReadCharOrNull( byte[] buffer, int startIndex, bool isLittleEndian = true ) {
+        if ( HasRange( buffer, startIndex, 2 ) == false )
+            return null;
+        return ReadCharOrNull( buffer.AsSpan( startIndex, 2 ), isLittleEndian );
     }
 
     #endregion
@@ -217,6 +239,16 @@ public static class BufferConvert {
         return ReadInt16OrNull( buffer, isLittleEndian ) ?? 0;
     }
 
+    /// <summary>
+    /// 从字节数组指定位置读取16位有符号整数
+    /// </summary>
+    /// <param name="buffer">字节数组</param>
+    /// <param name="startIndex">起始位置</param>
+    /// <param name="isLittleEndian">是否小端序,默认值: true</param>
+    public static short ReadInt16( byte[] buffer, int startIndex, bool isLittleEndian = true ) {
+        return ReadInt16OrNull( buffer, startIndex, isLittleEndian ) ?? 0;
+    }
+
     #endregion
 
     #region ReadInt16OrNull
@@ -243,6 +275,18 @@ public static class BufferConvert {
         return ReadInt16OrNull( buffer.AsSpan( 0, 2 ), isLittleEndian );
     }
 
+    /// <summary>
+    /// 从字节数组指定位置读取16位有符号整数
+    /// </summary>
+    /// <param name="buffer">字节数组</param>
+    /// <param name="startIndex">起始位置</param>
+    /// <param name="isLittleEndian">是否小端序,默认值: true</param>
+    public static short? ReadInt16OrNull( byte[] buffer, int startIndex, bool isLittleEndian = true ) {
+        if ( HasRange( buffer, startIndex, 2 ) == false )
+            return null;
+        return ReadInt16OrNull( buffer.AsSpan( startIndex, 2 ), isLittleEndian );
+    }
+
     #endregion
 
     #region ReadUInt16
@@ -263,6 +307,16 @@ public static class BufferConvert {
     /// <param name="isLittleEndian">是否小端序,默认值: true</param>
     public static ushort ReadUInt16( byte[] buffer, bool isLittleEndian = true ) {
         return ReadUInt16OrNull( buffer, isLittleEndian ) ?? 0;
+    }
+
+    /// <summary>
+    /// 从字节数组指定位置读取16位无符号整数
+    /// </summary>
+    /// <param name="buffer">字节数组</param>
+    /// <param name="startIndex">起始位置</param>
+    /// <param name="isLittleEndian">是否小端序,默认值: true</param>
+    public static ushort ReadUInt16( byte[] buffer, int startIndex, bool isLittleEndian = true ) {
+        return ReadUInt16OrNull( buffer, startIndex, isLittleEndian ) ?? 0;
     }
 
     #endregion
@@ -291,6 +345,18 @@ public static class BufferConvert {
         return ReadUInt16OrNull( buffer.AsSpan( 0, 2 ), isLittleEndian );
     }
 
+    /// <summary>
+    /// 从字节数组指定位置读取16位无符号整数
+    /// </summary>
+    /// <param name="buffer">字节数组</param>
+    /// <param name="startIndex">起始位置</param>
+    /// <param name="isLittleEndian">是否小端序,默认值: true</param>
+    public static ushort? ReadUInt16OrNull( byte[] buffer, int startIndex, bool isLittleEndian = true ) {
+        if ( HasRange( buffer, startIndex, 2 ) == false )
+            return null;
+        return ReadUInt16OrNull( buffer.AsSpan( startIndex, 2 ), isLittleEndian );
+    }
+
     #endregion
 
     #region ReadInt32    
@@ -311,6 +377,16 @@ public static class BufferConvert {
     /// <param name="isLittleEndian">是否小端序,默认值: true</param>
     public static int ReadInt32( byte[] buffer, bool isLittleEndian = true ) {
         return ReadInt32OrNull( buffer, isLittleEndian ) ?? 0;
+    }
+
+    /// <summary>
+    /// 从字节数组指定位置读取32位有符号整数
+    /// </summary>
+    /// <param name="buffer">字节数组</param>
+    /// <param name="startIndex">起始位置</param>
+    /// <param name="isLittleEndian">是否小端序,默认值: true</param>
+    public static int ReadInt32( byte[] buffer, int startIndex, bool isLittleEndian = true ) {
+        return ReadInt32OrNull( buffer, startIndex, isLittleEndian ) ?? 0;
     }
 
     #endregion
@@ -339,6 +415,18 @@ public static class BufferConvert {
         return ReadInt32OrNull( buffer.AsSpan( 0, 4 ), isLittleEndian );
     }
 
+    /// <summary>
+    /// 从字节数组指定位置读取32位有符号整数
+    /// </summary>
+    /// <param name="buffer">字节数组</param>
+    /// <param name="startIndex">起始位置</param>
+    /// <param name="isLittleEndian">是否小端序,默认值: true</param>
+    public static int? ReadInt32OrNull( byte[] buffer, int startIndex, bool isLittleEndian = true ) {
+        if ( HasRange( buffer, startIndex, 4 ) == false )
+            return null;
+        return ReadInt32OrNull( buffer.AsSpan( startIndex, 4 ), isLittleEndian );
+    }
+
     #endregion
 
     #region ReadUInt32    
@@ -359,6 +447,16 @@ public static class BufferConvert {
     /// <param name="isLittleEndian">是否小端序,默认值: true</param>
     public static uint ReadUInt32( byte[] buffer, bool isLittleEndian = true ) {
         return ReadUInt32OrNull( buffer, isLittleEndian ) ?? 0;
+    }
+
+    /// <summary>
+    /// 从字节数组指定位置读取32位无符号整数
+    /// </summary>
+    /// <param name="buffer">字节数组</param>
+    /// <param name="startIndex">起始位置</param>
+    /// <param name="isLittleEndian">是否小端序,默认值: true</param>
+    public static uint ReadUInt32( byte[] buffer, int startIndex, bool isLittleEndian = true ) {
+        return ReadUInt32OrNull( buffer, startIndex, isLittleEndian ) ?? 0;
     }
 
     #endregion
@@ -387,6 +485,18 @@ public static class BufferConvert {
         return ReadUInt32OrNull( buffer.AsSpan( 0, 4 ), isLittleEndian );
     }
 
+    /// <summary>
+    /// 从字节数组指定位置读取32位无符号整数
+    /// </summary>
+    /// <param name="buffer">字节数组</param>
+    /// <param name="startIndex">起始位置</param>
+    /// <param name="isLittleEndian">是否小端序,默认值: true</param>
+    public static uint? ReadUInt32OrNull( byte[] buffer, int startIndex, bool isLittleEndian = true ) {
+        if ( HasRange( buffer, startIndex, 4 ) == false )
+            return null;
+        return ReadUInt32OrNull( buffer.AsSpan( startIndex, 4 ), isLittleEndian );
+    }
+
     #endregion
 
     #region ReadInt64    
@@ -407,6 +517,16 @@ public static class BufferConvert {
     /// <param name="isLittleEndian">是否小端序,默认值: true</param>
     public static long ReadInt64( byte[] buffer, bool isLittleEndian = true ) {
         return ReadInt64OrNull( buffer, isLittleEndian ) ?? 0;
+    }
+
+    /// <summary>
+    /// 从字节数组指定位置读取64位有符号整数
+    /// </summary>
+    /// <param name="buffer">字节数组</param>
+    /// <param name="startIndex">起始位置</param>
+    /// <param name="isLittleEndian">是否小端序,默认值: true</param>
+    public static long ReadInt64( byte[] buffer, int startIndex, bool isLittleEndian = true ) {
+        return ReadInt64OrNull( buffer, startIndex, isLittleEndian ) ?? 0;
     }
 
     #endregion
@@ -435,6 +555,18 @@ public static class BufferConvert {
         return ReadInt64OrNull( buffer.AsSpan( 0, 8 ), isLittleEndian );
     }
 
+    /// <summary>
+    /// 从字节数组指定位置读取64位有符号整数
+    /// </summary>
+    /// <param name="buffer">字节数组</param>
+    /// <param name="startIndex">起始位置</param>
+    /// <param name="isLittleEndian">是否小端序,默认值: true</param>
+    public static long? ReadInt64OrNull( byte[] buffer, int startIndex, bool isLittleEndian = true ) {
+        if ( HasRange( buffer, startIndex, 8 ) == false )
+            return null;
+        return ReadInt64OrNull( buffer.AsSpan( startIndex, 8 ), isLittleEndian );
+    }
+
     #endregion
 
     #region ReadUInt64    
@@ -455,6 +587,16 @@ public static class BufferConvert {
     /// <param name="isLittleEndian">是否小端序,默认值: true</param>
     public static ulong ReadUInt64( byte[] buffer, bool isLittleEndian = true ) {
         return ReadUInt64OrNull( buffer, isLittleEndian ) ?? 0;
+    }
+
+    /// <summary>
+    /// 从字节数组指定位置读取64位无符号整数
+    /// </summary>
+    /// <param name="buffer">字节数组</param>
+    /// <param name="startIndex">起始位置</param>
+    /// <param name="isLittleEndian">是否小端序,默认值: true</param>
+    public static ulong ReadUInt64( byte[] buffer, int startIndex, bool isLittleEndian = true ) {
+        return ReadUInt64OrNull( buffer, startIndex, isLittleEndian ) ?? 0;
     }
 
     #endregion
@@ -483,6 +625,18 @@ public static class BufferConvert {
         return ReadUInt64OrNull( buffer.AsSpan( 0, 8 ), isLittleEndian );
     }
 
+    /// <summary>
+    /// 从字节数组指定位置读取64位无符号整数
+    /// </summary>
+    /// <param name="buffer">字节数组</param>
+    /// <param name="startIndex">起始位置</param>
+    /// <param name="isLittleEndian">是否小端序,默认值: true</param>
+    public static ulong? ReadUInt64OrNull( byte[] buffer, int startIndex, bool isLittleEndian = true ) {
+        if ( HasRange( buffer, startIndex, 8 ) == false )
+            return null;
+        return ReadUInt64OrNull( buffer.AsSpan( startIndex, 8 ), isLittleEndian );
+    }
+
     #endregion
 
     #region ReadSingle    
@@ -503,6 +657,16 @@ public static class BufferConvert {
     /// <param name="isLittleEndian">是否小端序,默认值: true</param>
     public static float ReadSingle( byte[] buffer, bool isLittleEndian = true ) {
         return ReadSingleOrNull( buffer, isLittleEndian ) ?? 0f;
+    }
+
+    /// <summary>
+    /// 从字节数组指定位置读取32位浮点数
+    /// </summary>
+    /// <param name="buffer">字节数组</param>
+    /// <param name="startIndex">起始位置</param>
+    /// <param name="isLittleEndian">是否小端序,默认值: true</param>
+    public static float ReadSingle( byte[] buffer, int startIndex, bool isLittleEndian = true ) {
+        return ReadSingleOrNull( buffer, startIndex, isLittleEndian ) ?? 0f;
     }
 
     #endregion
@@ -531,6 +695,18 @@ public static class BufferConvert {
         return ReadSingleOrNull( buffer.AsSpan( 0, 4 ), isLittleEndian );
     }
 
+    /// <summary>
+    /// 从字节数组指定位置读取32位浮点数
+    /// </summary>
+    /// <param name="buffer">字节数组</param>
+    /// <param name="startIndex">起始位置</param>
+    /// <param name="isLittleEndian">是否小端序,默认值: true</param>
+    public static float? ReadSingleOrNull( byte[] buffer, int startIndex, bool isLittleEndian = true ) {
+        if ( HasRange( buffer, startIndex, 4 ) == false )
+            return null;
+        return ReadSingleOrNull( buffer.AsSpan( startIndex, 4 ), isLittleEndian );
+    }
+
     #endregion
 
     #region ReadDouble    
@@ -551,6 +727,16 @@ public static class BufferConvert {
     /// <param name="isLittleEndian">是否小端序,默认值: true</param>
     public static double ReadDouble( byte[] buffer, bool isLittleEndian = true ) {
         return ReadDoubleOrNull( buffer, isLittleEndian ) ?? 0;
+    }
+
+    /// <summary>
+    /// 从字节数组指定位置读取64位浮点数
+    /// </summary>
+    /// <param name="buffer">字节数组</param>
+    /// <param name="startIndex">起始位置</param>
+    /// <param name="isLittleEndian">是否小端序,默认值: true</param>
+    public static double ReadDouble( byte[] buffer, int startIndex, bool isLittleEndian = true ) {
+        return ReadDoubleOrNull( buffer, startIndex, isLittleEndian ) ?? 0;
     }
 
     #endregion
@@ -579,6 +765,18 @@ public static class BufferConvert {
         return ReadDoubleOrNull( buffer.AsSpan( 0, 8 ), isLittleEndian );
     }
 
+    /// <summary>
+    /// 从字节数组指定位置读取64位浮点数
+    /// </summary>
+    /// <param name="buffer">字节数组</param>
+    /// <param name="startIndex">起始位置</param>
+    /// <param name="isLittleEndian">是否小端序,默认值: true</param>
+    public static double? ReadDoubleOrNull( byte[] buffer, int startIndex, bool isLittleEndian = true ) {
+        if ( HasRange( buffer, startIndex, 8 ) == false )
+            return null;
+        return ReadDoubleOrNull( buffer.AsSpan( startIndex, 8 ), isLittleEndian );
+    }
+
     #endregion
 
     #region ReadDecimal
@@ -599,6 +797,16 @@ public static class BufferConvert {
     /// <param name="isLittleEndian">是否小端序,默认值: true</param>
     public static decimal ReadDecimal( byte[] buffer, bool isLittleEndian = true ) {
         return ReadDecimalOrNull( buffer, isLittleEndian ) ?? 0m;
+    }
+
+    /// <summary>
+    /// 从字节数组指定位置读取128位高精度十进制浮点数
+    /// </summary>
+    /// <param name="buffer">字节数组</param>
+    /// <param name="startIndex">起始位置</param>
+    /// <param name="isLittleEndian">是否小端序,默认值: true</param>
+    public static decimal ReadDecimal( byte[] buffer, int startIndex, bool isLittleEndian = true ) {
+        return ReadDecimalOrNull( buffer, startIndex, isLittleEndian ) ?? 0m;
     }
 
     #endregion
@@ -636,6 +844,18 @@ public static class BufferConvert {
         if ( buffer == null || buffer.Length < 16 )
             return null;
         return ReadDecimalOrNull( buffer.AsSpan( 0, 16 ), isLittleEndian );
+    }
+
+    /// <summary>
+    /// 从字节数组指定位置读取128位高精度十进制浮点数
+    /// </summary>
+    /// <param name="buffer">字节数组</param>
+    /// <param name="startIndex">起始位置</param>
+    /// <param name="isLittleEndian">是否小端序,默认值: true</param>
+    public static decimal? ReadDecimalOrNull( byte[] buffer, int startIndex, bool isLittleEndian = true ) {
+        if ( HasRange( buffer, startIndex, 16 ) == false )
+            return null;
+        return ReadDecimalOrNull( buffer.AsSpan( startIndex, 16 ), isLittleEndian );
     }
 
     #endregion
@@ -688,7 +908,7 @@ public static class BufferConvert {
     public static string ReadString( byte[] buffer, int index, int count, Encoding encoding = null ) {
         if ( buffer == null || count <= 0 )
             return string.Empty;
-        if ( index < 0 || index + count > buffer.Length )
+        if ( index < 0 || count > buffer.Length - index )
             return string.Empty;
         encoding ??= Encoding.UTF8;
         return encoding.GetString( buffer, index, count );
@@ -714,6 +934,16 @@ public static class BufferConvert {
     /// <param name="isLittleEndian">是否小端序,默认值: true</param>
     public static DateTime ReadDateTime( byte[] buffer, bool isLittleEndian = true ) {
         return ReadDateTimeOrNull( buffer, isLittleEndian ) ?? default;
+    }
+
+    /// <summary>
+    /// 从字节数组指定位置读取日期时间
+    /// </summary>
+    /// <param name="buffer">字节数组</param>
+    /// <param name="startIndex">起始位置</param>
+    /// <param name="isLittleEndian">是否小端序,默认值: true</param>
+    public static DateTime ReadDateTime( byte[] buffer, int startIndex, bool isLittleEndian = true ) {
+        return ReadDateTimeOrNull( buffer, startIndex, isLittleEndian ) ?? default;
     }
     #endregion
 
@@ -747,6 +977,83 @@ public static class BufferConvert {
         return ReadDateTimeOrNull( buffer.AsSpan( 0, 8 ), isLittleEndian );
     }
 
+    /// <summary>
+    /// 从字节数组指定位置读取日期时间
+    /// </summary>
+    /// <param name="buffer">字节数组</param>
+    /// <param name="startIndex">起始位置</param>
+    /// <param name="isLittleEndian">是否小端序,默认值: true</param>
+    public static DateTime? ReadDateTimeOrNull( byte[] buffer, int startIndex, bool isLittleEndian = true ) {
+        if( HasRange( buffer, startIndex, 8 ) == false )
+            return null;
+        return ReadDateTimeOrNull( buffer.AsSpan( startIndex, 8 ), isLittleEndian );
+    }
+
+    #endregion
+
+    #region ReadTimeSpan
+
+    /// <summary>
+    /// 从字节缓冲区读取时间跨度
+    /// </summary>
+    /// <param name="buffer">字节缓冲区</param>
+    /// <param name="isLittleEndian">是否小端序,默认值: true</param>
+    public static TimeSpan ReadTimeSpan( ReadOnlySpan<byte> buffer, bool isLittleEndian = true ) {
+        return ReadTimeSpanOrNull( buffer, isLittleEndian ) ?? default;
+    }
+
+    /// <summary>
+    /// 从字节数组读取时间跨度
+    /// </summary>
+    /// <param name="buffer">字节数组</param>
+    /// <param name="isLittleEndian">是否小端序,默认值: true</param>
+    public static TimeSpan ReadTimeSpan( byte[] buffer, bool isLittleEndian = true ) {
+        return ReadTimeSpanOrNull( buffer, isLittleEndian ) ?? default;
+    }
+
+    /// <summary>
+    /// 从字节数组指定位置读取时间跨度
+    /// </summary>
+    /// <param name="buffer">字节数组</param>
+    /// <param name="startIndex">起始位置</param>
+    /// <param name="isLittleEndian">是否小端序,默认值: true</param>
+    public static TimeSpan ReadTimeSpan( byte[] buffer, int startIndex, bool isLittleEndian = true ) {
+        return ReadTimeSpanOrNull( buffer, startIndex, isLittleEndian ) ?? default;
+    }
+
+    /// <summary>
+    /// 从字节缓冲区读取可空时间跨度
+    /// </summary>
+    /// <param name="buffer">字节缓冲区</param>
+    /// <param name="isLittleEndian">是否小端序,默认值: true</param>
+    public static TimeSpan? ReadTimeSpanOrNull( ReadOnlySpan<byte> buffer, bool isLittleEndian = true ) {
+        long? ticks = ReadInt64OrNull( buffer, isLittleEndian );
+        return ticks.HasValue ? new TimeSpan( ticks.Value ) : null;
+    }
+
+    /// <summary>
+    /// 从字节数组读取可空时间跨度
+    /// </summary>
+    /// <param name="buffer">字节数组</param>
+    /// <param name="isLittleEndian">是否小端序,默认值: true</param>
+    public static TimeSpan? ReadTimeSpanOrNull( byte[] buffer, bool isLittleEndian = true ) {
+        if( buffer == null || buffer.Length < 8 )
+            return null;
+        return ReadTimeSpanOrNull( buffer.AsSpan( 0, 8 ), isLittleEndian );
+    }
+
+    /// <summary>
+    /// 从字节数组指定位置读取可空时间跨度
+    /// </summary>
+    /// <param name="buffer">字节数组</param>
+    /// <param name="startIndex">起始位置</param>
+    /// <param name="isLittleEndian">是否小端序,默认值: true</param>
+    public static TimeSpan? ReadTimeSpanOrNull( byte[] buffer, int startIndex, bool isLittleEndian = true ) {
+        if( HasRange( buffer, startIndex, 8 ) == false )
+            return null;
+        return ReadTimeSpanOrNull( buffer.AsSpan( startIndex, 8 ), isLittleEndian );
+    }
+
     #endregion
 
     #region ReadGuid
@@ -767,6 +1074,16 @@ public static class BufferConvert {
     /// <param name="isLittleEndian">是否小端序,默认值: true</param>
     public static Guid ReadGuid( byte[] buffer, bool isLittleEndian = true ) {
         return ReadGuidOrNull( buffer, isLittleEndian ) ?? Guid.Empty;
+    }
+
+    /// <summary>
+    /// 从字节数组指定位置读取 Guid
+    /// </summary>
+    /// <param name="buffer">字节数组</param>
+    /// <param name="startIndex">起始位置</param>
+    /// <param name="isLittleEndian">是否小端序,默认值: true</param>
+    public static Guid ReadGuid( byte[] buffer, int startIndex, bool isLittleEndian = true ) {
+        return ReadGuidOrNull( buffer, startIndex, isLittleEndian ) ?? Guid.Empty;
     }
 
     #endregion
@@ -978,7 +1295,9 @@ public static class BufferConvert {
         hex = hex.Trim();
         if ( hex.StartsWith( "0x", StringComparison.OrdinalIgnoreCase ) )
             hex = hex.Substring( 2 );
-        hex = hex.Replace( " ", "" ).Replace( "-", "" ).Replace( ":", "" );
+        hex = hex.Replace( " ", "", StringComparison.Ordinal )
+            .Replace( "-", "", StringComparison.Ordinal )
+            .Replace( ":", "", StringComparison.Ordinal );
         byte[] bytes = new byte[hex.Length / 2];
         for ( int i = 0; i < bytes.Length; i++ ) {
             string byteValue = hex.Substring( i * 2, 2 );
@@ -993,6 +1312,15 @@ public static class BufferConvert {
     /// <param name="input">输入值</param>
     /// <param name="isLittleEndian">是否小端序,默认值: true</param>
     public static byte[] ToBytes( DateTime input, bool isLittleEndian = true ) {
+        return ToBytes( input.Ticks, isLittleEndian );
+    }
+
+    /// <summary>
+    /// 将时间跨度转换为字节数组
+    /// </summary>
+    /// <param name="input">输入值</param>
+    /// <param name="isLittleEndian">是否小端序,默认值: true</param>
+    public static byte[] ToBytes( TimeSpan input, bool isLittleEndian = true ) {
         return ToBytes( input.Ticks, isLittleEndian );
     }
 
@@ -1415,7 +1743,8 @@ public static class BufferConvert {
     public static bool TryWriteDecimal( decimal input, Span<byte> buffer, bool isLittleEndian = true ) {
         if ( buffer.Length < 16 )
             return false;
-        int[] bits = decimal.GetBits( input );
+        Span<int> bits = stackalloc int[4];
+        decimal.GetBits( input, bits );
         Span<byte> target = buffer.Slice( 0, 16 );
         BinaryPrimitives.WriteInt32LittleEndian( target, bits[0] );
         BinaryPrimitives.WriteInt32LittleEndian( target.Slice( 4 ), bits[1] );
@@ -1464,7 +1793,7 @@ public static class BufferConvert {
     /// <param name="count">最大写入字节数</param>
     /// <param name="encoding">字符编码,默认值: UTF8</param>
     public static bool TryWriteString( string input, byte[] buffer, int startIndex, int count, Encoding encoding = null ) {
-        if ( buffer == null || startIndex < 0 || count <= 0 || startIndex + count > buffer.Length )
+        if ( buffer == null || startIndex < 0 || count <= 0 || count > buffer.Length - startIndex )
             return false;
         return TryWriteString( input, buffer.AsSpan( startIndex, count ), encoding );
     }
@@ -1479,15 +1808,26 @@ public static class BufferConvert {
     public static bool TryWriteString( string input, Span<byte> buffer, Encoding encoding = null ) {
         if ( buffer.Length == 0 )
             return false;
-        if ( string.IsNullOrEmpty( input ) ) {
-            buffer.Clear();
+        if ( string.IsNullOrEmpty( input ) )
             return true;
-        }
         encoding ??= Encoding.UTF8;
-        if ( encoding.GetByteCount( input ) > buffer.Length )
+        int byteCount;
+        try {
+            byteCount = encoding.GetByteCount( input );
+        }
+        catch( EncoderFallbackException ) {
             return false;
-        buffer.Clear();
-        encoding.GetBytes( input, buffer );
+        }
+        if ( byteCount > buffer.Length )
+            return false;
+        if ( byteCount == 0 )
+            return true;
+        try {
+            encoding.GetBytes( input, buffer.Slice( 0, byteCount ) );
+        }
+        catch( EncoderFallbackException ) {
+            return false;
+        }
         return true;
     }
 
@@ -1513,6 +1853,27 @@ public static class BufferConvert {
     /// <param name="buffer">目标缓冲区</param>
     /// <param name="isLittleEndian">是否小端序,默认值: true</param>
     public static bool TryWriteDateTime( DateTime input, Span<byte> buffer, bool isLittleEndian = true ) {
+        return TryWriteInt64( input.Ticks, buffer, isLittleEndian );
+    }
+
+    /// <summary>
+    /// 将时间跨度写入字节数组
+    /// </summary>
+    /// <param name="input">输入值</param>
+    /// <param name="buffer">目标缓冲区</param>
+    /// <param name="startIndex">缓冲区起始位置</param>
+    /// <param name="isLittleEndian">是否小端序,默认值: true</param>
+    public static bool TryWriteTimeSpan( TimeSpan input, byte[] buffer, int startIndex = 0, bool isLittleEndian = true ) {
+        return TryWriteInt64( input.Ticks, buffer, startIndex, isLittleEndian );
+    }
+
+    /// <summary>
+    /// 将时间跨度写入字节缓冲区
+    /// </summary>
+    /// <param name="input">输入值</param>
+    /// <param name="buffer">目标缓冲区</param>
+    /// <param name="isLittleEndian">是否小端序,默认值: true</param>
+    public static bool TryWriteTimeSpan( TimeSpan input, Span<byte> buffer, bool isLittleEndian = true ) {
         return TryWriteInt64( input.Ticks, buffer, isLittleEndian );
     }
     #endregion
@@ -1711,6 +2072,14 @@ public static class BufferConvert {
         if ( typeof( T ) == typeof( DateTime? ) ) {
             DateTime? nullableValue = GenericTypeConverter.ToNullableDateTime( input );
             return TryWriteDateTime( nullableValue.Value, buffer, isLittleEndian );
+        }
+        if ( typeof( T ) == typeof( TimeSpan ) ) {
+            TimeSpan value = GenericTypeConverter.ToTimeSpan( input );
+            return TryWriteTimeSpan( value, buffer, isLittleEndian );
+        }
+        if ( typeof( T ) == typeof( TimeSpan? ) ) {
+            TimeSpan? nullableValue = GenericTypeConverter.ToNullableTimeSpan( input );
+            return TryWriteTimeSpan( nullableValue.Value, buffer, isLittleEndian );
         }
         if ( typeof( T ) == typeof( Guid ) ) {
             Guid value = GenericTypeConverter.ToGuid( input );

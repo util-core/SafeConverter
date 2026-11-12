@@ -12,7 +12,8 @@ internal sealed record EnumInfo( string FullName, string AssemblyName, string Un
             return false;
         if( ReferenceEquals( this, other ) )
             return true;
-        if( FullName != other.FullName || UnderlyingType != other.UnderlyingType || IsFlags != other.IsFlags )
+        if( FullName != other.FullName || AssemblyName != other.AssemblyName
+            || UnderlyingType != other.UnderlyingType || IsFlags != other.IsFlags )
             return false;
         if( Members.Length != other.Members.Length )
             return false;
@@ -29,6 +30,7 @@ internal sealed record EnumInfo( string FullName, string AssemblyName, string Un
     public override int GetHashCode() {
         unchecked {
             var hash = FullName != null ? FullName.GetHashCode() : 0;
+            hash = ( hash * 397 ) ^ ( AssemblyName != null ? AssemblyName.GetHashCode() : 0 );
             hash = ( hash * 397 ) ^ ( UnderlyingType != null ? UnderlyingType.GetHashCode() : 0 );
             hash = ( hash * 397 ) ^ ( IsFlags ? 1 : 0 );
             hash = ( hash * 397 ) ^ Members.Length;

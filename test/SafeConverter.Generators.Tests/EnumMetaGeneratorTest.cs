@@ -127,4 +127,33 @@ public class Holder {
         Assert.Empty( errors );
         Assert.Contains( "DayOfWeekEnumMeta", generated );
     }
+
+    /// <summary>
+    /// file 局部枚举必须跳过,避免产物跨文件引用导致编译失败
+    /// </summary>
+    [Fact]
+    public void TestFileLocalEnum_Skipped() {
+        const string source = @"
+using SafeConverter;
+file enum Hidden { A = 1 }
+public enum Visible { B = 2 }";
+        var (generated, errors) = Run( source );
+        Assert.Empty( errors );
+        Assert.DoesNotContain( "HiddenEnumMeta", generated );
+        Assert.Contains( "VisibleEnumMeta", generated );
+    }
+
+    /// <summary>
+    /// 忽略大小写后同名的成员只保留先声明者,避免元数据被覆盖
+    /// </summary>
+    [Fact]
+    public void TestCaseInsensitiveNameConflict_KeepsFirstMember() {
+        const string source = @"
+using SafeConverter;
+public enum CaseEnum { A = 1, a = 2 }";
+        var (generated, errors) = Run( source );
+        Assert.Empty( errors );
+        Assert.Contains( "[\"A\"] = 1", generated );
+        Assert.DoesNotContain( "[\"a\"] = 2", generated );
+    }
 }

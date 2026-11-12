@@ -1070,13 +1070,9 @@ public class CharSpanParserTest {
     /// </summary>
     [Fact]
     public void TestParse_DateTime2() {
-        DateTime baseDt = new DateTime( 2023, 10, 26, 10, 0, 0 );
-        DateTime baseDateOnly = new DateTime( 2023, 10, 26, 0, 0, 0 );
-        DateTime dtMs = new DateTime( 2023, 10, 26, 10, 0, 0, 123 );
-        DateTime utcSource = new DateTime( 2023, 10, 26, 10, 0, 0, DateTimeKind.Utc );
-        DateTime localFromUtc = utcSource.AddHours( 8 );
-
         Assert.Equal( new DateTime( 2023, 10, 26, 10, 0, 0 ), CharSpanParser.Parse<DateTime>( "20231026100000" ) );
+        Assert.Equal( new DateTime( 2023, 10, 26 ), CharSpanParser.Parse<DateTime>( "20231026" ) );
+        Assert.Equal( default, CharSpanParser.Parse<DateTime>( "20230230" ) );
     }
 
     /// <summary>
@@ -1088,7 +1084,7 @@ public class CharSpanParserTest {
         DateTime baseDateOnly = new DateTime( 2023, 10, 26, 0, 0, 0 );
         DateTime dtMs = new DateTime( 2023, 10, 26, 10, 0, 0, 123 );
         DateTime utcSource = new DateTime( 2023, 10, 26, 10, 0, 0, DateTimeKind.Utc );
-        DateTime localFromUtc = utcSource.AddHours( 8 );
+        DateTime localFromUtc = utcSource.ToLocalTime();
 
         // 1. 空白输入统一返回 default(DateTime)
         Assert.Equal( default, CharSpanParser.Parse<DateTime>( "" ) );
@@ -1123,7 +1119,7 @@ public class CharSpanParserTest {
         Assert.Equal( baseDt, CharSpanParser.Parse<DateTime>( "2023-10-26T10:00:00" ) );
         Assert.Equal( dtMs, CharSpanParser.Parse<DateTime>( "2023-10-26T10:00:00.123" ) );
         Assert.Equal( localFromUtc, CharSpanParser.Parse<DateTime>( "2023-10-26T10:00:00Z" ) );
-        Assert.Equal( baseDt, CharSpanParser.Parse<DateTime>( "2023-10-26T10:00:00+08:00" ) );
+        Assert.Equal( new DateTimeOffset( 2023, 10, 26, 10, 0, 0, TimeSpan.FromHours( 8 ) ).LocalDateTime, CharSpanParser.Parse<DateTime>( "2023-10-26T10:00:00+08:00" ) );
 
         // 6. 英文月份简写格式
         Assert.Equal( baseDateOnly, CharSpanParser.Parse<DateTime>( "Oct 26, 2023" ) );
@@ -1148,7 +1144,7 @@ public class CharSpanParserTest {
         DateTime baseDateOnly = new DateTime( 2023, 10, 26, 0, 0, 0 );
         DateTime dtMs = new DateTime( 2023, 10, 26, 10, 0, 0, 123 );
         DateTime utcSource = new DateTime( 2023, 10, 26, 10, 0, 0, DateTimeKind.Utc );
-        DateTime localFromUtc = utcSource.AddHours( 8 );
+        DateTime localFromUtc = utcSource.ToLocalTime();
 
         // 1. 空白输入返回 null
         Assert.Null( CharSpanParser.Parse<DateTime?>( "" ) );
@@ -1178,7 +1174,7 @@ public class CharSpanParserTest {
         Assert.Equal( baseDt, CharSpanParser.Parse<DateTime?>( "2023-10-26T10:00:00" ) );
         Assert.Equal( dtMs, CharSpanParser.Parse<DateTime?>( "2023-10-26T10:00:00.123" ) );
         Assert.Equal( localFromUtc, CharSpanParser.Parse<DateTime?>( "2023-10-26T10:00:00Z" ) );
-        Assert.Equal( baseDt, CharSpanParser.Parse<DateTime?>( "2023-10-26T10:00:00+08:00" ) );
+        Assert.Equal( new DateTimeOffset( 2023, 10, 26, 10, 0, 0, TimeSpan.FromHours( 8 ) ).LocalDateTime, CharSpanParser.Parse<DateTime?>( "2023-10-26T10:00:00+08:00" ) );
 
         // 6. 英文月份
         Assert.Equal( baseDateOnly, CharSpanParser.Parse<DateTime?>( "Oct 26, 2023" ) );
@@ -1467,8 +1463,9 @@ public class CharSpanParserTest {
     /// </summary>
     [Fact]
     public void TestParse_Object() {
-        object obj = "123";
-        string value = obj.ToString();
-        Assert.Equal( 123, CharSpanParser.Parse<int>( value ) );
+        object parsed = CharSpanParser.Parse<object>( "123" );
+        Assert.IsType<int>( parsed );
+        Assert.Equal( 123, parsed );
+        Assert.IsType<double>( CharSpanParser.Parse<object>( "1.5" ) );
     }
 }

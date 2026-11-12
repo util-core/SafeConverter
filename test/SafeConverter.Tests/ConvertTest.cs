@@ -3275,12 +3275,14 @@ public class ConvertTest {
         Assert.Equal( new DateTime( 2023, 12, 31 ), Convert.ToDateTimeOrNull( "12/31/2023" ) );
 
         // Unix 时间戳（秒）
-        Assert.Equal( new DateTime( 2023, 1, 2, 3, 4, 5 ), Convert.ToDateTimeOrNull( 1672599845L ) );
-        Assert.Equal( new DateTime( 2023, 1, 2, 3, 4, 5 ), Convert.ToDateTimeOrNull( "1672599845" ) );
+        DateTime expectedSec = DateTimeOffset.FromUnixTimeSeconds( 1672599845L ).LocalDateTime;
+        Assert.Equal( expectedSec, Convert.ToDateTimeOrNull( 1672599845L ) );
+        Assert.Equal( expectedSec, Convert.ToDateTimeOrNull( "1672599845" ) );
 
         // Unix 时间戳（毫秒）
-        Assert.Equal( new DateTime( 2023, 1, 2, 3, 4, 5, 678 ), Convert.ToDateTimeOrNull( 1672599845678 ) );
-        Assert.Equal( new DateTime( 2023, 1, 2, 3, 4, 5, 678 ), Convert.ToDateTimeOrNull( "1672599845678" ) );
+        DateTime expectedMs = DateTimeOffset.FromUnixTimeMilliseconds( 1672599845678L ).LocalDateTime;
+        Assert.Equal( expectedMs, Convert.ToDateTimeOrNull( 1672599845678 ) );
+        Assert.Equal( expectedMs, Convert.ToDateTimeOrNull( "1672599845678" ) );
     }
 
     /// <summary>
@@ -3299,7 +3301,7 @@ public class ConvertTest {
 
         // int / uint 32位整数刻度（ticks）
         Assert.Equal( new DateTime( 123456 ), Convert.ToDateTimeOrNull( 123456 ) );
-        Assert.Null( Convert.ToDateTimeOrNull( 987654321U ) );
+        Assert.Equal( new DateTime( 987654321 ), Convert.ToDateTimeOrNull( 987654321U ) );
 
         // long / ulong 64位整数刻度（核心时间戳）
         long tickVal = new DateTime( 2026, 1, 1, 12, 30, 45 ).Ticks;
@@ -3768,7 +3770,7 @@ public class ConvertTest {
     /// </summary>
     [Fact]
     public void TestTo_1() {
-        Assert.Null( Convert.To<string>( "" ) );
+        Assert.Equal( string.Empty, Convert.To<string>( "" ) );
         Assert.Equal( "1A", Convert.To<string>( "1A" ) );
         Assert.Equal( 0, Convert.To<int>( (object)null ) );
         Assert.Equal( 0, Convert.To<int>( "" ) );

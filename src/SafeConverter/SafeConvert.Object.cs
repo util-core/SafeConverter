@@ -22,7 +22,7 @@ public static partial class SafeConvert {
         if ( type == typeof( int ) )
             return (int)input != 0;
         if ( type.IsEnum ) {
-            int? value = EnumHelper.GetValue( type, input );
+            Int128? value = EnumHelper.GetRawValueFromObject( input );
             return value.HasValue ? value.Value != 0 : null;
         }
         return ToBoolOrNullFromObjectRest( type, input );
@@ -90,6 +90,8 @@ public static partial class SafeConvert {
     private static byte? ToByteOrNullFromObjectRest( Type type, object input ) {
         if ( type == typeof( bool ) )
             return ConvertToByte( (bool)input );
+        if ( type == typeof( char ) )
+            return ConvertToByte( (char)input );
         if ( type == typeof( sbyte ) )
             return ConvertToByte( (sbyte)input );
         if ( type == typeof( short ) )
@@ -144,6 +146,8 @@ public static partial class SafeConvert {
     private static sbyte? ToSByteOrNullFromObjectRest( Type type, object input ) {
         if ( type == typeof( bool ) )
             return ConvertToSByte( (bool)input );
+        if ( type == typeof( char ) )
+            return ConvertToSByte( (char)input );
         if ( type == typeof( byte ) )
             return ConvertToSByte( (byte)input );
         if ( type == typeof( short ) )
@@ -205,6 +209,8 @@ public static partial class SafeConvert {
     private static short? ToShortOrNullFromObjectRest( Type type, object input ) {
         if ( type == typeof( bool ) )
             return ConvertToShort( (bool)input );
+        if ( type == typeof( char ) )
+            return ConvertToShort( (char)input );
         if ( type == typeof( byte ) )
             return (byte)input;
         if ( type == typeof( sbyte ) )
@@ -267,6 +273,8 @@ public static partial class SafeConvert {
     private static ushort? ToUShortOrNullFromObjectRest( Type type, object input ) {
         if ( type == typeof( bool ) )
             return ConvertToUShort( (bool)input );
+        if ( type == typeof( char ) )
+            return ConvertToUShort( (char)input );
         if ( type == typeof( byte ) )
             return (byte)input;
         if ( type == typeof( sbyte ) )
@@ -380,7 +388,7 @@ public static partial class SafeConvert {
         if ( type == typeof( int ) )
             return ConvertToUInt( (int)input );
         if ( type.IsEnum ) {
-            int? enumVal = EnumHelper.GetValue( type, input );
+            ulong? enumVal = EnumHelper.GetULongValueFromObject( input );
             return enumVal.HasValue ? ConvertToUInt( enumVal.Value ) : null;
         }
         return ToUIntOrNullFromObjectRest( type, input );
@@ -392,6 +400,8 @@ public static partial class SafeConvert {
     private static uint? ToUIntOrNullFromObjectRest( Type type, object input ) {
         if ( type == typeof( bool ) )
             return ConvertToUInt( (bool)input );
+        if ( type == typeof( char ) )
+            return ConvertToUInt( (char)input );
         if ( type == typeof( byte ) )
             return (byte)input;
         if ( type == typeof( sbyte ) )
@@ -441,10 +451,8 @@ public static partial class SafeConvert {
             return CharSpanParser.Parse<long?>( (string)input );
         if ( type == typeof( int ) )
             return (int)input;
-        if ( type.IsEnum ) {
-            int? value = EnumHelper.GetValue( type, input );
-            return value.HasValue ? value.Value : null;
-        }
+        if ( type.IsEnum )
+            return EnumHelper.GetLongValueFromObject( input );
         return ToLongOrNullFromObjectRest( type, input );
     }
 
@@ -454,6 +462,8 @@ public static partial class SafeConvert {
     private static long? ToLongOrNullFromObjectRest( Type type, object input ) {
         if ( type == typeof( bool ) )
             return ConvertToLong( (bool)input );
+        if ( type == typeof( char ) )
+            return ConvertToLong( (char)input );
         if ( type == typeof( byte ) )
             return (byte)input;
         if ( type == typeof( sbyte ) )
@@ -503,10 +513,8 @@ public static partial class SafeConvert {
             return CharSpanParser.Parse<ulong?>( (string)input );
         if ( type == typeof( int ) )
             return ConvertToULong( (int)input );
-        if ( type.IsEnum ) {
-            int? enumVal = EnumHelper.GetValue( type, input );
-            return enumVal.HasValue ? ConvertToULong( enumVal.Value ) : null;
-        }
+        if ( type.IsEnum )
+            return EnumHelper.GetULongValueFromObject( input );
         return ToULongOrNullFromObjectRest( type, input );
     }
 
@@ -516,6 +524,8 @@ public static partial class SafeConvert {
     private static ulong? ToULongOrNullFromObjectRest( Type type, object input ) {
         if ( type == typeof( bool ) )
             return ConvertToULong( (bool)input );
+        if ( type == typeof( char ) )
+            return ConvertToULong( (char)input );
         if ( type == typeof( byte ) )
             return (byte)input;
         if ( type == typeof( sbyte ) )
@@ -560,8 +570,10 @@ public static partial class SafeConvert {
             value = ConvertToFloat( (double)input );
         else if ( type == typeof( int ) )
             value = (int)input;
-        else if ( type.IsEnum )
-            value = EnumHelper.GetValue( type, input );
+        else if ( type.IsEnum ) {
+            Int128? raw = EnumHelper.GetRawValueFromObject( input );
+            value = raw.HasValue ? (float)raw.Value : null;
+        }
         else {
             value = ToFloatOrNullFromObjectRest( type, input );
         }
@@ -574,6 +586,8 @@ public static partial class SafeConvert {
     private static float? ToFloatOrNullFromObjectRest( Type type, object input ) {
         if ( type == typeof( bool ) )
             return ConvertToFloat( (bool)input );
+        if ( type == typeof( char ) )
+            return ConvertToFloat( (char)input );
         if ( type == typeof( byte ) )
             return (byte)input;
         if ( type == typeof( sbyte ) )
@@ -617,8 +631,10 @@ public static partial class SafeConvert {
             value = (int)input;
         else if ( type == typeof( float ) )
             value = (float)input;
-        else if ( type.IsEnum )
-            value = EnumHelper.GetValue( type, input );
+        else if ( type.IsEnum ) {
+            Int128? raw = EnumHelper.GetRawValueFromObject( input );
+            value = raw.HasValue ? (double)raw.Value : null;
+        }
         else {
             value = ToDoubleOrNullFromObjectRest( type, input );
         }
@@ -631,6 +647,8 @@ public static partial class SafeConvert {
     private static double? ToDoubleOrNullFromObjectRest( Type type, object input ) {
         if ( type == typeof( bool ) )
             return ConvertToDouble( (bool)input );
+        if ( type == typeof( char ) )
+            return ConvertToDouble( (char)input );
         if ( type == typeof( byte ) )
             return (byte)input;
         if ( type == typeof( sbyte ) )
@@ -676,8 +694,10 @@ public static partial class SafeConvert {
             value = ConvertToDecimal( (float)input );
         else if ( type == typeof( double ) )
             value = ConvertToDecimal( (double)input );
-        else if ( type.IsEnum )
-            value = EnumHelper.GetValue( type, input );
+        else if ( type.IsEnum ) {
+            Int128? raw = EnumHelper.GetRawValueFromObject( input );
+            value = raw.HasValue ? (decimal)raw.Value : null;
+        }
         else {
             value = ToDecimalOrNullFromObjectRest( type, input );
         }
@@ -690,6 +710,8 @@ public static partial class SafeConvert {
     private static decimal? ToDecimalOrNullFromObjectRest( Type type, object input ) {
         if ( type == typeof( bool ) )
             return ConvertToDecimal( (bool)input );
+        if ( type == typeof( char ) )
+            return ConvertToDecimal( (char)input );
         if ( type == typeof( byte ) )
             return (byte)input;
         if ( type == typeof( sbyte ) )
@@ -729,6 +751,8 @@ public static partial class SafeConvert {
             return ConvertToDateTime( (long)input );
         if ( type == typeof( int ) )
             return ConvertToDateTime( (int)input );
+        if ( type == typeof( uint ) )
+            return ConvertToDateTime( (uint)input );
         if ( type.IsEnum ) {
             long? value = EnumHelper.GetLongValueFromObject( input );
             return value.HasValue ? ConvertToDateTime( value.Value ) : null;
@@ -740,6 +764,8 @@ public static partial class SafeConvert {
     /// 转换为可空日期时间
     /// </summary>
     private static DateTime? ToDateTimeOrNullFromObjectRest( Type type, object input ) {
+        if ( type == typeof( char ) )
+            return ConvertToDateTime( (long)(char)input );
         if ( type == typeof( ulong ) )
             return ConvertToDateTime( (ulong)input );
         if ( type == typeof( byte[] ) )
@@ -764,8 +790,8 @@ public static partial class SafeConvert {
         if ( type == typeof( string ) )
             return CharSpanParser.Parse<Guid?>( (string)input );
         if ( type.IsEnum ) {
-            int? value = EnumHelper.GetValue( type, input );
-            return value.HasValue ? new Guid( (uint)value.Value, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ) : null;
+            Int128? value = EnumHelper.GetRawValueFromObject( input );
+            return value.HasValue ? new Guid( unchecked( (uint)value.Value ), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ) : null;
         }
         return ToGuidOrNullFromObjectRest( type, input );
     }
@@ -774,6 +800,10 @@ public static partial class SafeConvert {
     /// 转换为可空 Guid
     /// </summary>
     private static Guid? ToGuidOrNullFromObjectRest( Type type, object input ) {
+        if ( type == typeof( char ) ) {
+            char value = (char)input;
+            return value == '\0' ? null : new Guid( value, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 );
+        }
         if ( type == typeof( byte[] ) )
             return BufferConvert.ReadGuidOrNull( (byte[])input );
         return null;

@@ -17,8 +17,7 @@ public static class GenericTypeConverter {
             byte? nullableValue = value;
             return Unsafe.As<byte?, T>( ref nullableValue );
         }
-        ThrowUnsupported( typeof( byte ), typeof( T ) );
-        return default;
+        throw Unsupported( typeof( byte ), typeof( T ) );
     }
 
     /// <summary>
@@ -27,8 +26,7 @@ public static class GenericTypeConverter {
     public static byte ToByte<T>( T value ) {
         if ( typeof( T ) == typeof( byte ) )
             return Unsafe.As<T, byte>( ref value );
-        ThrowUnsupported( typeof( T ), typeof( byte ) );
-        return default;
+        throw Unsupported( typeof( T ), typeof( byte ) );
     }
 
     /// <summary>
@@ -37,15 +35,14 @@ public static class GenericTypeConverter {
     public static byte? ToNullableByte<T>( T value ) {
         if ( typeof( T ) == typeof( byte? ) )
             return Unsafe.As<T, byte?>( ref value );
-        ThrowUnsupported( typeof( T ), typeof( byte? ) );
-        return default;
+        throw Unsupported( typeof( T ), typeof( byte? ) );
     }
 
     /// <summary>
-    /// 抛出不支持转换异常
+    /// 构造不支持转换异常
     /// </summary>
-    private static void ThrowUnsupported( Type from, Type to ) {
-        throw new NotSupportedException( $"不支持将 {from.Name} 转换为类型 {to.Name}" );
+    private static Exception Unsupported( Type from, Type to ) {
+        return new NotSupportedException( $"不支持将 {from.Name} 转换为类型 {to.Name}" );
     }
 
     #endregion
@@ -62,8 +59,7 @@ public static class GenericTypeConverter {
             sbyte? nullableValue = value;
             return Unsafe.As<sbyte?, T>( ref nullableValue );
         }
-        ThrowUnsupported( typeof( sbyte ), typeof( T ) );
-        return default;
+        throw Unsupported( typeof( sbyte ), typeof( T ) );
     }
 
     /// <summary>
@@ -72,8 +68,7 @@ public static class GenericTypeConverter {
     public static sbyte ToSByte<T>( T value ) {
         if ( typeof( T ) == typeof( sbyte ) )
             return Unsafe.As<T, sbyte>( ref value );
-        ThrowUnsupported( typeof( T ), typeof( sbyte ) );
-        return default;
+        throw Unsupported( typeof( T ), typeof( sbyte ) );
     }
 
     /// <summary>
@@ -82,8 +77,7 @@ public static class GenericTypeConverter {
     public static sbyte? ToNullableSByte<T>( T value ) {
         if ( typeof( T ) == typeof( sbyte? ) )
             return Unsafe.As<T, sbyte?>( ref value );
-        ThrowUnsupported( typeof( T ), typeof( sbyte? ) );
-        return default;
+        throw Unsupported( typeof( T ), typeof( sbyte? ) );
     }
 
     #endregion
@@ -100,8 +94,7 @@ public static class GenericTypeConverter {
             short? nullableValue = value;
             return Unsafe.As<short?, T>( ref nullableValue );
         }
-        ThrowUnsupported( typeof( short ), typeof( T ) );
-        return default;
+        throw Unsupported( typeof( short ), typeof( T ) );
     }
 
     /// <summary>
@@ -110,8 +103,7 @@ public static class GenericTypeConverter {
     public static short ToShort<T>( T value ) {
         if ( typeof( T ) == typeof( short ) )
             return Unsafe.As<T, short>( ref value );
-        ThrowUnsupported( typeof( T ), typeof( short ) );
-        return default;
+        throw Unsupported( typeof( T ), typeof( short ) );
     }
 
     /// <summary>
@@ -120,8 +112,7 @@ public static class GenericTypeConverter {
     public static short? ToNullableShort<T>( T value ) {
         if ( typeof( T ) == typeof( short? ) )
             return Unsafe.As<T, short?>( ref value );
-        ThrowUnsupported( typeof( T ), typeof( short? ) );
-        return default;
+        throw Unsupported( typeof( T ), typeof( short? ) );
     }
 
     #endregion
@@ -138,8 +129,7 @@ public static class GenericTypeConverter {
             ushort? nullableValue = value;
             return Unsafe.As<ushort?, T>( ref nullableValue );
         }
-        ThrowUnsupported( typeof( ushort ), typeof( T ) );
-        return default;
+        throw Unsupported( typeof( ushort ), typeof( T ) );
     }
 
     /// <summary>
@@ -148,8 +138,7 @@ public static class GenericTypeConverter {
     public static ushort ToUShort<T>( T value ) {
         if ( typeof( T ) == typeof( ushort ) )
             return Unsafe.As<T, ushort>( ref value );
-        ThrowUnsupported( typeof( T ), typeof( ushort ) );
-        return default;
+        throw Unsupported( typeof( T ), typeof( ushort ) );
     }
 
     /// <summary>
@@ -158,8 +147,7 @@ public static class GenericTypeConverter {
     public static ushort? ToNullableUShort<T>( T value ) {
         if ( typeof( T ) == typeof( ushort? ) )
             return Unsafe.As<T, ushort?>( ref value );
-        ThrowUnsupported( typeof( T ), typeof( ushort? ) );
-        return default;
+        throw Unsupported( typeof( T ), typeof( ushort? ) );
     }
 
     #endregion
@@ -176,8 +164,7 @@ public static class GenericTypeConverter {
             int? nullableValue = value;
             return Unsafe.As<int?, T>( ref nullableValue );
         }
-        ThrowUnsupported( typeof( int ), typeof( T ) );
-        return default;
+        throw Unsupported( typeof( int ), typeof( T ) );
     }
 
     /// <summary>
@@ -186,8 +173,7 @@ public static class GenericTypeConverter {
     public static int ToInt<T>( T value ) {
         if ( typeof( T ) == typeof( int ) )
             return Unsafe.As<T, int>( ref value );
-        ThrowUnsupported( typeof( T ), typeof( int ) );
-        return default;
+        throw Unsupported( typeof( T ), typeof( int ) );
     }
 
     /// <summary>
@@ -196,8 +182,7 @@ public static class GenericTypeConverter {
     public static int? ToNullableInt<T>( T value ) {
         if ( typeof( T ) == typeof( int? ) )
             return Unsafe.As<T, int?>( ref value );
-        ThrowUnsupported( typeof( T ), typeof( int? ) );
-        return default;
+        throw Unsupported( typeof( T ), typeof( int? ) );
     }
 
     #endregion
@@ -214,8 +199,7 @@ public static class GenericTypeConverter {
             uint? nullableValue = value;
             return Unsafe.As<uint?, T>( ref nullableValue );
         }
-        ThrowUnsupported( typeof( uint ), typeof( T ) );
-        return default;
+        throw Unsupported( typeof( uint ), typeof( T ) );
     }
 
     /// <summary>
@@ -224,8 +208,7 @@ public static class GenericTypeConverter {
     public static uint ToUInt<T>( T value ) {
         if ( typeof( T ) == typeof( uint ) )
             return Unsafe.As<T, uint>( ref value );
-        ThrowUnsupported( typeof( T ), typeof( uint ) );
-        return default;
+        throw Unsupported( typeof( T ), typeof( uint ) );
     }
 
     /// <summary>
@@ -234,8 +217,7 @@ public static class GenericTypeConverter {
     public static uint? ToNullableUInt<T>( T value ) {
         if ( typeof( T ) == typeof( uint? ) )
             return Unsafe.As<T, uint?>( ref value );
-        ThrowUnsupported( typeof( T ), typeof( uint? ) );
-        return default;
+        throw Unsupported( typeof( T ), typeof( uint? ) );
     }
 
     #endregion
@@ -252,8 +234,7 @@ public static class GenericTypeConverter {
             long? nullableValue = value;
             return Unsafe.As<long?, T>( ref nullableValue );
         }
-        ThrowUnsupported( typeof( long ), typeof( T ) );
-        return default;
+        throw Unsupported( typeof( long ), typeof( T ) );
     }
 
     /// <summary>
@@ -262,8 +243,7 @@ public static class GenericTypeConverter {
     public static long ToLong<T>( T value ) {
         if ( typeof( T ) == typeof( long ) )
             return Unsafe.As<T, long>( ref value );
-        ThrowUnsupported( typeof( T ), typeof( long ) );
-        return default;
+        throw Unsupported( typeof( T ), typeof( long ) );
     }
 
     /// <summary>
@@ -272,8 +252,7 @@ public static class GenericTypeConverter {
     public static long? ToNullableLong<T>( T value ) {
         if ( typeof( T ) == typeof( long? ) )
             return Unsafe.As<T, long?>( ref value );
-        ThrowUnsupported( typeof( T ), typeof( long? ) );
-        return default;
+        throw Unsupported( typeof( T ), typeof( long? ) );
     }
 
     #endregion
@@ -290,8 +269,7 @@ public static class GenericTypeConverter {
             ulong? nullableValue = value;
             return Unsafe.As<ulong?, T>( ref nullableValue );
         }
-        ThrowUnsupported( typeof( ulong ), typeof( T ) );
-        return default;
+        throw Unsupported( typeof( ulong ), typeof( T ) );
     }
 
     /// <summary>
@@ -300,8 +278,7 @@ public static class GenericTypeConverter {
     public static ulong ToULong<T>( T value ) {
         if ( typeof( T ) == typeof( ulong ) )
             return Unsafe.As<T, ulong>( ref value );
-        ThrowUnsupported( typeof( T ), typeof( ulong ) );
-        return default;
+        throw Unsupported( typeof( T ), typeof( ulong ) );
     }
 
     /// <summary>
@@ -310,8 +287,7 @@ public static class GenericTypeConverter {
     public static ulong? ToNullableULong<T>( T value ) {
         if ( typeof( T ) == typeof( ulong? ) )
             return Unsafe.As<T, ulong?>( ref value );
-        ThrowUnsupported( typeof( T ), typeof( ulong? ) );
-        return default;
+        throw Unsupported( typeof( T ), typeof( ulong? ) );
     }
 
     #endregion
@@ -328,8 +304,7 @@ public static class GenericTypeConverter {
             float? nullableValue = value;
             return Unsafe.As<float?, T>( ref nullableValue );
         }
-        ThrowUnsupported( typeof( float ), typeof( T ) );
-        return default;
+        throw Unsupported( typeof( float ), typeof( T ) );
     }
 
     /// <summary>
@@ -338,8 +313,7 @@ public static class GenericTypeConverter {
     public static float ToFloat<T>( T value ) {
         if ( typeof( T ) == typeof( float ) )
             return Unsafe.As<T, float>( ref value );
-        ThrowUnsupported( typeof( T ), typeof( float ) );
-        return default;
+        throw Unsupported( typeof( T ), typeof( float ) );
     }
 
     /// <summary>
@@ -348,8 +322,7 @@ public static class GenericTypeConverter {
     public static float? ToNullableFloat<T>( T value ) {
         if ( typeof( T ) == typeof( float? ) )
             return Unsafe.As<T, float?>( ref value );
-        ThrowUnsupported( typeof( T ), typeof( float? ) );
-        return default;
+        throw Unsupported( typeof( T ), typeof( float? ) );
     }
 
     #endregion
@@ -366,8 +339,7 @@ public static class GenericTypeConverter {
             double? nullableValue = value;
             return Unsafe.As<double?, T>( ref nullableValue );
         }
-        ThrowUnsupported( typeof( double ), typeof( T ) );
-        return default;
+        throw Unsupported( typeof( double ), typeof( T ) );
     }
 
     /// <summary>
@@ -376,8 +348,7 @@ public static class GenericTypeConverter {
     public static double ToDouble<T>( T value ) {
         if ( typeof( T ) == typeof( double ) )
             return Unsafe.As<T, double>( ref value );
-        ThrowUnsupported( typeof( T ), typeof( double ) );
-        return default;
+        throw Unsupported( typeof( T ), typeof( double ) );
     }
 
     /// <summary>
@@ -386,8 +357,7 @@ public static class GenericTypeConverter {
     public static double? ToNullableDouble<T>( T value ) {
         if ( typeof( T ) == typeof( double? ) )
             return Unsafe.As<T, double?>( ref value );
-        ThrowUnsupported( typeof( T ), typeof( double? ) );
-        return default;
+        throw Unsupported( typeof( T ), typeof( double? ) );
     }
 
     #endregion
@@ -404,8 +374,7 @@ public static class GenericTypeConverter {
             decimal? nullableValue = value;
             return Unsafe.As<decimal?, T>( ref nullableValue );
         }
-        ThrowUnsupported( typeof( decimal ), typeof( T ) );
-        return default;
+        throw Unsupported( typeof( decimal ), typeof( T ) );
     }
 
     /// <summary>
@@ -414,8 +383,7 @@ public static class GenericTypeConverter {
     public static decimal ToDecimal<T>( T value ) {
         if ( typeof( T ) == typeof( decimal ) )
             return Unsafe.As<T, decimal>( ref value );
-        ThrowUnsupported( typeof( T ), typeof( decimal ) );
-        return default;
+        throw Unsupported( typeof( T ), typeof( decimal ) );
     }
 
     /// <summary>
@@ -424,8 +392,7 @@ public static class GenericTypeConverter {
     public static decimal? ToNullableDecimal<T>( T value ) {
         if ( typeof( T ) == typeof( decimal? ) )
             return Unsafe.As<T, decimal?>( ref value );
-        ThrowUnsupported( typeof( T ), typeof( decimal? ) );
-        return default;
+        throw Unsupported( typeof( T ), typeof( decimal? ) );
     }
 
     #endregion
@@ -442,8 +409,7 @@ public static class GenericTypeConverter {
             bool? nullableValue = value;
             return Unsafe.As<bool?, T>( ref nullableValue );
         }
-        ThrowUnsupported( typeof( bool ), typeof( T ) );
-        return default;
+        throw Unsupported( typeof( bool ), typeof( T ) );
     }
 
     /// <summary>
@@ -452,8 +418,7 @@ public static class GenericTypeConverter {
     public static bool ToBool<T>( T value ) {
         if ( typeof( T ) == typeof( bool ) )
             return Unsafe.As<T, bool>( ref value );
-        ThrowUnsupported( typeof( T ), typeof( bool ) );
-        return default;
+        throw Unsupported( typeof( T ), typeof( bool ) );
     }
 
     /// <summary>
@@ -462,8 +427,7 @@ public static class GenericTypeConverter {
     public static bool? ToNullableBool<T>( T value ) {
         if ( typeof( T ) == typeof( bool? ) )
             return Unsafe.As<T, bool?>( ref value );
-        ThrowUnsupported( typeof( T ), typeof( bool? ) );
-        return default;
+        throw Unsupported( typeof( T ), typeof( bool? ) );
     }
 
     #endregion
@@ -480,8 +444,7 @@ public static class GenericTypeConverter {
             char? nullableValue = value;
             return Unsafe.As<char?, T>( ref nullableValue );
         }
-        ThrowUnsupported( typeof( char ), typeof( T ) );
-        return default;
+        throw Unsupported( typeof( char ), typeof( T ) );
     }
 
     /// <summary>
@@ -490,8 +453,7 @@ public static class GenericTypeConverter {
     public static char ToChar<T>( T value ) {
         if ( typeof( T ) == typeof( char ) )
             return Unsafe.As<T, char>( ref value );
-        ThrowUnsupported( typeof( T ), typeof( char ) );
-        return default;
+        throw Unsupported( typeof( T ), typeof( char ) );
     }
 
     /// <summary>
@@ -500,8 +462,7 @@ public static class GenericTypeConverter {
     public static char? ToNullableChar<T>( T value ) {
         if ( typeof( T ) == typeof( char? ) )
             return Unsafe.As<T, char?>( ref value );
-        ThrowUnsupported( typeof( T ), typeof( char? ) );
-        return default;
+        throw Unsupported( typeof( T ), typeof( char? ) );
     }
 
     #endregion
@@ -518,8 +479,7 @@ public static class GenericTypeConverter {
             Guid? nullableValue = value;
             return Unsafe.As<Guid?, T>( ref nullableValue );
         }
-        ThrowUnsupported( typeof( Guid ), typeof( T ) );
-        return default;
+        throw Unsupported( typeof( Guid ), typeof( T ) );
     }
 
     /// <summary>
@@ -528,8 +488,7 @@ public static class GenericTypeConverter {
     public static Guid ToGuid<T>( T value ) {
         if ( typeof( T ) == typeof( Guid ) )
             return Unsafe.As<T, Guid>( ref value );
-        ThrowUnsupported( typeof( T ), typeof( Guid ) );
-        return default;
+        throw Unsupported( typeof( T ), typeof( Guid ) );
     }
 
     /// <summary>
@@ -538,8 +497,7 @@ public static class GenericTypeConverter {
     public static Guid? ToNullableGuid<T>( T value ) {
         if ( typeof( T ) == typeof( Guid? ) )
             return Unsafe.As<T, Guid?>( ref value );
-        ThrowUnsupported( typeof( T ), typeof( Guid? ) );
-        return default;
+        throw Unsupported( typeof( T ), typeof( Guid? ) );
     }
 
     #endregion
@@ -556,8 +514,7 @@ public static class GenericTypeConverter {
             DateTime? nullableValue = value;
             return Unsafe.As<DateTime?, T>( ref nullableValue );
         }
-        ThrowUnsupported( typeof( DateTime ), typeof( T ) );
-        return default;
+        throw Unsupported( typeof( DateTime ), typeof( T ) );
     }
 
     /// <summary>
@@ -566,8 +523,7 @@ public static class GenericTypeConverter {
     public static DateTime ToDateTime<T>( T value ) {
         if ( typeof( T ) == typeof( DateTime ) )
             return Unsafe.As<T, DateTime>( ref value );
-        ThrowUnsupported( typeof( T ), typeof( DateTime ) );
-        return default;
+        throw Unsupported( typeof( T ), typeof( DateTime ) );
     }
 
     /// <summary>
@@ -576,8 +532,7 @@ public static class GenericTypeConverter {
     public static DateTime? ToNullableDateTime<T>( T value ) {
         if ( typeof( T ) == typeof( DateTime? ) )
             return Unsafe.As<T, DateTime?>( ref value );
-        ThrowUnsupported( typeof( T ), typeof( DateTime? ) );
-        return default;
+        throw Unsupported( typeof( T ), typeof( DateTime? ) );
     }
 
     #endregion
@@ -596,8 +551,7 @@ public static class GenericTypeConverter {
             DateTimeOffset? nullableValue = value;
             return Unsafe.As<DateTimeOffset?, T>( ref nullableValue );
         }
-        ThrowUnsupported( typeof( DateTimeOffset ), typeof( T ) );
-        return default;
+        throw Unsupported( typeof( DateTimeOffset ), typeof( T ) );
     }
 
     /// <summary>
@@ -606,8 +560,7 @@ public static class GenericTypeConverter {
     public static DateTimeOffset ToDateTimeOffset<T>( T value ) {
         if ( typeof( T ) == typeof( DateTimeOffset ) )
             return Unsafe.As<T, DateTimeOffset>( ref value );
-        ThrowUnsupported( typeof( T ), typeof( DateTimeOffset ) );
-        return default;
+        throw Unsupported( typeof( T ), typeof( DateTimeOffset ) );
     }
 
     /// <summary>
@@ -616,8 +569,7 @@ public static class GenericTypeConverter {
     public static DateTimeOffset? ToNullableDateTimeOffset<T>( T value ) {
         if ( typeof( T ) == typeof( DateTimeOffset? ) )
             return Unsafe.As<T, DateTimeOffset?>( ref value );
-        ThrowUnsupported( typeof( T ), typeof( DateTimeOffset? ) );
-        return default;
+        throw Unsupported( typeof( T ), typeof( DateTimeOffset? ) );
     }
 
     #endregion
@@ -634,8 +586,7 @@ public static class GenericTypeConverter {
             DateOnly? nullableValue = value;
             return Unsafe.As<DateOnly?, T>( ref nullableValue );
         }
-        ThrowUnsupported( typeof( DateOnly ), typeof( T ) );
-        return default;
+        throw Unsupported( typeof( DateOnly ), typeof( T ) );
     }
 
     /// <summary>
@@ -644,8 +595,7 @@ public static class GenericTypeConverter {
     public static DateOnly ToDateOnly<T>( T value ) {
         if ( typeof( T ) == typeof( DateOnly ) )
             return Unsafe.As<T, DateOnly>( ref value );
-        ThrowUnsupported( typeof( T ), typeof( DateOnly ) );
-        return default;
+        throw Unsupported( typeof( T ), typeof( DateOnly ) );
     }
 
     /// <summary>
@@ -654,8 +604,7 @@ public static class GenericTypeConverter {
     public static DateOnly? ToNullableDateOnly<T>( T value ) {
         if ( typeof( T ) == typeof( DateOnly? ) )
             return Unsafe.As<T, DateOnly?>( ref value );
-        ThrowUnsupported( typeof( T ), typeof( DateOnly? ) );
-        return default;
+        throw Unsupported( typeof( T ), typeof( DateOnly? ) );
     }
 
     #endregion
@@ -672,8 +621,7 @@ public static class GenericTypeConverter {
             TimeOnly? nullableValue = value;
             return Unsafe.As<TimeOnly?, T>( ref nullableValue );
         }
-        ThrowUnsupported( typeof( TimeOnly ), typeof( T ) );
-        return default;
+        throw Unsupported( typeof( TimeOnly ), typeof( T ) );
     }
 
     /// <summary>
@@ -682,8 +630,7 @@ public static class GenericTypeConverter {
     public static TimeOnly ToTimeOnly<T>( T value ) {
         if ( typeof( T ) == typeof( TimeOnly ) )
             return Unsafe.As<T, TimeOnly>( ref value );
-        ThrowUnsupported( typeof( T ), typeof( TimeOnly ) );
-        return default;
+        throw Unsupported( typeof( T ), typeof( TimeOnly ) );
     }
 
     /// <summary>
@@ -692,8 +639,7 @@ public static class GenericTypeConverter {
     public static TimeOnly? ToNullableTimeOnly<T>( T value ) {
         if ( typeof( T ) == typeof( TimeOnly? ) )
             return Unsafe.As<T, TimeOnly?>( ref value );
-        ThrowUnsupported( typeof( T ), typeof( TimeOnly? ) );
-        return default;
+        throw Unsupported( typeof( T ), typeof( TimeOnly? ) );
     }
 
     #endregion
@@ -710,8 +656,7 @@ public static class GenericTypeConverter {
             TimeSpan? nullableValue = value;
             return Unsafe.As<TimeSpan?, T>( ref nullableValue );
         }
-        ThrowUnsupported( typeof( TimeSpan ), typeof( T ) );
-        return default;
+        throw Unsupported( typeof( TimeSpan ), typeof( T ) );
     }
 
     /// <summary>
@@ -720,8 +665,7 @@ public static class GenericTypeConverter {
     public static TimeSpan ToTimeSpan<T>( T value ) {
         if ( typeof( T ) == typeof( TimeSpan ) )
             return Unsafe.As<T, TimeSpan>( ref value );
-        ThrowUnsupported( typeof( T ), typeof( TimeSpan ) );
-        return default;
+        throw Unsupported( typeof( T ), typeof( TimeSpan ) );
     }
 
     /// <summary>
@@ -730,8 +674,7 @@ public static class GenericTypeConverter {
     public static TimeSpan? ToNullableTimeSpan<T>( T value ) {
         if ( typeof( T ) == typeof( TimeSpan? ) )
             return Unsafe.As<T, TimeSpan?>( ref value );
-        ThrowUnsupported( typeof( T ), typeof( TimeSpan? ) );
-        return default;
+        throw Unsupported( typeof( T ), typeof( TimeSpan? ) );
     }
 
     #endregion
@@ -744,8 +687,7 @@ public static class GenericTypeConverter {
     public static T FromString<T>( string value ) {
         if ( typeof( T ) == typeof( string ) )
             return Unsafe.As<string, T>( ref value );
-        ThrowUnsupported( typeof( string ), typeof( T ) );
-        return default;
+        throw Unsupported( typeof( string ), typeof( T ) );
     }
 
     /// <summary>
@@ -754,8 +696,7 @@ public static class GenericTypeConverter {
     public static string ToString<T>( T value ) {
         if ( typeof( T ) == typeof( string ) )
             return Unsafe.As<T, string>( ref value );
-        ThrowUnsupported( typeof( T ), typeof( string ) );
-        return string.Empty;
+        throw Unsupported( typeof( T ), typeof( string ) );
     }
 
     #endregion
@@ -768,8 +709,7 @@ public static class GenericTypeConverter {
     public static T FromByteArray<T>( byte[] value ) {
         if ( typeof( T ) == typeof( byte[] ) )
             return Unsafe.As<byte[], T>( ref value );
-        ThrowUnsupported( typeof( byte[] ), typeof( T ) );
-        return default;
+        throw Unsupported( typeof( byte[] ), typeof( T ) );
     }
 
     /// <summary>
@@ -778,8 +718,7 @@ public static class GenericTypeConverter {
     public static byte[] ToByteArray<T>( T value ) {
         if ( typeof( T ) == typeof( byte[] ) )
             return Unsafe.As<T, byte[]>( ref value );
-        ThrowUnsupported( typeof( T ), typeof( byte[] ) );
-        return default;
+        throw Unsupported( typeof( T ), typeof( byte[] ) );
     }
 
     #endregion
@@ -799,17 +738,21 @@ public static class GenericTypeConverter {
             return Unsafe.As<TSource, TTarget>( ref source );
         bool sourceIsReference = sourceType.IsValueType == false;
         if( sourceIsReference != ( targetType.IsValueType == false ) )
-            ThrowUnsupported( sourceType, targetType );
+            throw Unsupported( sourceType, targetType );
         if( sourceIsReference ) {
-            // 引用类型仅允许可赋值方向的重解释,避免非引用位被当作 GC 指针
-            if( targetType.IsAssignableFrom( sourceType ) == false && sourceType.IsAssignableFrom( targetType ) == false )
-                ThrowUnsupported( sourceType, targetType );
-            return Unsafe.As<TSource, TTarget>( ref source );
+            // 引用类型只允许安全向上转换;向下转换仅在运行时类型确实匹配时按普通引用转换完成
+            if( targetType.IsAssignableFrom( sourceType ) )
+                return Unsafe.As<TSource, TTarget>( ref source );
+            if( source == null )
+                return default;
+            if( targetType.IsInstanceOfType( source ) )
+                return (TTarget)(object)source;
+            throw Unsupported( sourceType, targetType );
         }
         // 值类型要求尺寸相同且都不含引用
         if( RuntimeHelpers.IsReferenceOrContainsReferences<TSource>() || RuntimeHelpers.IsReferenceOrContainsReferences<TTarget>()
             || Unsafe.SizeOf<TSource>() != Unsafe.SizeOf<TTarget>() )
-            ThrowUnsupported( sourceType, targetType );
+            throw Unsupported( sourceType, targetType );
         return Unsafe.As<TSource, TTarget>( ref source );
     } 
 
