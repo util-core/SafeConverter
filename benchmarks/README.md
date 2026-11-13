@@ -56,7 +56,11 @@ dotnet run -c Release --project benchmarks/SafeConverter.Benchmarks -- --job sho
 | `clean-char`、`clean-byte` | 干净输入、引号包裹与首尾空白 |
 | `utf8-primitives` | UTF-8 文本到 bool / decimal / Guid / enum |
 | `generic-vs-typed` | `To<T>(span)` 与专用 `ToX(span)` 对照 |
-| `allocating-apis` | `ToList` / `ToGuidList` / `ToBase64` / `ToBytes` / `TryWrite` 分配 |
+| `allocating-apis` | `ToList` / `ToGuidList` / `ToBase64` / `ToBytes` / `ToBytes(hex 文本)` / `TryWrite` 分配 |
+| `nullable-targets` | `To<int?>` / `decimal?` / `TimeSpan?`(object、二进制 span),核对 0 B |
+| `object-targets` | `object→long/double/bool/DateTime/Guid/TimeSpan` 与 BCL `Convert` 对照 |
+| `flags-value` | Flags 数值组合与名称组合,覆盖 `IsDefinedValue` 掩码路径 |
+| `utf8-enum` | UTF-8 枚举名称解析与 `Encoding.UTF8.GetChars` 基线对照,核对零转码收益 |
 
 每个 `BenchmarkCategory` 内以 BCL 或手写实现为基线,`Ratio` 列即相对基线的倍数。
 

@@ -15,6 +15,7 @@ artifacts/
 [Tt]est[Rr]esult*/
 *.trx
 coverage*/
+coverage.*.cobertura.xml
 
 # NuGet
 *.nupkg

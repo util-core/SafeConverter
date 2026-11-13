@@ -383,7 +383,9 @@ public class EvaluationRegressionTest {
     public void P2_HexString_RequiresAtLeastOneDigit() {
         Assert.Equal( Encoding.UTF8.GetBytes( "  " ), BufferConvert.ToBytes( "  " ) );
         Assert.Equal( Encoding.UTF8.GetBytes( "-" ), BufferConvert.ToBytes( "-" ) );
-        Assert.Equal( new byte[] { 0x12, 0x34 }, BufferConvert.ToBytes( "1234" ) );
+        // 默认 ToBytes 始终按文本处理,十六进制需显式调用 ToBytesFromHex
+        Assert.Equal( Encoding.UTF8.GetBytes( "1234" ), BufferConvert.ToBytes( "1234" ) );
+        Assert.Equal( new byte[] { 0x12, 0x34 }, BufferConvert.ToBytesFromHex( "1234" ) );
     }
 
     /// <summary>

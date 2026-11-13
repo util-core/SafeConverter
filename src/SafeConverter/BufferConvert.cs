@@ -871,7 +871,7 @@ public static class BufferConvert {
         if ( buffer.Length == 0 )
             return string.Empty;
         encoding ??= Encoding.UTF8;
-        return encoding.GetString( buffer );
+        return Decode( buffer, encoding );
     }
 
     /// <summary>
@@ -883,7 +883,7 @@ public static class BufferConvert {
         if ( buffer == null || buffer.Length == 0 )
             return string.Empty;
         encoding ??= Encoding.UTF8;
-        return encoding.GetString( buffer );
+        return Decode( buffer, encoding );
     }
 
     /// <summary>
@@ -911,7 +911,31 @@ public static class BufferConvert {
         if ( index < 0 || count > buffer.Length - index )
             return string.Empty;
         encoding ??= Encoding.UTF8;
-        return encoding.GetString( buffer, index, count );
+        return Decode( buffer, index, count, encoding );
+    }
+
+    /// <summary>
+    /// 按编码解码字节,解码失败返回空字符串
+    /// </summary>
+    private static string Decode( ReadOnlySpan<byte> buffer, Encoding encoding ) {
+        try {
+            return encoding.GetString( buffer );
+        }
+        catch ( DecoderFallbackException ) {
+            return string.Empty;
+        }
+    }
+
+    /// <summary>
+    /// 按编码解码字节片段,解码失败返回空字符串
+    /// </summary>
+    private static string Decode( byte[] buffer, int index, int count, Encoding encoding ) {
+        try {
+            return encoding.GetString( buffer, index, count );
+        }
+        catch ( DecoderFallbackException ) {
+            return string.Empty;
+        }
     }
 
     #endregion
@@ -1267,43 +1291,130 @@ public static class BufferConvert {
     }
 
     /// <summary>
-    /// 将字符串转换为字节数组
+    /// 将字符串按 UTF-8 编码为字节数组。本方法始终按文本处理,
+    /// 十六进制文本请显式调用 <see cref="ToBytesFromHex(string)"/> 或 <see cref="ToBytesAuto(string)"/>
     /// </summary>
-    /// <param name="input">输入值</param>        
+    /// <param name="input">输入值</param>
     public static byte[] ToBytes( string input ) {
         return ToBytes( input, Encoding.UTF8 );
     }
 
     /// <summary>
-    /// 转换为字节数组
+    /// 将字符串按指定编码转换为字节数组。本方法始终按文本处理,不会嗅探十六进制
     /// </summary>
     /// <param name="input">输入值</param>
-    /// <param name="encoding">字符编码</param>
+    /// <param name="encoding">字符编码,默认值: UTF8</param>
     public static byte[] ToBytes( string input, Encoding encoding ) {
-        if ( string.IsNullOrEmpty( input ) )
+        if( string.IsNullOrEmpty( input ) )
             return Array.Empty<byte>();
-        if ( Validation.IsHexString( input ) )
-            return HexToBytes( input );
         encoding ??= Encoding.UTF8;
-        return encoding.GetBytes( input );
+        try {
+            return encoding.GetBytes( input );
+        }
+        catch( EncoderFallbackException ) {
+            return Array.Empty<byte>();
+        }
+    }
+
+    /// <summary>
+    /// 将十六进制字符串转换为字节数组,支持 0x 前缀及 -、:、空格分隔
+    /// </summary>
+    /// <param name="hex">十六进制文本</param>
+    /// <returns>非法或空输入返回空数组</returns>
+    public static byte[] ToBytesFromHex( string hex ) {
+        TryToBytesFromHex( hex, out byte[] bytes );
+        return bytes;
+    }
+
+    /// <summary>
+    /// 尝试将十六进制字符串转换为字节数组
+    /// </summary>
+    /// <param name="hex">十六进制文本</param>
+    /// <param name="bytes">转换结果,非法输入时为空数组</param>
+    /// <returns>合法十六进制或空输入返回 true;非法格式返回 false</returns>
+    public static bool TryToBytesFromHex( string hex, out byte[] bytes ) {
+        if( string.IsNullOrEmpty( hex ) ) {
+            bytes = Array.Empty<byte>();
+            return true;
+        }
+        if( Validation.IsHexString( hex ) == false ) {
+            bytes = Array.Empty<byte>();
+            return false;
+        }
+        bytes = HexToBytes( hex );
+        return true;
+    }
+
+    /// <summary>
+    /// 自动识别十六进制文本的旧版兼容入口:命中十六进制格式时按十六进制解码,否则按编码转换为文本
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static byte[] ToBytesAuto( string input ) {
+        return ToBytesAuto( input, Encoding.UTF8 );
+    }
+
+    /// <summary>
+    /// 自动识别十六进制文本的旧版兼容入口:命中十六进制格式时按十六进制解码,否则按指定编码转换为文本
+    /// </summary>
+    /// <param name="input">输入值</param>
+    /// <param name="encoding">文本编码,默认值: UTF8</param>
+    public static byte[] ToBytesAuto( string input, Encoding encoding ) {
+        if( string.IsNullOrEmpty( input ) )
+            return Array.Empty<byte>();
+        if( Validation.IsHexString( input ) )
+            return HexToBytes( input );
+        return ToBytes( input, encoding );
     }
 
     /// <summary>
     /// 十六进制字符串转换为字节数组
     /// </summary>
     private static byte[] HexToBytes( string hex ) {
-        hex = hex.Trim();
-        if ( hex.StartsWith( "0x", StringComparison.OrdinalIgnoreCase ) )
-            hex = hex.Substring( 2 );
-        hex = hex.Replace( " ", "", StringComparison.Ordinal )
-            .Replace( "-", "", StringComparison.Ordinal )
-            .Replace( ":", "", StringComparison.Ordinal );
-        byte[] bytes = new byte[hex.Length / 2];
-        for ( int i = 0; i < bytes.Length; i++ ) {
-            string byteValue = hex.Substring( i * 2, 2 );
-            bytes[i] = System.Convert.ToByte( byteValue, 16 );
+        ReadOnlySpan<char> span = hex.AsSpan();
+        if ( Validation.IsHexPrefix( span ) )
+            span = span.Slice( 2 );
+        int digitCount = 0;
+        for ( int i = 0; i < span.Length; i++ ) {
+            char c = span[i];
+            if ( c == '-' || c == ':' || c == ' ' )
+                continue;
+            digitCount++;
+        }
+        byte[] bytes = new byte[digitCount / 2];
+        int index = 0;
+        int high = -1;
+        for ( int i = 0; i < span.Length; i++ ) {
+            char c = span[i];
+            if ( c == '-' || c == ':' || c == ' ' )
+                continue;
+            int nibble = GetHexNibble( c );
+            if ( nibble < 0 )
+                return Array.Empty<byte>();
+            if ( high < 0 ) {
+                high = nibble;
+                continue;
+            }
+            bytes[index] = (byte)( ( high << 4 ) | nibble );
+            index++;
+            high = -1;
         }
         return bytes;
+    }
+
+    /// <summary>
+    /// 十六进制字符转半字节值
+    /// </summary>
+    private static int GetHexNibble( char c ) {
+        uint digit = (uint)( c - '0' );
+        if ( digit <= 9 )
+            return (int)digit;
+        uint upper = (uint)( c - 'A' );
+        if ( upper <= 5 )
+            return (int)( upper + 10 );
+        uint lower = (uint)( c - 'a' );
+        if ( lower <= 5 )
+            return (int)( lower + 10 );
+        return -1;
     }
 
     /// <summary>
@@ -1806,10 +1917,11 @@ public static class BufferConvert {
     /// <param name="encoding">字符编码,默认值: UTF8</param>
     /// <returns>成功写入返回true</returns>
     public static bool TryWriteString( string input, Span<byte> buffer, Encoding encoding = null ) {
-        if ( buffer.Length == 0 )
-            return false;
+        // 空文本写入 0 字节,空缓冲区也应视为成功
         if ( string.IsNullOrEmpty( input ) )
             return true;
+        if ( buffer.Length == 0 )
+            return false;
         encoding ??= Encoding.UTF8;
         int byteCount;
         try {

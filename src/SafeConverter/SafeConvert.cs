@@ -3355,6 +3355,8 @@ public static partial class SafeConvert {
             return ConvertToDateTime( GenericTypeConverter.ToNullableUInt( input ).Value );
         if ( typeof( T ) == typeof( char ) )
             return ConvertToDateTime( (long)GenericTypeConverter.ToChar( input ) );
+        if ( typeof( T ) == typeof( DateTimeOffset ) || typeof( T ) == typeof( DateOnly ) )
+            return ToDateTimeOrNullFromObject( input );
         if ( TypeMeta<T>.IsEnum ) {
             var value = EnumHelper.GetLongValue( input );
             return value.HasValue ? ConvertToDateTime( value.Value ) : null;
@@ -3908,12 +3910,17 @@ public static partial class SafeConvert {
         var result = new List<T>();
         if ( input.IsEmpty )
             return result;
-        foreach ( var item in input.Split( ',' ) ) {
-            ReadOnlySpan<char> segment = input[item];
-            if ( SpanCleaner.Clean( segment ).IsEmpty )
-                continue;
-            if ( CharSpanParser.TryParse<T>( segment, out var value ) )
+        int startIndex = 0;
+        while( startIndex <= input.Length ) {
+            ReadOnlySpan<char> remaining = input.Slice( startIndex );
+            int commaIndex = remaining.IndexOf( ',' );
+            ReadOnlySpan<char> segment = commaIndex < 0 ? remaining : remaining.Slice( 0, commaIndex );
+            if ( SpanCleaner.Clean( segment ).IsEmpty == false
+                && CharSpanParser.TryParse<T>( segment, out var value ) )
                 result.Add( value );
+            if ( commaIndex < 0 )
+                break;
+            startIndex += commaIndex + 1;
         }
         return result;
     }
@@ -4253,83 +4260,35 @@ public static partial class SafeConvert {
             return GenericTypeConverter.FromGuid<TResult>( nullableValue.Value );
         }
         if ( typeof( TResult ) == typeof( char ) ) {
-            if ( input is string text && CharSpanParser.TryParse<char>( text, out char parsedChar ) )
-                return GenericTypeConverter.FromChar<TResult>( parsedChar );
-            if ( input is byte[] charBytes && BufferConvert.ReadCharOrNull( charBytes ) is char binaryChar )
-                return GenericTypeConverter.FromChar<TResult>( binaryChar );
-            if ( typeof( TInput ) == typeof( char ) )
-                return GenericTypeConverter.FromChar<TResult>( GenericTypeConverter.ToChar( input ) );
-            return default;
+            char? value = ToCharOrNullFromObject( input );
+            return value.HasValue ? GenericTypeConverter.FromChar<TResult>( value.Value ) : default;
         }
-        if ( typeof( TResult ) == typeof( char? ) ) {
-            if ( input is string text && CharSpanParser.TryParse<char?>( text, out char? parsedChar ) )
-                return (TResult)(object)parsedChar;
-            if ( input is byte[] charBytes )
-                return (TResult)(object)BufferConvert.ReadCharOrNull( charBytes );
-            if ( typeof( TInput ) == typeof( char ) )
-                return (TResult)(object)(char?)GenericTypeConverter.ToChar( input );
-            return default;
-        }
+        if ( typeof( TResult ) == typeof( char? ) )
+            return (TResult)(object)ToCharOrNullFromObject( input );
         if ( typeof( TResult ) == typeof( TimeSpan ) ) {
-            if ( input is TimeSpan timeSpan )
-                return (TResult)(object)timeSpan;
-            if ( input is string timeSpanText && TimeSpanParser.TryParse( timeSpanText, out TimeSpan parsedTimeSpan ) )
-                return (TResult)(object)parsedTimeSpan;
-            if ( input is byte[] timeSpanBytes && BufferConvert.ReadInt64OrNull( timeSpanBytes ) is long ticks )
-                return (TResult)(object)new TimeSpan( ticks );
-            return default;
+            TimeSpan? value = ToTimeSpanOrNullFromObject( input );
+            return value.HasValue ? GenericTypeConverter.FromTimeSpan<TResult>( value.Value ) : default;
         }
-        if ( typeof( TResult ) == typeof( TimeSpan? ) ) {
-            if ( input is TimeSpan timeSpan )
-                return (TResult)(object)(TimeSpan?)timeSpan;
-            if ( input is string timeSpanText && TimeSpanParser.TryParse( timeSpanText, out TimeSpan parsedTimeSpan ) )
-                return (TResult)(object)(TimeSpan?)parsedTimeSpan;
-            if ( input is byte[] timeSpanBytes && BufferConvert.ReadInt64OrNull( timeSpanBytes ) is long ticks )
-                return (TResult)(object)(TimeSpan?)new TimeSpan( ticks );
-            return default;
-        }
+        if ( typeof( TResult ) == typeof( TimeSpan? ) )
+            return (TResult)(object)ToTimeSpanOrNullFromObject( input );
         if ( typeof( TResult ) == typeof( DateTimeOffset ) ) {
-            if ( input is DateTimeOffset offset )
-                return (TResult)(object)offset;
-            if ( input is string offsetText )
-                return GenericTypeConverter.FromDateTimeOffset<TResult>( CharSpanParser.Parse<DateTimeOffset>( offsetText ) );
-            return default;
+            DateTimeOffset? value = ToDateTimeOffsetOrNullFromObject( input );
+            return value.HasValue ? GenericTypeConverter.FromDateTimeOffset<TResult>( value.Value ) : default;
         }
-        if ( typeof( TResult ) == typeof( DateTimeOffset? ) ) {
-            if ( input is DateTimeOffset offset )
-                return (TResult)(object)(DateTimeOffset?)offset;
-            if ( input is string offsetText )
-                return (TResult)(object)CharSpanParser.Parse<DateTimeOffset?>( offsetText );
-            return default;
-        }
+        if ( typeof( TResult ) == typeof( DateTimeOffset? ) )
+            return (TResult)(object)ToDateTimeOffsetOrNullFromObject( input );
         if ( typeof( TResult ) == typeof( DateOnly ) ) {
-            if ( input is DateOnly dateOnly )
-                return (TResult)(object)dateOnly;
-            if ( input is string dateText )
-                return GenericTypeConverter.FromDateOnly<TResult>( CharSpanParser.Parse<DateOnly>( dateText ) );
-            return default;
+            DateOnly? value = ToDateOnlyOrNullFromObject( input );
+            return value.HasValue ? GenericTypeConverter.FromDateOnly<TResult>( value.Value ) : default;
         }
-        if ( typeof( TResult ) == typeof( DateOnly? ) ) {
-            if ( input is DateOnly dateOnly )
-                return (TResult)(object)(DateOnly?)dateOnly;
-            if ( input is string dateText )
-                return (TResult)(object)CharSpanParser.Parse<DateOnly?>( dateText );
-            return default;
-        }
+        if ( typeof( TResult ) == typeof( DateOnly? ) )
+            return (TResult)(object)ToDateOnlyOrNullFromObject( input );
         if ( typeof( TResult ) == typeof( TimeOnly ) ) {
-            if ( input is TimeOnly timeOnly )
-                return (TResult)(object)timeOnly;
-            if ( input is string timeText )
-                return GenericTypeConverter.FromTimeOnly<TResult>( CharSpanParser.Parse<TimeOnly>( timeText ) );
-            return default;
+            TimeOnly? value = ToTimeOnlyOrNullFromObject( input );
+            return value.HasValue ? GenericTypeConverter.FromTimeOnly<TResult>( value.Value ) : default;
         }
-        if ( typeof( TResult ) == typeof( TimeOnly? ) ) {
-            if ( input is TimeOnly timeOnly )
-                return (TResult)(object)(TimeOnly?)timeOnly;
-            if ( input is string timeText )
-                return (TResult)(object)CharSpanParser.Parse<TimeOnly?>( timeText );
-            return default;
-        }
+        if ( typeof( TResult ) == typeof( TimeOnly? ) )
+            return (TResult)(object)ToTimeOnlyOrNullFromObject( input );
         if ( TypeMeta<TResult>.IsEnum )
             return EnumHelper.Parse<TInput, TResult>( input );
         if ( typeof( TResult ) == typeof( long ) ) {
@@ -4357,14 +4316,15 @@ public static partial class SafeConvert {
             try {
                 return formattable.ToString( null, CultureInfo.InvariantCulture );
             }
-            catch( Exception ) {
+            catch( Exception ex ) when( ex is not OutOfMemoryException ) {
+                // 保持零抛错,但不吞掉内存耗尽等进程级异常
                 return string.Empty;
             }
         }
         try {
             return input.ToString();
         }
-        catch( Exception ) {
+        catch( Exception ex ) when( ex is not OutOfMemoryException ) {
             return string.Empty;
         }
     }
@@ -4770,6 +4730,26 @@ public static partial class SafeConvert {
     }
 
     /// <summary>
+    /// 通用泛型转换。显式 string 重载消除 C# 13 及以下 string 字面量在 object 与 span 重载间的二义性,
+    /// 并保证 byte[] 目标按 UTF-8 文本转换、object 目标保持字符串语义
+    /// </summary>
+    /// <typeparam name="T">目标类型</typeparam>
+    /// <param name="input">输入值</param>
+    [EnumParse]
+    public static T To<T>( string input ) {
+        if( input == null )
+            return default;
+        Type targetType = typeof( T );
+        if( targetType == typeof( byte[] ) )
+            return GenericTypeConverter.FromByteArray<T>( BufferConvert.ToBytes( input ) );
+        if( targetType == typeof( object ) )
+            return (T)(object)input;
+        if( TypeMeta<T>.IsEnum )
+            return EnumParser.Parse<T>( input );
+        return CharSpanParser.Parse<T>( input );
+    }
+
+    /// <summary>
     /// 通用泛型转换
     /// </summary>
     /// <typeparam name="T">目标类型</typeparam>
@@ -4875,8 +4855,6 @@ public static partial class SafeConvert {
             return default;
         if( typeof( T ) == typeof( byte[] ) )
             return GenericTypeConverter.FromByteArray<T>( input );
-        if( typeof( T ) == typeof( string ) )
-            return GenericTypeConverter.FromString<T>( ToInvariantString( input ) );
         if( typeof( T ) == typeof( object ) )
             return (T)(object)input;
         return To<T>( input.AsSpan(), isLittleEndian );

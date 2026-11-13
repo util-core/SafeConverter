@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
-		<TargetFramework>net10.0</TargetFramework>
+		<TargetFrameworks>net8.0;net10.0</TargetFrameworks>
 		<AssemblyName>SafeConverter</AssemblyName>
 		<RootNamespace>SafeConverter</RootNamespace>
 		<PackageId>SafeConverter</PackageId>
@@ -11,6 +11,8 @@
 		<PackageLicenseExpression>MIT</PackageLicenseExpression>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
 		<GenerateDocumentationFile>true</GenerateDocumentationFile>
+		<IncludeSymbols>true</IncludeSymbols>
+		<SymbolPackageFormat>snupkg</SymbolPackageFormat>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -18,7 +20,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\SafeConverter.Generators\SafeConverter.Generators.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+		<ProjectReference Include="..\SafeConverter.Generators\SafeConverter.Generators.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" AdditionalProperties="PublishAot=false" />
 		<None Include="..\SafeConverter.Generators\bin\$(Configuration)\netstandard2.0\SafeConverter.Generators.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
 		<None Include="..\..\README.md" Pack="true" PackagePath="" />
 	</ItemGroup>

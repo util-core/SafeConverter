@@ -169,3 +169,129 @@ dotnet run -c Release --project benchmarks/SafeConverter.Benchmarks -- --job sho
 # 只复测数值类(多点短路修复后的最终口径)
 dotnet run -c Release --project benchmarks/SafeConverter.Benchmarks -- --job short --filter "*NumericTextBenchmarks*" --artifacts "benchmarks/artifacts-final"
 ```
+
+## 七、分配盲区修复
+
+> 日期:2026-11-13
+> 方法:TDD。先加语义快照与分配断言,红灯后改实现,绿灯后全量回归;BDN Dry/ShortRun 复核稳态分配。
+
+### 1. 十六进制文本转字节数组
+
+`BufferConvert.HexToBytes` 原实现每字节 `Substring(i*2, 2)` 再 `Convert.ToByte(string, 16)`。32 字符输入实测 **552 B/op**:16 次 `Substring` 共 512 B + `byte[16]` 40 B。改为 `ReadOnlySpan<char>` 两趟遍历:先统计有效半字节,再按 nibble 查表写入;`Trim`/`Replace`/`0x` 前缀处理由 span 跳过分隔符与前缀取代。
+
+| 场景 | 优化前 | 优化后 |
+|---|---:|---:|
+| hex 文本→byte[](32 字符) | 552 B/op | **40 B/op**(仅结果数组) |
+
+`Validation.IsHexString` 判定语义不变:大小写、0x 前缀、`-`/`:`/空格分隔符、首尾空白、非 hex 文本回退 UTF-8 均保持。对已被判定拒绝的非法字符,新实现返回空数组而非抛异常,与零抛错主张一致。
+
+### 2. 基准护栏
+
+新增 `CoverageGapBenchmarks` 三类:`nullable-targets`(可空目标泛型)、`object-targets`(object→long/double/bool/DateTime/Guid/TimeSpan 与 BCL 对照)、`flags-value`(Flags 数值组合掩码路径)。`PipelineBenchmarks` 的 `allocating-apis` 补 `Alloc_ToBytesHex`。
+
+ShortRun 复核 `Flags_NumericCombination` 19.25 ns / 0 B、`Flags_NameCombination` 13.30 ns / 0 B;Dry 单次运行的 48 B / 440 B 是元数据一次性初始化,不是稳态分配。
+
+### 3. 护栏
+
+- 260 个运行期用例与 7 个生成器用例全部通过;
+- 新增 `BufferConvertHexTest` 锁定 13 组 hex 格式快照与零中间分配断言;
+- `Alloc_ToBytesHex` 的 `Allocated` 列由 552 B 降至 40 B,其余新增类别稳态为 0 B。
+
+## 八、枚举名称解析生成期查表
+
+> 日期:2026-11-13
+> 方法:TDD。生成器产物契约断言先红,运行时语义快照锁定 BCL 行为后改生成器;同机前后各跑一次 ShortRun `string->enum` 类别。
+
+### 1. 改动
+
+`EnumMetaGenerator.BuildMetaClass` 生成 `TryParseName( ReadOnlySpan<char>, out TEnum )`:按名称长度分桶,桶内用 `StringComparison.OrdinalIgnoreCase` 比较,命中直接赋枚举常量。三个 `TryParse` 重载改为「先查表,未命中再回退 `Enum.TryParse`」,数字、符号与逗号组合输入语义不变。
+
+大小写冲突处理:BCL `Enum.TryParse(ignoreCase:true)` 实测对 `{ A=1, a=2 }` 与 `{ a=2, A=1 }` 一律返回**值最小**的成员,与生成侧 `NameToValueMap` 的「先声明者」口径不同。生成期按 `OrdinalIgnoreCase` 分组,冲突组不进查表、整组回退 BCL,避免语义回归。关键字成员名经标识符转义后引用,全冲突枚举不生成空 switch。
+
+### 2. 收益
+
+| 场景 | 改造前 | 改造后 | 变化 |
+|---|---:|---:|---:|
+| `string→enum`(同机前后) | 16.253 ns | 9.635 ns | **-41%** |
+| 相对 `Enum.Parse` 的 Ratio | 2.68 | 1.64 | **-39%** |
+
+两次运行的 BCL 基线为 6.069 ns / 5.870 ns,可比;`Allocated` 均为 0 B。第一节记录的 9.31 ns 属跨次口径,不与本次绝对值直接比较。
+
+### 3. 护栏
+
+- 262 个运行期用例 + 8 个生成器用例全部通过,0 警告 0 错误;
+- 新增 `EnumParserNameLookupTest` 锁定名称、大小写、冲突反转、关键字成员名、数值与未定义值、Flags 组合、long 底层大值、UTF-8、可空、手动注册与无元数据;
+- 新增 `EnumNameLookupSample` 与生成器产物契约断言。
+
+### 4. 剩余空间
+
+名称路径仍慢于 BCL `Enum.Parse`(9.64 vs 5.87 ns),剩余成本在 `EnumParser` 的 `GetRawValue` + `IsDefinedValue` 定义校验回表、接口虚分派与静态元数据访问。UTF-8 入口仍先转码到 char 再查表,零转码需新增运行时契约,属独立议题。
+
+## 九、UTF-8 枚举名称零转码
+
+> 日期:2026-11-13
+> 方法:TDD。生成器产物契约与长名称分配断言先红,语义护栏锁定后实现;仅还原 `EnumParser.cs` 做同机前后 ShortRun 对照。
+
+### 1. 契约与改动
+
+新增独立 public 接口 `IUtf8EnumMeta<TEnum>`(`IUtf8EnumMeta.cs`),`IEnumMeta<T>` 与 `IEnumMeta` 一字未改。生成类在实现原有两个接口之外再实现 `IUtf8EnumMeta<TEnum>` 与 `IUtf8EnumMeta<TEnum?>`,输出两份 `TryParseName( ReadOnlySpan<byte>, out TEnum/TEnum? )`:按 UTF-8 字节长度分桶,桶内用 `"Name"u8` 常量逐字节做 ASCII 大小写不敏感比较,命中直接赋枚举常量。
+
+`EnumParser.TryParse<T>( ReadOnlySpan<byte> )` 用 `typed is IUtf8EnumMeta<T>` 探测:命中则完成定义校验后直接返回,未命中(数字、Flags 组合、手动注册、无元数据、非 ASCII 名称)保留原 `Encoding.UTF8.GetChars` 转码回退。默认行为由回退分支承担,不引入接口默认实现,**用户侧 0 改动、0 配置**。
+
+### 2. 边界与两处收紧
+
+- 只把全 ASCII 且无大小写冲突的成员名放进字节查表。非 ASCII 名称不做 Unicode 折叠、整组回退 char 路径(比原计划的「精确字节比较」更保守),避免与 `StringComparison.OrdinalIgnoreCase` 的 Unicode 折叠语义分叉,也避开 u8 字面量的转义差异;
+- 查表命中即名称输入,`NeedsDefinitionCheck` 恒为 false,**不需要补 byte 版**。定义校验条件退化为 `meta.IsFlags == false || meta.DataType != typeof( int )`,与 char 版在名称输入下完全一致;
+- `IEnumMeta<T>` 未改动,手动注册实现与已编译第三方实现不受影响;生成器未生效时自动回退到转码路径,功能正确只是不加速。
+
+### 3. 收益
+
+| 场景 | 改造前 | 改造后 | 变化 |
+|---|---:|---:|---:|
+| UTF-8 短名称(`utf8-enum`,同机前后) | 17.327 ns | 12.671 ns | **-27%** |
+| 相对 `Encoding.UTF8.GetChars` 的 Ratio | 6.64 | 4.88 | **-27%** |
+| UTF-8 长名称(278 字节)分配 | 600 B/op | **0 B/op** | 归零 |
+
+两次运行 BCL 基线为 2.611 / 2.596 ns,可比;短名称 `Allocated` 均为 0 B。
+
+### 4. 护栏
+
+- 264 个运行期用例 + 9 个生成器用例全部通过,0 警告 0 错误;
+- 新增 `EnumParserUtf8LookupTest`:长名称零分配断言,以及精确名、ASCII 大小写折叠、数值与未定义值、Flags 组合、可空枚举、手动注册、无元数据、非 ASCII 回退;
+- 新增 `LongNameEnum`、`AccentNameEnum` 样本与生成器产物契约断言;`CoverageGapBenchmarks` 补 `utf8-enum` 类别。
+
+UTF-8 短名称仍为 12.67 ns,高于单独的 `GetChars`(2.60 ns),剩余成本仍是定义校验回表与元数据访问,属下一议题。
+
+## 十、名称命中消除定义校验回表
+
+> 日期:2026-11-13
+> 方法:TDD。生成器契约与接口探测断言先红,语义护栏锁定后改 `EnumParser` 与生成器;同机前后各跑一次 ShortRun `string->enum` 与 `utf8-enum` 类别,基线为第九节末态(UTF-8 命中处带定义校验、char 走 `typed.TryParse`)。
+
+### 1. 改动
+
+新增独立 public 接口 `INameEnumMeta<TEnum>`(`INameEnumMeta.cs`),`IEnumMeta<T>` 与 `IUtf8EnumMeta<TEnum>` 一字未改。生成类再实现 `INameEnumMeta<TEnum>` 与 `INameEnumMeta<TEnum?>`,把第八节的私有 `TryParseName` 查表升级为接口公开实现(两份签名)。
+
+`EnumParser` 两条命中路径改为直达返回:char 入口 `typed is INameEnumMeta<T>` 命中即返回,不再经 `typed.TryParse` 绕行;UTF-8 入口命中后不再做定义校验(第九节末态仍校验)。查表命中返回的必然是生成期枚举常量,`GetRawValue` + `IsDefinedValue` 回表纯属冗余。未命中路径(数字、Flags 组合、逗号组合、大小写冲突组、非 ASCII 名称、手动注册、无元数据)保留原校验与转码逻辑,语义不变。默认行为仍由回退分支承担,**用户侧 0 改动、0 配置**。
+
+### 2. 收益
+
+| 场景 | 改造前 | 改造后 | 变化 |
+|---|---:|---:|---:|
+| `string→enum`(同机前后) | 9.652 ns | 1.977 ns | **-79%** |
+| 相对 `Enum.TryParse` 的 Ratio | 0.98 | 0.20 | **-79%** |
+| UTF-8 短名称(`utf8-enum`,同机前后) | 13.655 ns | 5.987 ns | **-56%** |
+| 相对 `Encoding.UTF8.GetChars` 的 Ratio | 5.29 | 2.28 | **-57%** |
+
+两次运行 `Enum.TryParse` 为 9.889/9.672 ns、`GetChars` 为 2.582/2.622 ns,可比;`Allocated` 均为 0 B。基线场 `string→enum` 9.652 ns 与第八节末态 9.635 ns 互证;改造后场 `Enum.Parse` 均值受一次离群影响(中位 5.864 ns 与基线场 5.849 ns 一致)。
+
+名称路径首次快于 BCL `Enum.Parse`(1.98 vs 5.85 ns),第八节遗留的「仍慢于 BCL」反转。累计:名称路径 16.253 → 9.635 → 1.977 ns(八、十),UTF-8 路径 17.327 → 12.671 → 5.987 ns(九、十)。
+
+### 3. 护栏
+
+- 266 个运行期用例 + 10 个生成器用例全部通过,0 警告 0 错误;
+- 新增 `TestGeneratedMeta_NameLookupContract`(产物含 `INameEnumMeta` 与 `public bool TryParseName`)与 `TestTryParse_NameLookupContract`(反射断言运行时接口实现);
+- 新增 `TestTryParse_DefinitionCheckFallback` 锁定未命中路径语义:`FixNonFlags` 的 `"A,B"`/`"A,C"` 必须 false、`"A"` true;`TestFlags` 组合与未定义值行为不变;`EnumParserUtf8LookupTest` 补 UTF-8 `"A,B"u8` 拒绝护栏。
+
+### 4. 剩余空间
+
+命中路径剩余成本仅接口虚分派、静态元数据访问与一次短名称比较,已低于 `Enum.Parse` 三倍,继续压缩需 SIMD 比较或泛型静态缓存,边际收益不值得。数字与 Flags 组合输入仍走 BCL + 校验,属语义必需,非性能欠账。

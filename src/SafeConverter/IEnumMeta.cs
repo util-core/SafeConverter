@@ -25,6 +25,23 @@ public interface IEnumMeta {
     /// </summary>
     IReadOnlyDictionary<Int128, string> ValueToDescriptionMap { get; }
     /// <summary>
+    /// 全部已定义成员的位掩码,供 Flags 组合校验使用。默认实现按值映射即时计算,
+    /// 生成的元数据可覆盖为常量以避免重复遍历。
+    /// </summary>
+    Int128 DefinedMask {
+        get {
+            Int128 mask = Int128.Zero;
+            if( ValueToNameMap is Dictionary<Int128, string> dictionary ) {
+                foreach( Int128 key in dictionary.Keys )
+                    mask |= key;
+                return mask;
+            }
+            foreach( Int128 key in ValueToNameMap.Keys )
+                mask |= key;
+            return mask;
+        }
+    }
+    /// <summary>
     /// 解析枚举成员名或值
     /// </summary>
     /// <param name="input">输入值</param>

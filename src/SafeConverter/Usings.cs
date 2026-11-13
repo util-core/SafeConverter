@@ -6,5 +6,6 @@ global using System.Buffers.Binary;
 global using System.Globalization;
 global using System.Runtime.CompilerServices;
 global using System.Text;
+global using System.Threading;
 global using TypeMetadata;
 global using SafeConverter.Internal;

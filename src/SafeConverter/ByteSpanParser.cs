@@ -3,6 +3,11 @@ namespace SafeConverter;
 /// <summary>
 /// 字节 Span 解析器
 /// </summary>
+/// <remarks>
+/// 与 <see cref="CharSpanParser"/> 保持独立实现是性能设计决策:UTF-8 字节比较/ASCII 快路径
+/// 与 UTF-16 路径不同,泛型抽象会引入类型分支、装箱或转码开销。
+/// 修改解析规则时需同步两份实现,并由双方测试共同覆盖。
+/// </remarks>
 public static class ByteSpanParser {
     /// <summary>
     /// 十进制数字解析样式，仅允许正负数字
@@ -48,8 +53,6 @@ public static class ByteSpanParser {
     /// <param name="isClean">是否清理,默认值: true</param>
     [EnumParse]
     public static T Parse<T>( ReadOnlySpan<byte> input, bool isClean = true ) {
-        if ( input.IsEmpty )
-            return default;
         if ( TryParse<T>( input, isClean, out var result ) )
             return result;
         return default;
@@ -78,6 +81,10 @@ public static class ByteSpanParser {
         if ( input.IsEmpty ) {
             if ( typeof( T ) == typeof( string ) ) {
                 result = GenericTypeConverter.FromString<T>( string.Empty );
+                return true;
+            }
+            if ( typeof( T ) == typeof( byte[] ) ) {
+                result = GenericTypeConverter.FromByteArray<T>( Array.Empty<byte>() );
                 return true;
             }
             result = default;
@@ -702,7 +709,12 @@ public static class ByteSpanParser {
         if ( typeof( T ) != typeof( Guid ) && typeof( T ) != typeof( Guid? ) )
             return false;
         Guid guid;
-        if ( Guid.TryParse( input, out guid ) ) {
+#if NET10_0_OR_GREATER
+        bool parsed = Guid.TryParse( input, out guid );
+#else
+        bool parsed = Guid.TryParse( System.Text.Encoding.UTF8.GetString( input ), out guid );
+#endif
+        if ( parsed ) {
             result = GenericTypeConverter.FromGuid<T>( guid );
             return true;
         }
@@ -810,11 +822,8 @@ public static class ByteSpanParser {
             result = (T)obj;
             return true;
         }
-        if ( TryParseString( value, out string stringValue ) ) {
-            obj = stringValue;
-            result = (T)obj;
-            return true;
-        }
-        return false;
+        // string 兜底恒成功,不存在不可达的 false 分支
+        result = (T)(object)System.Text.Encoding.UTF8.GetString( value );
+        return true;
     }
 }

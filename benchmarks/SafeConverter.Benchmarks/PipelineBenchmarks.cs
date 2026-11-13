@@ -147,6 +147,12 @@ public class PipelineBenchmarks {
 
     [BenchmarkCategory( "allocating-apis" )]
     [Benchmark]
+    public byte[] Alloc_ToBytesHex() {
+        return BufferConvert.ToBytes( BenchmarkInputs.HexText );
+    }
+
+    [BenchmarkCategory( "allocating-apis" )]
+    [Benchmark]
     public bool Alloc_TryWrite() {
         return BufferConvert.TryWriteInt32( 123456789, _writeBuffer.AsSpan() );
     }

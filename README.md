@@ -1,17 +1,17 @@
 # SafeConverter
 
-零抛错、零分配的基元类型安全转换库。枚举元数据源生成器随 NuGet 包自动嵌入，安装即用。
+零抛错、低分配的基元类型安全转换库。枚举元数据源生成器随 NuGet 包自动嵌入，安装即用。
 
-Zero-throw, allocation-free primitive type conversion for .NET. The enum metadata source generator ships inside the NuGet package.
+Zero-throw, low-allocation primitive type conversion for .NET. The enum metadata source generator ships inside the NuGet package.
 
-> 当前版本：`0.1.0-alpha.1`（预览版）  
-> 目标框架：`net10.0`  
+> 当前版本：`0.2.0-beta.1`（beta 版）  
+> 目标框架：`net8.0` / `net10.0`  
 > 依赖：`TypeMetadata`
 
 ## 特点
 
 - **零抛错**：`SafeConvert` 全部入口以默认值、`null` 或 `false` 报告失败，不抛异常。
-- **零分配**：常规长度的文本、span、装箱数值与枚举解析路径不产生堆分配；基准工程 `Allocated` 列为 `0 B`（返回数组、集合、Base64 的 API 除外）。
+- **低分配**：常规长度的文本、span、装箱数值与枚举解析路径不产生堆分配；装箱枚举数值路径已改为直接拆箱（0 B/call）。超过 256 字节的 UTF-8 文本解析使用 `ArrayPool`，返回数组、集合、Base64 的 API 除外。
 - **文化无关**：全程使用 `InvariantCulture`，不受服务器区域设置影响。
 - **容错解析**：自动清洗首尾空格、BOM 与成对引号；支持 `0x` 十六进制、小数截断、Unix 时间戳、紧凑日期、宽松布尔等格式。
 - **二进制友好**：`BufferConvert` 提供 `Read*` / `TryWrite*` / `ToBytes`，带字节序与长度校验。
@@ -64,7 +64,7 @@ Zero-throw, allocation-free primitive type conversion for .NET. The enum metadat
 ## 安装
 
 ```bash
-dotnet add package SafeConverter --version 0.1.0-alpha.1
+dotnet add package SafeConverter --version 0.2.0-beta.1
 ```
 
 包内已包含源生成器（`analyzers/dotnet/cs/SafeConverter.Generators.dll`），不需要额外安装分析器包。
@@ -77,8 +77,9 @@ NuGet 依赖：
 
 ## 环境要求
 
-- .NET 10.0 运行时 / SDK（当前仅提供 `net10.0` 资产）。
+- .NET 8.0 或 .NET 10.0 运行时 / SDK（包内提供 `net8.0` 与 `net10.0` 资产）。
 - 消费方使用源生成器时无需额外配置；生成器随包引用自动生效。
+- C# 12 及以上可直接使用字符串字面量调用 `To<T>("...")`；显式 `string` 重载避免了低语言版本的二义性。
 
 ## 快速开始
 
@@ -114,6 +115,15 @@ SafeConvert.ToGuid("0x12345678123412341234123456789abc")
 byte[] buffer = SafeConvert.ToBytes( 123 );   // 4 字节小端
 int value = SafeConvert.ToInt( buffer.AsSpan() ); // 123（按二进制读取）
 
+// 文本 ↔ 字节：ToBytes 始终按 UTF-8 文本；十六进制用显式 API
+byte[] textBytes = SafeConvert.To<byte[]>( "hello" );       // UTF-8 文本
+byte[] hexBytes = BufferConvert.ToBytesFromHex( "DE-AD" );  // 显式十六进制
+byte[] autoBytes = BufferConvert.ToBytesAuto( "DEADBEEF" ); // 旧版嗅探兼容
+
+// 可判失败：TryTo 返回 bool，ToOrNull 失败返回 null/default
+bool parsedOk = SafeConvert.TryTo( "123", out int number ); // true, 123
+int? nullable = SafeConvert.ToOrNull<int?>( "abc" );        // null
+
 // 枚举：需要元数据（生成器自动生成或手动注册）
 MyEnum e = SafeConvert.To<MyEnum>( "MemberName" );
 bool ok = EnumParser.TryParse<MyEnum>( "MemberName", out var parsed );
@@ -127,7 +137,8 @@ bool ok = EnumParser.TryParse<MyEnum>( "MemberName", out var parsed );
 |---|---|
 | `ToX(...)` | 目标类型的 `default`（`0`、`false`、`'\0'`、`Guid.Empty`、`default(DateTime)`、`null`） |
 | `ToXOrNull(...)` | `null` |
-| `TryParse(...)` | `false`，`out` 参数为 `default` |
+| `TryParse(...)` / `TryTo(...)` | `false`，`out` 参数为 `default` |
+| `ToOrNull<T>(...)` | 值类型为 `default`，引用类型为 `null` |
 | `To<T>(...)` 目标类型不支持 | `default` |
 | `ToBytes<T>(...)` 输入类型不支持 | `null` |
 | `ToList<T>(...)` | 跳过空段与解析失败的段，返回已解析元素 |
@@ -140,7 +151,7 @@ bool ok = EnumParser.TryParse<MyEnum>( "MemberName", out var parsed );
 
 - 去除首尾全部空格与 BOM；
 - 去除首尾成对的单引号、双引号、反引号；
-- 制表符与换行不参与清洗（整数等允许空白的解析样式仍可处理）。
+- 制表符、换行、回车与 BOM 同样会被去除（`TrimAll` 行为）；整数等允许空白的解析样式仍可处理。
 
 `DateTime` 的 `string` 与 `ReadOnlySpan<char>` 重载走同一解析实现：都会执行 `SpanCleaner.Clean`，支持引号包裹、首尾空白，以及 10~13 位 Unix 秒/毫秒时间戳。
 
@@ -173,7 +184,7 @@ SafeConvert.ToInt( " 0x1F " )      // 31
 - `Guid` 读 16 字节；
 - `string` 通过 `BufferConvert.ReadString` 按指定编码解码，默认 UTF-8。
 
-> `To<T>(byte[])` 的 `string`/`byte[]`/`object` 目标保留对象路径语义（`string` 为目标时使用 `byte[].ToString()`），其余目标委托给 `To<T>(ReadOnlySpan<byte>)`。
+> `To<T>(byte[])` 的 `byte[]`/`object` 目标保留对象路径语义；其余目标（含 `string`）委托给 `To<T>(ReadOnlySpan<byte>)`，`string` 按 UTF-8 解码，与 span 入口一致。
 
 如需解析 UTF-8 **文本**字节，请使用 `ByteSpanParser.Parse<T>` / `TryParse<T>`。
 
@@ -192,14 +203,19 @@ SafeConvert.ToInt( " 0x1F " )      // 31
 | `TimeConvert.IsUseUtc` | `false` | `false` 转为本地时间；`true` 转为 UTC |
 | `TimeConvert.UnspecifiedIsUtc` | `false` | `Kind == Unspecified` 且该值为 `true` 时按 UTC 处理，否则按本地时间处理 |
 
-这两个设置是进程级全局开关，应在启动阶段设置。
+这两个设置是进程级全局开关，应在启动阶段设置。多租户/并行场景可使用局部选项，避免全局状态相互影响：
+
+```csharp
+var options = new TimeConvertOptions { IsUseUtc = true, UnspecifiedIsUtc = true };
+DateTime normalized = TimeConvert.Normalize( date, options );
+```
 
 ## API 总览
 
 | 类 | 职责 |
 |---|---|
-| `SafeConvert` | 主门面：类型化 `ToX` / `ToXOrNull`、`To<T>`、`ToList`、`ToGuidList`、`ToBytes`、`ToBase64`、日期/时间/字符专用入口 |
-| `BufferConvert` | 二进制读写：`Read*` / `Read*OrNull` / `ToBytes` / `TryWrite*` |
+| `SafeConvert` | 主门面：类型化 `ToX` / `ToXOrNull`、`To<T>`、`TryTo<T>`、`ToOrNull<T>`、`ToList`、`ToGuidList`、`ToBytes`、`ToBase64`、日期/时间/字符专用入口 |
+| `BufferConvert` | 二进制读写：`Read*` / `Read*OrNull` / `ToBytes` / `ToBytesFromHex` / `ToBytesAuto` / `TryWrite*` |
 | `CharSpanParser` | UTF-16 文本 → 类型 |
 | `ByteSpanParser` | UTF-8 文本字节 → 类型 |
 | `TimeSpanParser` | 时长文本解析 |
@@ -236,9 +252,9 @@ SafeConvert.ToInt( " 0x1F " )      // 31
 | `Guid` | `ToGuid` / `ToGuidOrNull` | ✔ | ✔ | 16 字节 |
 | `string` | —（用 `To<string>`） | ✔ | ✔ | `BufferConvert.ReadString` |
 | 枚举 | —（用 `To<TEnum>`） | ✔ | ✔ | — |
-| `byte[]` | `ToBytes<T>` | ✔ | — | ✔ |
+| `byte[]` | `ToBytes<T>` | ✔（string/span 按 UTF-8 文本） | — | ✔ |
 
-> `SafeConvert.To<T>` 的文本 span 重载为 `To<T>(ReadOnlySpan<char>)`；字符串可隐式转换为 `ReadOnlySpan<char>`。
+> `SafeConvert.To<T>` 提供显式 `To<T>(string)`、`To<T>(ReadOnlySpan<char>)` 与 `To<T>(object)` 重载；字符串字面量优先绑定 `string` 重载，`To<byte[]>("...")` 与 `To<object>("...")` 的结果不再随语言版本或重载选择变化。
 
 ## 类型说明
 
@@ -481,12 +497,14 @@ TimeSpanParser.TryParse( "-30s", out var t3 );    // -00:00:30
 | `SafeConvert.To<string>(object)` | `IFormattable` 使用 `InvariantCulture`；`null` → `null` |
 | `SafeConvert.To<string>(ReadOnlySpan<char>)` | 返回清洗后的文本 |
 | `SafeConvert.ToBase64(string)` | 将 UTF-8 文本编码为 Base64；空/空白返回 `""` |
-| `BufferConvert.ReadString(ReadOnlySpan<byte>, Encoding? encoding = null)` | 按编码解码，默认 UTF-8 |
-| `BufferConvert.ToBytes(string, Encoding? encoding = null)` | 合法十六进制文本按十六进制转字节；否则按编码编码，默认 UTF-8 |
+| `BufferConvert.ReadString(ReadOnlySpan<byte>, Encoding? encoding = null)` | 按编码解码，默认 UTF-8，解码回退异常时返回空字符串 |
+| `BufferConvert.ToBytes(string, Encoding? encoding = null)` | **始终按编码转换为文本**，默认 UTF-8；显式传入的编码不会被十六进制嗅探覆盖 |
+| `BufferConvert.ToBytesFromHex(string)` / `TryToBytesFromHex(string, out byte[])` | 显式十六进制转换，支持 `0x` 前缀及空格、`-`、`:` 分隔；非法输入返回空数组/`false` |
+| `BufferConvert.ToBytesAuto(string, Encoding? encoding = null)` | 旧版兼容入口：命中十六进制格式时按十六进制解码，否则按编码编码 |
 
-> `BufferConvert.ToBytes(string)` 会先判断输入是否为十六进制字符串（可带 `0x` 前缀及空格、`-`、`:` 分隔），命中时转换的是十六进制字节而不是文本编码。`TryWriteString` 不做该判断。
+> `BufferConvert.ToBytes(string)` 不再嗅探十六进制，`"dead"`、`"cafe"`、`"DEADBEEF"` 均按普通文本编码，`ReadString(ToBytes(text))` 可逆。需要十六进制语义时必须显式调用 `ToBytesFromHex` 或 `ToBytesAuto`。
 >
-> 十六进制判定要求至少包含一个有效十六进制数字；纯分隔符（如 `"  "`、`"-"`）按普通文本处理。
+> `TryWriteString` 对空文本写入空缓冲区返回 `true`（写入 0 字节）；文本非空而缓冲区为 0 长度时返回 `false`。
 >
 > `ToBase64` 只做编码，不做 Base64 解码。
 
@@ -498,17 +516,19 @@ TimeSpanParser.TryParse( "-30s", out var t3 );    // -00:00:30
 | `EnumParser.Parse<TEnum>(ReadOnlySpan<char/byte>)` | 元数据驱动解析，失败返回 `default` |
 | `EnumParser.TryParse<TEnum>(ReadOnlySpan<char/byte>, out TEnum)` | 元数据驱动解析，失败返回 `false` |
 | `EnumHelper.Parse<TEnum>(ReadOnlySpan<char>)` / `Parse<TEnum>(int)` / `Parse<TInput, TEnum>` | 文本/数值/泛型解析，失败返回 `default` |
-| `EnumHelper.IsDefined<TEnum>(int/string)` | 是否已定义，依赖已注册的元数据 |
-| `EnumHelper.GetValue<TEnum>(...)` / `GetIntValue<TEnum>(...)` | 取 int 值；无元数据或超出 int 范围时返回 `null` |
-| `EnumMeta<TEnum>.Meta` / `TypedMeta` | 元数据、强类型元数据；未注册时首次访问后仍可接受晚注册 |
-| `EnumMetaCatalog.GetMeta(Type)` / `Add(Type, IEnumMeta)` | 查询/手动注册元数据，线程安全，重复注册以最后一次为准 |
+| `EnumHelper.IsDefined<TEnum>(int/string)` | 是否已定义或为合法 Flags 组合，依赖已注册的元数据 |
+| `EnumHelper.GetValue<TEnum>(...)` / `GetValue(Type, object)` | 取 int 值并校验定义；未定义、跨枚举类型、无元数据或超出 int 范围返回 `null` |
+| `EnumHelper.GetIntValue<TEnum>(...)` / `GetIntValueFromObject(object)` | 原始数值语义，不校验定义 |
+| `EnumHelper.GetDescription<TEnum>(...)` / `ParseDescription<TEnum>(...)` / `TryParseDescription<TEnum>(...)` | 读取/按描述解析 `ValueToDescriptionMap` |
+| `EnumMeta<TEnum>.Meta` / `TypedMeta` | 元数据、强类型元数据；目录版本变化时自动刷新，最后注册生效 |
+| `EnumMetaCatalog.GetMeta(Type)` / `Add(Type, IEnumMeta)` / `TryAdd(Type, IEnumMeta)` | 查询/手动注册元数据，线程安全；`Add` 校验枚举类型与 `DataType`，非法时抛 `ArgumentException`，`TryAdd` 返回 `false` |
 
 文本解析规则：
 
 - 成员名忽略大小写，首尾空白/BOM/成对引号会被清洗；
 - 支持 `Enum.TryParse` 的逗号组合写法；
 - 非 `[Flags]` 枚举会校验解析结果的原始值必须已定义，名称组合得到未定义值时解析失败；
-- `[Flags]` 枚举额外接受全部已定义位的合法组合（例如 `1 | 2` 接受 `"3"`），纯数值/符号/逗号/空白输入同样校验已定义位；
+- `[Flags]` 枚举额外接受全部已定义位的合法组合（例如 `1 | 2` 接受 `"3"`），数值、装箱、文本三条路径使用同一掩码校验（`To<TEnum>(3)`、`To<TEnum>((object)3)`、`To<TEnum>("3")` 结果一致）；
 - 没有元数据时不做反射回退，直接返回失败。
 
 枚举源到其它目标的转换：`ToBool`（非零为 `true`）、`ToByte/SByte/Short/UShort/Int/UInt/Long/ULong`（范围检查）、`ToFloat/ToDouble/ToDecimal`（数值）、`ToDateTime`（按 Ticks/时间戳规则）、`ToGuid`（枚举整数值写入 Guid 首段，其余为零）。
@@ -526,7 +546,7 @@ TimeSpanParser.TryParse( "-30s", out var t3 );    // -00:00:30
 | `BufferConvert.TryWrite<T>(T input, byte[] buffer, int startIndex = 0, bool isLittleEndian = true)` | 写入数组指定位置 |
 | `BufferConvert.TryWriteByteArray(byte[] input, Span<byte> buffer)` | 原样复制字节数组 |
 
-目标为数值、布尔、`DateTime`、`Guid` 时，`SafeConvert.To<T>(byte[])` / `To<T>(ReadOnlySpan<byte>)` 按二进制读取；目标为 `string` 时，`byte[]` 入口走对象字符串化（`byte[].ToString()`），`ReadOnlySpan<byte>` 入口按 UTF-8 解码。
+目标为数值、布尔、`DateTime`、`Guid` 时，`SafeConvert.To<T>(byte[])` / `To<T>(ReadOnlySpan<byte>)` 按二进制读取；目标为 `string` 时两个入口均按 UTF-8 解码，结果一致。
 
 二进制布局见 [字节流 BufferConvert](#字节流-bufferconvert)。
 
@@ -590,9 +610,9 @@ TimeSpanParser.TryParse( "-30s", out var t3 );    // -00:00:30
 | `DateTime` | 8 | `Ticks`（原始值，不做时区标准化） |
 | `TimeSpan` | 8 | `Ticks` |
 | `Guid` | 16 | 前三段按字节序转换 |
-| `string` | 可变 | `BufferConvert.ToBytes` 优先按十六进制文本转换，否则默认 UTF-8，可指定编码 |
+| `string` | 可变 | `BufferConvert.ToBytes` 始终按文本编码（默认 UTF-8，可指定编码）；十六进制使用 `ToBytesFromHex` / `ToBytesAuto` |
 
-> `TryWriteString` 在目标缓冲区不足或编码失败时返回 `false` 且不修改缓冲区；成功时只写入实际字节，不清除缓冲区尾部。`TryWriteByteArray` 在输入为 `null`、`startIndex < 0` 或缓冲区不足时返回 `false`。`ToBytes(string)` 仅在输入确实包含十六进制数字（可带 `0x` 前缀及空格、`-`、`:` 分隔）时按十六进制转换，纯分隔符按普通文本编码。自定义 `Encoding` 的异常回退可能让 `ReadString` / `ToBytes(string, encoding)` 抛出编码器异常。
+> `TryWriteString` 在目标缓冲区不足或编码失败时返回 `false` 且不修改缓冲区；成功时只写入实际字节，不清除缓冲区尾部。`TryWriteByteArray` 在输入为 `null`、`startIndex < 0` 或缓冲区不足时返回 `false`。`ToBytes(string, encoding)` 与 `ReadString` 在编码器抛出回退异常时分别返回空数组与空字符串，不向外抛错。
 
 ## 枚举元数据生成器
 
@@ -632,7 +652,10 @@ TimeSpanParser.TryParse( "-30s", out var t3 );    // -00:00:30
 | `NameToValueMap` | 名称 → `Int128` 值，忽略大小写 |
 | `ValueToNameMap` | `Int128` 值 → 名称；别名值与忽略大小写后同名的成员均取先声明者 |
 | `ValueToDescriptionMap` | `Int128` 值 → `[Description]` 文本，缺省用成员名 |
+| `DefinedMask` | 全部已定义成员的位掩码，Flags 组合校验 O(1) |
 | `TryParse(ReadOnlySpan<char>, out T)` / `out T?` / `out Int128` | 成员名/数值解析 |
+
+三个字典通过 `System.Lazy<T>` 在首次访问时构建，模块初始化只注册轻量元数据对象，降低大量枚举程序集的启动分配。
 
 值映射使用 `Int128`，因此 `long` / `ulong` 底层枚举的全部取值都能无损保存。单个枚举生成失败时报告 `SCGEN001` 警告并跳过该枚举，不会以 `CS8785` 中断编译。
 
@@ -657,7 +680,9 @@ public sealed class MyEnumMeta : IEnumMeta<MyEnum>, IEnumMeta<MyEnum?> {
 EnumMetaCatalog.Add( typeof( MyEnum ), new MyEnumMeta() );
 ```
 
-> `EnumMeta<T>` 在首次访问时读取注册表；若首次访问时尚无元数据，之后的晚注册仍会被拾取。已缓存的元数据不会因重复注册自动替换，手动注册仍建议在首次访问之前完成。
+> `EnumMetaCatalog.Add` 会校验 `enumType` 必须是枚举（可空枚举自动解包）且 `meta.DataType` 必须等于 `Enum.GetUnderlyingType(enumType)`；非法注册抛 `ArgumentException`，需要零抛错时使用 `TryAdd`（返回 `false`）。
+>
+> `EnumMeta<T>` 的缓存与目录版本绑定：晚注册、重复注册或替换元数据后，下一次访问会自动刷新，以最后一次成功注册为准。全局注册仍建议在启动阶段完成。
 
 ## SpanCleaner
 
@@ -786,7 +811,7 @@ EnumMetaCatalog.Add( typeof( MyEnum ), new MyEnumMeta() );
 - 脏数据失败路径与窄化溢出路径；
 - UTF-8 文本、日期族类型与 `long` 文本入口（第二轮消除可空泛型路径的 32 B 分配）。
 
-例外：返回新数组/集合的 API（`ToBytes`、`ToList`、`ToGuidList`、`ToBase64`）以及超过 256 字节的 UTF-8 文本解析会分配。
+例外：返回新数组/集合的 API（`ToBytes`、`ToList`、`ToGuidList`、`ToBase64`）会分配；超过 256 字节的 UTF-8 文本解析使用 `ArrayPool`（池预热后不再分配），超过 64 KB 的 UTF-8 枚举名称输入直接拒绝。
 
 ### 复现
 
@@ -814,14 +839,18 @@ dotnet test test/SafeConverter.Tests/SafeConverter.Tests.csproj -c Release
 dotnet pack src/SafeConverter/SafeConverter.csproj -c Release
 ```
 
-当前测试：258 个运行期用例与 7 个生成器单元用例全部通过，覆盖可空枚举、非 int 底层枚举、`[Flags]` 组合、UTF-8 枚举、手动注册元数据、Guid 全格式、二进制读写与 `startIndex` 偏移、参数边界、数字/日期快速路径的溢出与非法分量、浮点上界、缓冲区索引溢出、文件局部枚举跳过、大小写冲突成员、时间转换全局开关，以及 byte/sbyte 截断、object 枚举大值、char 二进制、通用入口字节序与双泛型目标矩阵等 TDD 缺陷回归场景。
+当前测试：315 个运行期用例（`net8.0` 与 `net10.0` 各跑一遍）、12 个生成器单元用例、1 个 C# 12 编译冒烟用例与 AOT 冒烟工程全部通过。覆盖可空枚举、非 int 底层枚举、`[Flags]` 数值/文本/装箱全路径、UTF-8 枚举、手动元数据校验与替换、Guid 全格式、二进制读写与 `startIndex` 偏移、参数边界、数字/日期快速路径的溢出与非法分量、浮点上界、缓冲区索引溢出、文件局部枚举跳过、大小写冲突成员、时间转换局部选项、TryTo/ToOrNull、跨日期类型、TimeSpan Ticks、枚举描述，以及 byte/sbyte 截断、object 枚举大值、char 二进制、通用入口字节序与双泛型目标矩阵等回归场景。
 
 ## 已知限制
 
-- 当前仅提供 `net10.0` 资产。
-- 项目当前关闭 NRT（`<Nullable>disable</Nullable>`），公共 API 不提供可空性注解；可空返回值需按文档/API 名称判断。
-- 枚举解析依赖生成器或手动注册的元数据；没有元数据时返回失败值，不做反射回退。
-- `TimeConvert.IsUseUtc` / `UnspecifiedIsUtc` 是进程级全局开关，应在启动阶段设置。
+- 提供 `net8.0` 与 `net10.0` 资产；更早的 TFM 暂不支持。
+- 项目有意不使用可空引用类型（NRT），保持 `<Nullable>disable</Nullable>`，公共 API 不提供可空性注解。区分「转换失败」与「真实空值」请使用 `SafeConvert.TryTo<T>`（返回 `bool`）或 `ToOrNull<T>`；其余可空返回值按文档/API 名称判断。此为设计决策，不计划改造。
+- 枚举解析依赖生成器或手动注册的元数据；没有元数据时返回失败值，不做反射回退。`EnumHelper.GetValue` 仅在存在元数据时校验定义，BCL 枚举无元数据时保留原始数值语义。
+- `TimeConvert.IsUseUtc` / `UnspecifiedIsUtc` 是进程级全局开关，应在启动阶段设置；并行/多租户场景请使用 `TimeConvertOptions` 重载。
+- UTC 与本地时区互转接近 `DateTime.MaxValue` / `DateTime.MinValue` 时，.NET 会把结果钳制到可表示范围，极端边界无法同时保持时刻与范围；调用方应避免在边界附近做时区转换。
+- `DateTime.MinValue` 不参与时区换算，`TimeConvert.Normalize` 保留其原始 `Kind`。
+- `SafeConvert.To<T>(ReadOnlySpan<byte>)` 与 `To<T>(byte[])` 按二进制读取（`string` 目标例外，按 UTF-8 解码），文本语义请使用 `string` / `ReadOnlySpan<char>` 重载。
+- `BufferConvert.ToBytes(string)` 始终按文本编码；十六进制必须显式使用 `ToBytesFromHex` 或 `ToBytesAuto`。
 - `ToList<T>` 按逗号分隔，跳过空段与解析失败的段。
 - `ToBase64` 只做编码，不提供解码。
 - `TryWriteString` 在目标缓冲区不足或编码失败时返回 `false`，不写入；成功时只写实际字节，不清除尾部。`TryWriteByteArray` 在输入为 `null` 时返回 `false`。
@@ -829,7 +858,7 @@ dotnet pack src/SafeConverter/SafeConverter.csproj -c Release
 - `GenericTypeConverter.To<TSource, TTarget>` 会校验引用/值类型类别、引用类型可赋值方向、值类型尺寸与是否含引用；引用类型只允许安全向上转换或运行时类型确实匹配的向下转换，不满足时抛 `NotSupportedException`。
 - `To<T>(object)` 与 `To<TInput, TResult>` 不为任意自定义类型做反射转换，未列出的目标类型返回 `default`。
 - `InvariantCulture` + `AllowThousands` 会把逗号视为千分位：`"1,5"` 解析为 `15`，不是 `1.5`；需要小数逗号语义时应先按目标文化规范化。
-- 自定义 `Encoding` 使用异常回退时，`BufferConvert.ReadString` / `ToBytes(string, encoding)` 仍可能抛出编码器异常；`TryWriteString` 已返回 `false`。
+- 自定义 `Encoding` 使用异常回退时，`BufferConvert.ReadString` 返回空字符串、`ToBytes(string, encoding)` 返回空数组、`TryWriteString` 返回 `false`；三者均不抛错，但解码失败与空输入不可区分。
 - 二进制 `DateTime` / `TimeSpan` 是原始 Ticks，不应用 `TimeConvert.Normalize`。
 - 大端 `decimal` 为整个 16 字节块反转，不是四个 `int` 位段各自大端；跨系统互操作需确认字节序约定。
 - `DateTime.TryParse` 的宽松回退会把 `"12:30"`、`"1/1"` 补成当天/当年；需要严格日期时应使用显式格式或 `DateOnly`/`TimeOnly`。

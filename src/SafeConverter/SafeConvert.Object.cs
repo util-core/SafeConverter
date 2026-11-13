@@ -745,6 +745,10 @@ public static partial class SafeConvert {
         Type type = input.GetType();
         if ( type == typeof( DateTime ) )
             return (DateTime)input;
+        if ( type == typeof( DateTimeOffset ) )
+            return ( (DateTimeOffset)input ).DateTime;
+        if ( type == typeof( DateOnly ) )
+            return ( (DateOnly)input ).ToDateTime( TimeOnly.MinValue );
         if ( type == typeof( string ) )
             return CharSpanParser.Parse<DateTime?>( (string)input );
         if ( type == typeof( long ) )
@@ -770,6 +774,99 @@ public static partial class SafeConvert {
             return ConvertToDateTime( (ulong)input );
         if ( type == typeof( byte[] ) )
             return BufferConvert.ReadDateTimeOrNull( (byte[])input );
+        return null;
+    }
+
+    /// <summary>
+    /// 转换为可空日期偏移 - object,支持 DateTime/DateOnly/字符串
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static DateTimeOffset? ToDateTimeOffsetOrNullFromObject( object input ) {
+        if( input == null )
+            return null;
+        if( input is DateTimeOffset offset )
+            return offset;
+        if( input is DateTime dateTime )
+            return new DateTimeOffset( dateTime );
+        if( input is DateOnly dateOnly )
+            return new DateTimeOffset( dateOnly.ToDateTime( TimeOnly.MinValue ) );
+        if( input is string text )
+            return CharSpanParser.Parse<DateTimeOffset?>( text );
+        return null;
+    }
+
+    /// <summary>
+    /// 转换为可空日期 - object,支持 DateTime/DateTimeOffset/字符串
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static DateOnly? ToDateOnlyOrNullFromObject( object input ) {
+        if( input == null )
+            return null;
+        if( input is DateOnly dateOnly )
+            return dateOnly;
+        if( input is DateTime dateTime )
+            return DateOnly.FromDateTime( dateTime );
+        if( input is DateTimeOffset offset )
+            return DateOnly.FromDateTime( offset.DateTime );
+        if( input is string text )
+            return CharSpanParser.Parse<DateOnly?>( text );
+        return null;
+    }
+
+    /// <summary>
+    /// 转换为可空时间 - object,支持 DateTime/DateTimeOffset/TimeSpan/字符串
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static TimeOnly? ToTimeOnlyOrNullFromObject( object input ) {
+        if( input == null )
+            return null;
+        if( input is TimeOnly timeOnly )
+            return timeOnly;
+        if( input is DateTime dateTime )
+            return TimeOnly.FromDateTime( dateTime );
+        if( input is DateTimeOffset offset )
+            return TimeOnly.FromDateTime( offset.DateTime );
+        if( input is TimeSpan timeSpan )
+            return timeSpan >= TimeSpan.Zero && timeSpan < TimeSpan.FromDays( 1 ) ? TimeOnly.FromTimeSpan( timeSpan ) : null;
+        if( input is string text )
+            return CharSpanParser.Parse<TimeOnly?>( text );
+        return null;
+    }
+
+    /// <summary>
+    /// 转换为可空时间跨度 - object,支持 TimeSpan/字符串/二进制/整数 Ticks
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static TimeSpan? ToTimeSpanOrNullFromObject( object input ) {
+        if( input == null )
+            return null;
+        if( input is TimeSpan timeSpan )
+            return timeSpan;
+        if( input is string text )
+            return TimeSpanParser.TryParse( text, out TimeSpan parsed ) ? parsed : null;
+        if( input is byte[] bytes )
+            return BufferConvert.ReadTimeSpanOrNull( bytes );
+        if( Validation.IsInteger( input ) ) {
+            Int128? ticks = EnumHelper.GetRawValueFromObject( input );
+            if( ticks.HasValue && ticks.Value >= long.MinValue && ticks.Value <= long.MaxValue )
+                return new TimeSpan( (long)ticks.Value );
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// 转换为可空字符 - object,支持 char/字符串/二进制
+    /// </summary>
+    /// <param name="input">输入值</param>
+    public static char? ToCharOrNullFromObject( object input ) {
+        if( input == null )
+            return null;
+        if( input is char charValue )
+            return charValue;
+        if( input is string text )
+            return CharSpanParser.Parse<char?>( text );
+        if( input is byte[] bytes )
+            return BufferConvert.ReadCharOrNull( bytes );
         return null;
     }
 
@@ -858,81 +955,45 @@ public static partial class SafeConvert {
         if ( targetType == typeof( string ) )
             return GenericTypeConverter.FromString<T>( ToInvariantString( input ) );
         if ( targetType == typeof( byte[] ) ) {
-            if ( input is byte[] bytes )
-                return (T)(object)bytes;
+            // 输入与目标同型时已由 input is T 提前返回,这里只需处理字符串
             if ( input is string text )
                 return GenericTypeConverter.FromByteArray<T>( BufferConvert.ToBytes( text ) );
             return default;
         }
         if ( targetType == typeof( char ) ) {
-            if ( input is char charValue )
-                return (T)(object)charValue;
-            if ( input is string charText && CharSpanParser.TryParse<char>( charText, out char parsedChar ) )
-                return (T)(object)parsedChar;
-            return default;
+            char? value = ToCharOrNullFromObject( input );
+            return value.HasValue ? GenericTypeConverter.FromChar<T>( value.Value ) : default;
         }
         if ( targetType == typeof( char? ) ) {
-            if ( input is char charValue )
-                return (T)(object)(char?)charValue;
-            if ( input is string charText && CharSpanParser.TryParse<char?>( charText, out char? parsedChar ) )
-                return (T)(object)parsedChar;
-            return default;
+            return (T)(object)ToCharOrNullFromObject( input );
         }
         if ( targetType == typeof( TimeSpan ) ) {
-            if ( input is TimeSpan timeSpan )
-                return (T)(object)timeSpan;
-            if ( input is string timeSpanText && TimeSpanParser.TryParse( timeSpanText, out var parsedTimeSpan ) )
-                return (T)(object)parsedTimeSpan;
-            return default;
+            TimeSpan? value = ToTimeSpanOrNullFromObject( input );
+            return value.HasValue ? GenericTypeConverter.FromTimeSpan<T>( value.Value ) : default;
         }
         if ( targetType == typeof( TimeSpan? ) ) {
-            if ( input is TimeSpan timeSpan )
-                return (T)(object)(TimeSpan?)timeSpan;
-            if ( input is string timeSpanText && TimeSpanParser.TryParse( timeSpanText, out var parsedTimeSpan ) )
-                return (T)(object)(TimeSpan?)parsedTimeSpan;
-            return default;
+            return (T)(object)ToTimeSpanOrNullFromObject( input );
         }
         if ( targetType == typeof( DateTimeOffset ) ) {
-            if ( input is DateTimeOffset offset )
-                return (T)(object)offset;
-            if ( input is string offsetText )
-                return GenericTypeConverter.FromDateTimeOffset<T>( CharSpanParser.Parse<DateTimeOffset>( offsetText ) );
-            return default;
+            DateTimeOffset? value = ToDateTimeOffsetOrNullFromObject( input );
+            return value.HasValue ? GenericTypeConverter.FromDateTimeOffset<T>( value.Value ) : default;
         }
         if ( targetType == typeof( DateTimeOffset? ) ) {
-            if ( input is DateTimeOffset offset )
-                return (T)(object)(DateTimeOffset?)offset;
-            if ( input is string offsetText )
-                return (T)(object)CharSpanParser.Parse<DateTimeOffset?>( offsetText );
-            return default;
+            return (T)(object)ToDateTimeOffsetOrNullFromObject( input );
         }
         if ( targetType == typeof( DateOnly ) ) {
-            if ( input is DateOnly dateOnly )
-                return (T)(object)dateOnly;
-            if ( input is string dateOnlyText )
-                return GenericTypeConverter.FromDateOnly<T>( CharSpanParser.Parse<DateOnly>( dateOnlyText ) );
-            return default;
+            DateOnly? value = ToDateOnlyOrNullFromObject( input );
+            return value.HasValue ? GenericTypeConverter.FromDateOnly<T>( value.Value ) : default;
         }
         if ( targetType == typeof( DateOnly? ) ) {
-            if ( input is DateOnly dateOnly )
-                return (T)(object)(DateOnly?)dateOnly;
-            if ( input is string dateOnlyText )
-                return (T)(object)CharSpanParser.Parse<DateOnly?>( dateOnlyText );
-            return default;
+            return (T)(object)ToDateOnlyOrNullFromObject( input );
         }
         if ( targetType == typeof( TimeOnly ) ) {
-            if ( input is TimeOnly timeOnly )
-                return (T)(object)timeOnly;
-            if ( input is string timeOnlyText )
-                return GenericTypeConverter.FromTimeOnly<T>( CharSpanParser.Parse<TimeOnly>( timeOnlyText ) );
-            return default;
+            TimeOnly? value = ToTimeOnlyOrNullFromObject( input );
+            return value.HasValue ? GenericTypeConverter.FromTimeOnly<T>( value.Value ) : default;
         }
         if ( targetType == typeof( TimeOnly? ) ) {
-            if ( input is TimeOnly timeOnly )
-                return (T)(object)(TimeOnly?)timeOnly;
-            if ( input is string timeOnlyText )
-                return (T)(object)CharSpanParser.Parse<TimeOnly?>( timeOnlyText );
-            return default;
+            return (T)(object)ToTimeOnlyOrNullFromObject( input );
         }
         if ( targetType == typeof( bool? ) ) {
             bool? value = ToBoolOrNullFromObject( input );

@@ -62,6 +62,22 @@ public enum BigEnum : long {
     }
 
     /// <summary>
+    /// long 最小值与最大值参与 DefinedMask 时仍必须生成可编译代码
+    /// </summary>
+    [Fact]
+    public void LongMinMaxEnum_DefinedMaskCompiles() {
+        const string source = @"
+using SafeConverter;
+public enum BigRange : long {
+    Min = long.MinValue,
+    Max = long.MaxValue
+}";
+        var (generated, errors) = Run( source );
+        Assert.Empty( errors );
+        Assert.Contains( "DefinedMask =>", generated );
+    }
+
+    /// <summary>
     /// Flags 特性必须传递到生成元数据
     /// </summary>
     [Fact]
@@ -113,6 +129,29 @@ public enum Visible { B = 2 }";
     }
 
     /// <summary>
+    /// 元数据字典必须惰性构建,且生成 Flags 掩码常量,降低模块初始化成本
+    /// </summary>
+    [Fact]
+    public void GeneratedMeta_UsesLazyDictionariesAndDefinedMask() {
+        const string source = @"
+using SafeConverter;
+[System.Flags]
+public enum LazyFlags {
+    None = 0,
+    A = 1,
+    B = 2
+}";
+        var (generated, errors) = Run( source );
+        Assert.Empty( errors );
+        Assert.Contains( "System.Lazy<", generated );
+        Assert.Contains( "NameToValueMap => _nameToValue.Value", generated );
+        Assert.Contains( "ValueToNameMap => _valueToName.Value", generated );
+        Assert.Contains( "ValueToDescriptionMap => _valueToDescription.Value", generated );
+        Assert.Contains( "DefinedMask =>", generated );
+        Assert.DoesNotContain( "NameToValueMap { get; } = new", generated );
+    }
+
+    /// <summary>
     /// 显式调用点收集:方法参数/返回值中的外部枚举无 [EnumParse] 时,由程序集扫描兜底
     /// </summary>
     [Fact]
@@ -155,5 +194,66 @@ public enum CaseEnum { A = 1, a = 2 }";
         Assert.Empty( errors );
         Assert.Contains( "[\"A\"] = 1", generated );
         Assert.DoesNotContain( "[\"a\"] = 2", generated );
+    }
+
+    /// <summary>
+    /// 测试生成枚举元数据 - 名称解析改由生成期查表承担
+    /// </summary>
+    [Fact]
+    public void TestGeneratedMeta_NameLookup() {
+        // 常规枚举:按长度分桶与忽略大小写比较,数值与组合输入仍回退 BCL
+        const string color = @"
+using SafeConverter;
+public enum LookupColor {
+    Red = 1,
+    Green = 2,
+    Blue = 3
+}";
+        var ( generated, errors ) = Run( color );
+        Assert.Empty( errors );
+        Assert.Contains( "TryParseName", generated );
+        Assert.Contains( "switch( input.Length )", generated );
+        Assert.Contains( "OrdinalIgnoreCase", generated );
+        Assert.Contains( "Enum.TryParse", generated );
+
+        // 大小写冲突:查表成员集合与名称映射一致,保留先声明者
+        const string conflict = @"
+using SafeConverter;
+public enum LookupConflict { A = 1, a = 2 }";
+        var ( conflictText, conflictErrors ) = Run( conflict );
+        Assert.Empty( conflictErrors );
+        Assert.Contains( "TryParseName", conflictText );
+        Assert.Contains( "[\"A\"] = 1", conflictText );
+        Assert.DoesNotContain( "[\"a\"] = 2", conflictText );
+    }
+
+    /// <summary>
+    /// 测试生成枚举元数据 - UTF-8 名称查表与两份强类型实现
+    /// </summary>
+    [Fact]
+    public void TestGeneratedMeta_Utf8NameLookup() {
+        const string source = @"
+using SafeConverter;
+public enum Utf8LookupColor { Red = 1, Green = 2 }";
+        var ( generated, errors ) = Run( source );
+        Assert.Empty( errors );
+        Assert.Contains( "IUtf8EnumMeta", generated );
+        Assert.Contains( "TryParseName", generated );
+        Assert.Contains( "\"Green\"u8", generated );
+        Assert.Contains( "EqualsAsciiIgnoreCase", generated );
+    }
+
+    /// <summary>
+    /// 测试生成枚举元数据 - char 名称查表对外暴露独立契约
+    /// </summary>
+    [Fact]
+    public void TestGeneratedMeta_NameLookupContract() {
+        const string source = @"
+using SafeConverter;
+public enum ContractColor { Red = 1, Green = 2 }";
+        var ( generated, errors ) = Run( source );
+        Assert.Empty( errors );
+        Assert.Contains( "INameEnumMeta", generated );
+        Assert.Contains( "public bool TryParseName", generated );
     }
 }

@@ -1,6 +1,21 @@
 namespace SafeConverter;
 
 /// <summary>
+/// 时间转换选项,用于替代进程级静态开关,支持多租户/多线程隔离
+/// </summary>
+public sealed class TimeConvertOptions {
+    /// <summary>
+    /// 是否使用Utc日期,默认值: false
+    /// </summary>
+    public bool IsUseUtc { get; set; }
+
+    /// <summary>
+    /// 当日期 Kind 属性为 DateTimeKind.Unspecified 时,是否将其当做 Utc 日期,默认值: false
+    /// </summary>
+    public bool UnspecifiedIsUtc { get; set; }
+}
+
+/// <summary>
 /// 时间转换工具类
 /// </summary>
 public static class TimeConvert {
@@ -40,29 +55,39 @@ public static class TimeConvert {
     /// </summary>
     /// <param name="date">日期</param>
     public static System.DateTime? Normalize( System.DateTime? date ) {
+        return Normalize( date, null );
+    }
+
+    /// <summary>
+    /// 标准化日期,使用调用方提供的选项,避免依赖进程级静态开关
+    /// </summary>
+    /// <param name="date">日期</param>
+    /// <param name="options">转换选项,null 时使用静态默认值</param>
+    public static System.DateTime? Normalize( System.DateTime? date, TimeConvertOptions options ) {
         if( date == null )
             return null;
-        return NormalizeCore( date.Value );
+        return NormalizeCore( date.Value, options );
     }
 
     /// <summary>
     /// 转换为标准化日期
     /// </summary>
-    private static System.DateTime NormalizeCore( System.DateTime date ) {
+    private static System.DateTime NormalizeCore( System.DateTime date, TimeConvertOptions options ) {
         if( date == MinDate )
-            return MinDate;
-        if( IsUseUtc )
-            return NormalizeToUtcTime( date );
-        return NormalizeToLocalTime( date );
+            return System.DateTime.SpecifyKind( MinDate, date.Kind );
+        if( options?.IsUseUtc ?? IsUseUtc )
+            return NormalizeToUtcTime( date, options );
+        return NormalizeToLocalTime( date, options );
     }
 
     /// <summary>
     /// 转换为UTC日期
     /// </summary>
-    private static System.DateTime NormalizeToUtcTime( System.DateTime date ) {
+    private static System.DateTime NormalizeToUtcTime( System.DateTime date, TimeConvertOptions options ) {
         if( date.Kind == System.DateTimeKind.Utc )
             return date;
-        if( date.Kind == System.DateTimeKind.Unspecified && UnspecifiedIsUtc )
+        bool unspecifiedIsUtc = options?.UnspecifiedIsUtc ?? UnspecifiedIsUtc;
+        if( date.Kind == System.DateTimeKind.Unspecified && unspecifiedIsUtc )
             return System.DateTime.SpecifyKind( date, System.DateTimeKind.Utc );
         return date.ToUniversalTime();
     }
@@ -70,10 +95,11 @@ public static class TimeConvert {
     /// <summary>
     /// 转换为本地日期
     /// </summary>
-    private static System.DateTime NormalizeToLocalTime( System.DateTime date ) {
+    private static System.DateTime NormalizeToLocalTime( System.DateTime date, TimeConvertOptions options ) {
         if( date.Kind == System.DateTimeKind.Local )
             return date;
-        if( date.Kind == System.DateTimeKind.Unspecified && UnspecifiedIsUtc == false )
+        bool unspecifiedIsUtc = options?.UnspecifiedIsUtc ?? UnspecifiedIsUtc;
+        if( date.Kind == System.DateTimeKind.Unspecified && unspecifiedIsUtc == false )
             return System.DateTime.SpecifyKind( date, System.DateTimeKind.Local );
         return date.ToLocalTime();
     }
@@ -83,7 +109,16 @@ public static class TimeConvert {
     /// </summary>
     /// <param name="date">日期</param>
     public static System.DateTime Normalize( System.DateTime date ) {
-        return NormalizeCore( date );
+        return NormalizeCore( date, null );
+    }
+
+    /// <summary>
+    /// 标准化日期,使用调用方提供的选项
+    /// </summary>
+    /// <param name="date">日期</param>
+    /// <param name="options">转换选项,null 时使用静态默认值</param>
+    public static System.DateTime Normalize( System.DateTime date, TimeConvertOptions options ) {
+        return NormalizeCore( date, options );
     }
 
     /// <summary>
@@ -91,9 +126,18 @@ public static class TimeConvert {
     /// </summary>
     /// <param name="offsetTime">带偏移时间</param>
     public static System.DateTimeOffset? Normalize( System.DateTimeOffset? offsetTime ) {
+        return Normalize( offsetTime, null );
+    }
+
+    /// <summary>
+    /// 标准化带偏移时间,使用调用方提供的选项
+    /// </summary>
+    /// <param name="offsetTime">带偏移时间</param>
+    /// <param name="options">转换选项,null 时使用静态默认值</param>
+    public static System.DateTimeOffset? Normalize( System.DateTimeOffset? offsetTime, TimeConvertOptions options ) {
         if( offsetTime == null )
             return null;
-        return Normalize( offsetTime.Value );
+        return Normalize( offsetTime.Value, options );
     }
 
     /// <summary>
@@ -101,7 +145,16 @@ public static class TimeConvert {
     /// </summary>
     /// <param name="offsetTime">带偏移时间</param>
     public static System.DateTimeOffset Normalize( System.DateTimeOffset offsetTime ) {
-        if( IsUseUtc )
+        return Normalize( offsetTime, null );
+    }
+
+    /// <summary>
+    /// 标准化带偏移时间,使用调用方提供的选项
+    /// </summary>
+    /// <param name="offsetTime">带偏移时间</param>
+    /// <param name="options">转换选项,null 时使用静态默认值</param>
+    public static System.DateTimeOffset Normalize( System.DateTimeOffset offsetTime, TimeConvertOptions options ) {
+        if( options?.IsUseUtc ?? IsUseUtc )
             return offsetTime.ToUniversalTime();
         return offsetTime.ToLocalTime();
     }

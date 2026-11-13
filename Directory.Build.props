@@ -2,6 +2,7 @@
 	<Import Project="build\version.props" />
 	<PropertyGroup>
 		<LangVersion>latest</LangVersion>
+		<!-- 项目明确不使用可空引用类型(NRT),此设置是设计决策,不要改为 enable/annotations -->
 		<Nullable>disable</Nullable>
 		<ImplicitUsings>disable</ImplicitUsings>
 		<Deterministic>true</Deterministic>

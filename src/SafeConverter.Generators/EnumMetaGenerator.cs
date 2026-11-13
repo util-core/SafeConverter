@@ -335,21 +335,39 @@ public sealed class EnumMetaGenerator : IIncrementalGenerator {
         var stringComparerRef = scope.Reference( "System.StringComparer" );
         var systemEnumRef = scope.Reference( "System.Enum" );
         var readOnlySpanRef = scope.Reference( "System.ReadOnlySpan" );
+        var stringComparisonRef = scope.Reference( "System.StringComparison" );
+        var utf8MetaRef = scope.Reference( "SafeConverter.IUtf8EnumMeta" );
+        var nameMetaRef = scope.Reference( "SafeConverter.INameEnumMeta" );
         var byValue = new Dictionary<decimal, EnumMember>();
+        var groupCount = new Dictionary<string, int>( StringComparer.OrdinalIgnoreCase );
+        var mapMembers = new List<EnumMember>();
         var byName = new HashSet<string>( StringComparer.OrdinalIgnoreCase );
         foreach( var member in info.Members ) {
-            // 别名值成员与运行时 Enum.GetName 口径对齐:同值取先声明的成员,运行时对同值成员返回先声明者,生成侧钉住先声明者保证确定性
             if( TryToDecimal( member.Value, out decimal key ) == false )
                 continue;
-            if( byValue.ContainsKey( key ) )
-                continue;
-            byValue[key] = member;
+            if( byValue.ContainsKey( key ) == false )
+                byValue[key] = member;
+            groupCount.TryGetValue( member.Name, out int count );
+            groupCount[member.Name] = count + 1;
+            if( byName.Add( member.Name ) )
+                mapMembers.Add( member );
         }
+        var lookupBuckets = mapMembers
+            .Where( member => groupCount[member.Name] == 1 )
+            .GroupBy( member => member.Name.Length )
+            .OrderBy( group => group.Key )
+            .ToArray();
+        var utf8Buckets = lookupBuckets
+            .SelectMany( group => group )
+            .Where( member => IsAsciiName( member.Name ) )
+            .GroupBy( member => member.Name.Length )
+            .OrderBy( group => group.Key )
+            .ToArray();
         var builder = new StringBuilder();
         builder.AppendLine( "/// <summary>" );
         builder.AppendLine( $"/// {TypeNameText.StripGlobal( info.FullName )} 枚举元数据" );
         builder.AppendLine( "/// </summary>" );
-        builder.AppendLine( $"internal sealed class {className} : {enumMetaRef}<{enumRef}>, {enumMetaRef}<{enumRef}?> {{" );
+        builder.AppendLine( $"internal sealed class {className} : {enumMetaRef}<{enumRef}>, {enumMetaRef}<{enumRef}?>, {utf8MetaRef}<{enumRef}>, {utf8MetaRef}<{enumRef}?>, {nameMetaRef}<{enumRef}>, {nameMetaRef}<{enumRef}?> {{" );
         builder.AppendLine( "    /// <summary>" );
         builder.AppendLine( "    /// 枚举基础数据类型" );
         builder.AppendLine( "    /// </summary>" );
@@ -361,38 +379,50 @@ public sealed class EnumMetaGenerator : IIncrementalGenerator {
         builder.AppendLine( $"    public bool IsFlags => {( info.IsFlags ? "true" : "false" )};" );
         builder.AppendLine();
         builder.AppendLine( "    /// <summary>" );
-        builder.AppendLine( "    /// 枚举名称到值映射字典" );
+        builder.AppendLine( "    /// 已定义成员的位掩码,避免 Flags 校验重复遍历值映射" );
         builder.AppendLine( "    /// </summary>" );
-        builder.AppendLine( $"    public {readOnlyDictionaryRef}<string, {int128Ref}> NameToValueMap {{ get; }} = new {dictionaryRef}<string, {int128Ref}>( {stringComparerRef}.OrdinalIgnoreCase ) {{" );
-        foreach( var member in info.Members ) {
-            if( TryToDecimal( member.Value, out decimal value ) == false )
-                continue;
-            if( byName.Add( member.Name ) == false )
-                continue;
-            builder.AppendLine( $"        [{DefaultValueFormatter.Quote( member.Name )}] = {FormatValue( member.Value )}," );
-        }
-        builder.AppendLine( "    };" );
+        string maskExpression = byValue.Count == 0
+            ? $"{int128Ref}.Zero"
+            : string.Join( " | ", byValue.Values.Select( member => $"({int128Ref})({FormatValue( member.Value )})" ) );
+        builder.AppendLine( $"    public {int128Ref} DefinedMask => {maskExpression};" );
         builder.AppendLine();
         builder.AppendLine( "    /// <summary>" );
-        builder.AppendLine( "    /// 枚举值到名称映射字典" );
+        builder.AppendLine( "    /// 枚举名称到值映射字典,首次访问时构建" );
         builder.AppendLine( "    /// </summary>" );
-        builder.AppendLine( $"    public {readOnlyDictionaryRef}<{int128Ref}, string> ValueToNameMap {{ get; }} = new {dictionaryRef}<{int128Ref}, string>() {{" );
+        builder.AppendLine( $"    private readonly System.Lazy<{dictionaryRef}<string, {int128Ref}>> _nameToValue = new System.Lazy<{dictionaryRef}<string, {int128Ref}>>( () => new {dictionaryRef}<string, {int128Ref}>( {stringComparerRef}.OrdinalIgnoreCase ) {{" );
+        foreach( var member in mapMembers )
+            builder.AppendLine( $"        [{DefaultValueFormatter.Quote( member.Name )}] = {FormatValue( member.Value )}," );
+        builder.AppendLine( "    } );" );
+        builder.AppendLine( $"    public {readOnlyDictionaryRef}<string, {int128Ref}> NameToValueMap => _nameToValue.Value;" );
+        builder.AppendLine();
+        builder.AppendLine( "    /// <summary>" );
+        builder.AppendLine( "    /// 枚举值到名称映射字典,首次访问时构建" );
+        builder.AppendLine( "    /// </summary>" );
+        builder.AppendLine( $"    private readonly System.Lazy<{dictionaryRef}<{int128Ref}, string>> _valueToName = new System.Lazy<{dictionaryRef}<{int128Ref}, string>>( () => new {dictionaryRef}<{int128Ref}, string>() {{" );
         foreach( var pair in byValue )
             builder.AppendLine( $"        [{pair.Key.ToString( CultureInfo.InvariantCulture )}] = {DefaultValueFormatter.Quote( pair.Value.Name )}," );
-        builder.AppendLine( "    };" );
+        builder.AppendLine( "    } );" );
+        builder.AppendLine( $"    public {readOnlyDictionaryRef}<{int128Ref}, string> ValueToNameMap => _valueToName.Value;" );
         builder.AppendLine();
         builder.AppendLine( "    /// <summary>" );
-        builder.AppendLine( "    /// 枚举值到描述映射字典" );
+        builder.AppendLine( "    /// 枚举值到描述映射字典,首次访问时构建" );
         builder.AppendLine( "    /// </summary>" );
-        builder.AppendLine( $"    public {readOnlyDictionaryRef}<{int128Ref}, string> ValueToDescriptionMap {{ get; }} = new {dictionaryRef}<{int128Ref}, string>() {{" );
+        builder.AppendLine( $"    private readonly System.Lazy<{dictionaryRef}<{int128Ref}, string>> _valueToDescription = new System.Lazy<{dictionaryRef}<{int128Ref}, string>>( () => new {dictionaryRef}<{int128Ref}, string>() {{" );
         foreach( var pair in byValue )
             builder.AppendLine( $"        [{pair.Key.ToString( CultureInfo.InvariantCulture )}] = {DefaultValueFormatter.Quote( pair.Value.Description ?? pair.Value.Name )}," );
-        builder.AppendLine( "    };" );
+        builder.AppendLine( "    } );" );
+        builder.AppendLine( $"    public {readOnlyDictionaryRef}<{int128Ref}, string> ValueToDescriptionMap => _valueToDescription.Value;" );
+        builder.AppendLine();
+        AppendNameLookup( builder, enumRef, readOnlySpanRef, stringComparisonRef, lookupBuckets );
+        builder.AppendLine();
+        AppendUtf8NameLookup( builder, enumRef, readOnlySpanRef, utf8Buckets );
         builder.AppendLine();
         builder.AppendLine( "    /// <summary>" );
         builder.AppendLine( "    /// 解析枚举成员名或值" );
         builder.AppendLine( "    /// </summary>" );
         builder.AppendLine( $"    public bool TryParse( {readOnlySpanRef}<char> input, out {enumRef} value ) {{" );
+        builder.AppendLine( "        if( TryParseName( input, out value ) )" );
+        builder.AppendLine( "            return true;" );
         builder.AppendLine( $"        return {systemEnumRef}.TryParse( input, true, out value );" );
         builder.AppendLine( "    }" );
         builder.AppendLine();
@@ -400,6 +430,10 @@ public sealed class EnumMetaGenerator : IIncrementalGenerator {
         builder.AppendLine( "    /// 解析枚举成员名或值,可空返回" );
         builder.AppendLine( "    /// </summary>" );
         builder.AppendLine( $"    public bool TryParse( {readOnlySpanRef}<char> input, out {enumRef}? value ) {{" );
+        builder.AppendLine( $"        if( TryParseName( input, out {enumRef} resolved ) ) {{" );
+        builder.AppendLine( "            value = resolved;" );
+        builder.AppendLine( "            return true;" );
+        builder.AppendLine( "        }" );
         builder.AppendLine( $"        if( {systemEnumRef}.TryParse<{enumRef}>( input, true, out var result ) ) {{" );
         builder.AppendLine( "            value = result;" );
         builder.AppendLine( "            return true;" );
@@ -412,6 +446,10 @@ public sealed class EnumMetaGenerator : IIncrementalGenerator {
         builder.AppendLine( "    /// 解析枚举成员名或值" );
         builder.AppendLine( "    /// </summary>" );
         builder.AppendLine( $"    public bool TryParse( {readOnlySpanRef}<char> input, out {int128Ref} value ) {{" );
+        builder.AppendLine( $"        if( TryParseName( input, out {enumRef} resolved ) ) {{" );
+        builder.AppendLine( $"            value = ({underlyingRef})resolved;" );
+        builder.AppendLine( "            return true;" );
+        builder.AppendLine( "        }" );
         builder.AppendLine( $"        if( {systemEnumRef}.TryParse<{enumRef}>( input, true, out var result ) ) {{" );
         builder.AppendLine( $"            value = ({underlyingRef})result;" );
         builder.AppendLine( "            return true;" );
@@ -422,6 +460,125 @@ public sealed class EnumMetaGenerator : IIncrementalGenerator {
         builder.AppendLine( "}" );
         builder.AppendLine();
         return builder.ToString();
+    }
+
+    /// <summary>
+    /// 生成按长度分桶的枚举名称查表方法
+    /// </summary>
+    private static void AppendNameLookup( StringBuilder builder, string enumRef, string readOnlySpanRef, string stringComparisonRef, IGrouping<int, EnumMember>[] buckets ) {
+        builder.AppendLine( "    /// <summary>" );
+        builder.AppendLine( "    /// 按名称查表解析枚举成员" );
+        builder.AppendLine( "    /// </summary>" );
+        builder.AppendLine( $"    public bool TryParseName( {readOnlySpanRef}<char> input, out {enumRef} value ) {{" );
+        if( buckets.Length > 0 ) {
+            builder.AppendLine( "        switch( input.Length ) {" );
+            foreach( var bucket in buckets ) {
+                builder.AppendLine( $"        case {bucket.Key}:" );
+                foreach( var member in bucket ) {
+                    builder.AppendLine( $"            if( input.Equals( {DefaultValueFormatter.Quote( member.Name )}.AsSpan(), {stringComparisonRef}.OrdinalIgnoreCase ) ) {{" );
+                    builder.AppendLine( $"                value = {enumRef}.{MemberReference( member.Name )};" );
+                    builder.AppendLine( "                return true;" );
+                    builder.AppendLine( "            }" );
+                }
+                builder.AppendLine( "            break;" );
+            }
+            builder.AppendLine( "        }" );
+        }
+        builder.AppendLine( "        value = default;" );
+        builder.AppendLine( "        return false;" );
+        builder.AppendLine( "    }" );
+        builder.AppendLine();
+        builder.AppendLine( "    /// <summary>" );
+        builder.AppendLine( "    /// 按名称查表解析枚举成员,可空返回" );
+        builder.AppendLine( "    /// </summary>" );
+        builder.AppendLine( $"    public bool TryParseName( {readOnlySpanRef}<char> input, out {enumRef}? value ) {{" );
+        builder.AppendLine( $"        if( TryParseName( input, out {enumRef} resolved ) ) {{" );
+        builder.AppendLine( "            value = resolved;" );
+        builder.AppendLine( "            return true;" );
+        builder.AppendLine( "        }" );
+        builder.AppendLine( "        value = null;" );
+        builder.AppendLine( "        return false;" );
+        builder.AppendLine( "    }" );
+    }
+
+    /// <summary>
+    /// 生成 UTF-8 字节查表方法与两份强类型实现
+    /// </summary>
+    private static void AppendUtf8NameLookup( StringBuilder builder, string enumRef, string readOnlySpanRef, IGrouping<int, EnumMember>[] buckets ) {
+        builder.AppendLine( "    /// <summary>" );
+        builder.AppendLine( "    /// 逐字节进行 ASCII 大小写不敏感比较" );
+        builder.AppendLine( "    /// </summary>" );
+        builder.AppendLine( $"    private static bool EqualsAsciiIgnoreCase( {readOnlySpanRef}<byte> input, {readOnlySpanRef}<byte> name ) {{" );
+        builder.AppendLine( "        if( input.Length != name.Length )" );
+        builder.AppendLine( "            return false;" );
+        builder.AppendLine( "        for( int i = 0; i < input.Length; i++ ) {" );
+        builder.AppendLine( "            byte left = input[i];" );
+        builder.AppendLine( "            byte right = name[i];" );
+        builder.AppendLine( "            if( left == right )" );
+        builder.AppendLine( "                continue;" );
+        builder.AppendLine( "            if( left >= 65 && left <= 90 )" );
+        builder.AppendLine( "                left = (byte)( left + 32 );" );
+        builder.AppendLine( "            if( right >= 65 && right <= 90 )" );
+        builder.AppendLine( "                right = (byte)( right + 32 );" );
+        builder.AppendLine( "            if( left != right )" );
+        builder.AppendLine( "                return false;" );
+        builder.AppendLine( "        }" );
+        builder.AppendLine( "        return true;" );
+        builder.AppendLine( "    }" );
+        builder.AppendLine();
+        builder.AppendLine( "    /// <summary>" );
+        builder.AppendLine( "    /// 按名称查表解析 UTF-8 文本" );
+        builder.AppendLine( "    /// </summary>" );
+        builder.AppendLine( $"    public bool TryParseName( {readOnlySpanRef}<byte> input, out {enumRef} value ) {{" );
+        if( buckets.Length > 0 ) {
+            builder.AppendLine( "        switch( input.Length ) {" );
+            foreach( var bucket in buckets ) {
+                builder.AppendLine( $"        case {bucket.Key}:" );
+                foreach( var member in bucket ) {
+                    builder.AppendLine( $"            if( EqualsAsciiIgnoreCase( input, {DefaultValueFormatter.Quote( member.Name )}u8 ) ) {{" );
+                    builder.AppendLine( $"                value = {enumRef}.{MemberReference( member.Name )};" );
+                    builder.AppendLine( "                return true;" );
+                    builder.AppendLine( "            }" );
+                }
+                builder.AppendLine( "            break;" );
+            }
+            builder.AppendLine( "        }" );
+        }
+        builder.AppendLine( "        value = default;" );
+        builder.AppendLine( "        return false;" );
+        builder.AppendLine( "    }" );
+        builder.AppendLine();
+        builder.AppendLine( "    /// <summary>" );
+        builder.AppendLine( "    /// 按名称查表解析 UTF-8 文本,可空返回" );
+        builder.AppendLine( "    /// </summary>" );
+        builder.AppendLine( $"    public bool TryParseName( {readOnlySpanRef}<byte> input, out {enumRef}? value ) {{" );
+        builder.AppendLine( $"        if( TryParseName( input, out {enumRef} resolved ) ) {{" );
+        builder.AppendLine( "            value = resolved;" );
+        builder.AppendLine( "            return true;" );
+        builder.AppendLine( "        }" );
+        builder.AppendLine( "        value = null;" );
+        builder.AppendLine( "        return false;" );
+        builder.AppendLine( "    }" );
+    }
+
+    /// <summary>
+    /// 成员名是否全为 ASCII 字符
+    /// </summary>
+    private static bool IsAsciiName( string name ) {
+        foreach( char c in name ) {
+            if( c > 0x7F )
+                return false;
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// 转义枚举成员名中的关键字
+    /// </summary>
+    private static string MemberReference( string name ) {
+        if( SyntaxFacts.GetKeywordKind( name ) != SyntaxKind.None || SyntaxFacts.GetContextualKeywordKind( name ) != SyntaxKind.None )
+            return "@" + name;
+        return name;
     }
 
     /// <summary>

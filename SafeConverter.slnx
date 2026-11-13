@@ -6,12 +6,15 @@
 	<Folder Name="/test/">
 		<Project Path="test/SafeConverter.Tests/SafeConverter.Tests.csproj" />
 		<Project Path="test/SafeConverter.Generators.Tests/SafeConverter.Generators.Tests.csproj" />
+		<Project Path="test/SafeConverter.LangVersion.Tests/SafeConverter.LangVersion.Tests.csproj" />
+		<Project Path="test/SafeConverter.AotSmoke/SafeConverter.AotSmoke.csproj" />
 	</Folder>
 	<Folder Name="/benchmarks/">
 		<Project Path="benchmarks/SafeConverter.Benchmarks/SafeConverter.Benchmarks.csproj" />
 	</Folder>
 	<Folder Name="/document/">
 		<File Path="README.md" />
+		<File Path="CHANGELOG.md" />
 		<File Path="document/migration-plan.md" />
 	</Folder>
 </Solution>

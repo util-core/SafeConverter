@@ -3,6 +3,11 @@ namespace SafeConverter;
 /// <summary>
 /// 字符 Span 解析器
 /// </summary>
+/// <remarks>
+/// 与 <see cref="ByteSpanParser"/> 保持独立实现是性能设计决策:UTF-16 与 UTF-8 的字符比较、
+/// 空白/引号清洗和数字快路径不同,泛型抽象会引入类型分支、装箱或转码开销。
+/// 修改解析规则时需同步两份实现,并由双方测试共同覆盖。
+/// </remarks>
 public static class CharSpanParser {
     /// <summary>
     /// 十进制数字解析样式
@@ -70,6 +75,10 @@ public static class CharSpanParser {
                 result = GenericTypeConverter.FromString<T>( string.Empty );
                 return true;
             }
+            if ( typeof( T ) == typeof( byte[] ) ) {
+                result = GenericTypeConverter.FromByteArray<T>( Array.Empty<byte>() );
+                return true;
+            }
             result = default;
             return false;
         }
@@ -123,6 +132,8 @@ public static class CharSpanParser {
             return TryParseDecimal( value, out result );
         if ( typeof( T ) == typeof( char ) || typeof( T ) == typeof( char? ) )
             return TryParseChar( value, out result );
+        if ( typeof( T ) == typeof( byte[] ) )
+            return TryParseByteArray( value, out result );
         if ( typeof( T ) == typeof( string ) )
             return TryParseString( value, out result );
         if ( typeof( T ) == typeof( object ) )
@@ -784,6 +795,18 @@ public static class CharSpanParser {
     }
 
     /// <summary>
+    /// 解析 UTF-8 文本为 byte[],与 ToBytes(string) 的文本语义保持一致
+    /// </summary>
+    private static bool TryParseByteArray<T>( ReadOnlySpan<char> value, out T result ) {
+        int byteCount = Encoding.UTF8.GetByteCount( value );
+        byte[] bytes = new byte[byteCount];
+        if( byteCount > 0 )
+            Encoding.UTF8.GetBytes( value, bytes );
+        result = GenericTypeConverter.FromByteArray<T>( bytes );
+        return true;
+    }
+
+    /// <summary>
     /// 解析为 string 类型
     /// </summary>
     private static bool TryParseString<T>( ReadOnlySpan<char> value, out T result ) {
@@ -837,11 +860,8 @@ public static class CharSpanParser {
             result = (T)obj;
             return true;
         }
-        if ( TryParseString( value, out string stringValue ) ) {
-            obj = stringValue;
-            result = (T)obj;
-            return true;
-        }
-        return false;
+        // string 兜底恒成功,不存在不可达的 false 分支
+        result = (T)(object)value.ToString();
+        return true;
     }
 }

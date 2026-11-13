@@ -84,6 +84,20 @@ internal static class BenchmarkInputs {
 
     public static readonly string Base64Text = "SafeConverter benchmark input";
 
+    public static readonly string HexText = "DEADBEEFCAFEBABE0123456789ABCDEF";
+
+    public static readonly string EnumFlagsNumeric = "3";
+
+    public static readonly object BoxedNumber = Number;
+
+    public static readonly object BoxedTrue = TrueString;
+
+    public static readonly object BoxedDateTime = DateTimeText;
+
+    public static readonly object BoxedGuid = Guid;
+
+    public static readonly object BoxedTimeSpanText = TimeSpanText;
+
     public static readonly byte[] Utf8Number = Encoding.UTF8.GetBytes( Number );
 
     public static readonly byte[] Utf8Decimal = Encoding.UTF8.GetBytes( Decimal );
