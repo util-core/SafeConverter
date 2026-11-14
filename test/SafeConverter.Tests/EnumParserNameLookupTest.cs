@@ -1,3 +1,5 @@
+using SafeConverter.Enums;
+
 namespace SafeConverter.Tests;
 
 /// <summary>

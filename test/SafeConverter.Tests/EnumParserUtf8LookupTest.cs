@@ -1,4 +1,5 @@
 using System.Text;
+using SafeConverter.Enums;
 
 namespace SafeConverter.Tests;
 

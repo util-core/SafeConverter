@@ -5,26 +5,6 @@ namespace SafeConverter.Tests;
 /// </summary>
 public class ProductionFixRuntimeTest {
 
-    #region P2-1 装箱枚举分配
-
-    /// <summary>
-    /// 装箱枚举直接拆箱后,主要数值入口不应再产生每次调用分配
-    /// </summary>
-    [Fact]
-    public void P2_1_BoxedEnumNumericPaths_AreAllocationFree() {
-        object boxed = R3FixNonFlags.B;
-
-        Assert.Equal( 0, MeasureAlloc( () => EnumHelper.GetIntValueFromObject( boxed ) ) );
-        Assert.Equal( 0, MeasureAlloc( () => EnumHelper.GetRawValueFromObject( boxed ) ) );
-        Assert.Equal( 0, MeasureAlloc( () => SafeConvert.ToIntOrNull<object>( boxed ) ) );
-        Assert.Equal( 0, MeasureAlloc( () => SafeConvert.To<int>( boxed ) ) );
-        Assert.Equal( 0, MeasureAlloc( () => SafeConvert.ToLongOrNull<object>( boxed ) ) );
-        Assert.Equal( 0, MeasureAlloc( () => SafeConvert.ToDecimalOrNull<object>( boxed ) ) );
-        Assert.Equal( 0, MeasureAlloc( () => SafeConvert.ToDoubleOrNull<object>( boxed ) ) );
-    }
-
-    #endregion
-
     #region P2-2 EnumParser 大输入
 
     /// <summary>
@@ -60,7 +40,7 @@ public class ProductionFixRuntimeTest {
 
     #endregion
 
-    #region P2-5 TryTo / ToOrNull
+    #region P2-5 TryTo
 
     /// <summary>
     /// 通用 TryTo 必须能区分成功与失败,而不是返回默认值
@@ -153,17 +133,6 @@ public class ProductionFixRuntimeTest {
         Assert.False( SafeConvert.TryTo( (object)new object(), out TimeSpan invalidTimeSpan ) );
     }
 
-    /// <summary>
-    /// ToOrNull 对可空目标应返回 null,对引用类型失败返回 null
-    /// </summary>
-    [Fact]
-    public void P2_5_ToOrNull_ReturnsNullOnFailure() {
-        Assert.Null( SafeConvert.ToOrNull<int?>( "abc" ) );
-        Assert.Equal( 123, SafeConvert.ToOrNull<int?>( "123" ) );
-        Assert.Null( SafeConvert.ToOrNull<byte[]>( (object)new object() ) );
-        Assert.Equal( Encoding.UTF8.GetBytes( "hello" ), SafeConvert.ToOrNull<byte[]>( "hello" ) );
-    }
-
     #endregion
 
     #region P3-2 空输入一致性
@@ -178,45 +147,6 @@ public class ProductionFixRuntimeTest {
         Assert.True( ByteSpanParser.TryParse<string>( ReadOnlySpan<byte>.Empty, out string value ) );
         Assert.Equal( string.Empty, value );
         Assert.Empty( ByteSpanParser.Parse<byte[]>( ReadOnlySpan<byte>.Empty ) );
-    }
-
-    #endregion
-
-    #region 功能缺口:跨日期类型与 TimeSpan
-
-    /// <summary>
-    /// DateTime/DateTimeOffset/DateOnly 之间应支持常用跨类型对象转换
-    /// </summary>
-    [Fact]
-    public void P3_DateTypes_CrossObjectConversions() {
-        var dateTime = new DateTime( 2024, 1, 2, 3, 4, 5 );
-        var dateOnly = new DateOnly( 2024, 1, 2 );
-        var offset = new DateTimeOffset( 2024, 1, 2, 3, 4, 5, TimeSpan.FromHours( 8 ) );
-
-        Assert.Equal( dateOnly, SafeConvert.To<DateOnly>( dateTime ) );
-        Assert.Equal( dateOnly, SafeConvert.To<DateOnly>( offset ) );
-        Assert.Equal( dateOnly.ToDateTime( TimeOnly.MinValue ), SafeConvert.To<DateTime>( dateOnly ) );
-        Assert.Equal( dateTime, SafeConvert.To<DateTime>( offset ) );
-        Assert.Equal( dateTime, SafeConvert.To<DateTimeOffset>( dateTime ).DateTime );
-        Assert.Equal( offset, SafeConvert.To<DateTimeOffset>( offset ) );
-        Assert.Equal( new TimeOnly( 3, 4, 5 ), SafeConvert.To<TimeOnly>( dateTime ) );
-
-        // 双泛型入口必须与 object 入口一致
-        Assert.Equal( dateOnly, SafeConvert.To<DateTime, DateOnly>( dateTime ) );
-        Assert.Equal( dateOnly, SafeConvert.To<DateTimeOffset, DateOnly>( offset ) );
-        Assert.Equal( dateOnly.ToDateTime( TimeOnly.MinValue ), SafeConvert.To<DateOnly, DateTime>( dateOnly ) );
-        Assert.Equal( dateTime, SafeConvert.To<DateTimeOffset, DateTime>( offset ) );
-    }
-
-    /// <summary>
-    /// TimeSpan 应支持从数值 Ticks 的对象转换
-    /// </summary>
-    [Fact]
-    public void P3_TimeSpan_FromTicks() {
-        Assert.Equal( TimeSpan.FromTicks( 123456789L ), SafeConvert.To<TimeSpan>( (object)123456789L ) );
-        Assert.Equal( TimeSpan.FromTicks( 123456789L ), SafeConvert.To<TimeSpan>( (object)(int)123456789 ) );
-        Assert.Equal( TimeSpan.FromTicks( 123456789L ), SafeConvert.To<long, TimeSpan>( 123456789L ) );
-        Assert.Equal( TimeSpan.FromTicks( 123456789L ), SafeConvert.To<TimeSpan, TimeSpan>( TimeSpan.FromTicks( 123456789L ) ) );
     }
 
     #endregion

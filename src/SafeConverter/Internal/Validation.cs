@@ -1,7 +1,7 @@
 namespace SafeConverter.Internal;
 
 /// <summary>
-/// 验证器,转换库内部使用的子集
+/// 验证器
 /// </summary>
 internal static class Validation {
     /// <summary>
@@ -59,7 +59,6 @@ internal static class Validation {
                 return false;
             isOdd = !isOdd;
         }
-        // 纯分隔符没有有效十六进制数字,不能判定为十六进制文本
         if( isOdd || validLength == 0 )
             return false;
         return true;

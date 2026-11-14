@@ -14,7 +14,6 @@ namespace SafeConverterBenchmarks;
 [GroupBenchmarksBy( BenchmarkLogicalGroupRule.ByCategory )]
 [CategoriesColumn]
 public class StringParsingBenchmarks {
-
     private static readonly string[] _compactDateFormats = { "yyyyMMddHHmmss", "yyyyMMdd" };
 
     [BenchmarkCategory( "string->decimal" )]
@@ -23,22 +22,10 @@ public class StringParsingBenchmarks {
         return decimal.Parse( BenchmarkInputs.Decimal, NumberStyles.Number, CultureInfo.InvariantCulture );
     }
 
-    [BenchmarkCategory( "string->decimal" )]
-    [Benchmark]
-    public decimal SafeConvert_Decimal() {
-        return SafeConvert.ToDecimal( BenchmarkInputs.Decimal );
-    }
-
     [BenchmarkCategory( "string->datetime" )]
     [Benchmark( Baseline = true )]
     public DateTime Bcl_DateTimeParse() {
         return DateTime.Parse( BenchmarkInputs.DateTimeText, CultureInfo.InvariantCulture );
-    }
-
-    [BenchmarkCategory( "string->datetime" )]
-    [Benchmark]
-    public DateTime SafeConvert_DateTime() {
-        return SafeConvert.ToDateTime( BenchmarkInputs.DateTimeText );
     }
 
     [BenchmarkCategory( "compact-datetime" )]
@@ -47,22 +34,10 @@ public class StringParsingBenchmarks {
         return DateTime.TryParseExact( BenchmarkInputs.CompactDateTime, _compactDateFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var value ) ? value : default;
     }
 
-    [BenchmarkCategory( "compact-datetime" )]
-    [Benchmark]
-    public DateTime SafeConvert_CompactDateTime() {
-        return SafeConvert.ToDateTime( BenchmarkInputs.CompactDateTime );
-    }
-
     [BenchmarkCategory( "string->bool" )]
     [Benchmark( Baseline = true )]
     public bool Bcl_BoolParse() {
         return bool.Parse( BenchmarkInputs.TrueString );
-    }
-
-    [BenchmarkCategory( "string->bool" )]
-    [Benchmark]
-    public bool SafeConvert_Bool() {
-        return SafeConvert.ToBool( BenchmarkInputs.TrueString );
     }
 
     [BenchmarkCategory( "string->guid" )]
@@ -89,9 +64,4 @@ public class StringParsingBenchmarks {
         return Guid.TryParseExact( BenchmarkInputs.Guid, "D", out var value ) ? value : Guid.Empty;
     }
 
-    [BenchmarkCategory( "string->guid" )]
-    [Benchmark]
-    public Guid SafeConvert_Guid() {
-        return SafeConvert.ToGuid( BenchmarkInputs.Guid );
-    }
 }

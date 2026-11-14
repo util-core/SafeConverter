@@ -5,7 +5,6 @@ namespace SafeConverter.Generators;
 /// </summary>
 [Generator]
 public sealed class EnumMetaGenerator : IIncrementalGenerator {
-
     /// <summary>
     /// 生成失败诊断,避免异常以 CS8785 污染编译
     /// </summary>
@@ -327,7 +326,7 @@ public sealed class EnumMetaGenerator : IIncrementalGenerator {
     private static string BuildMetaClass( EnumInfo info, string className, ImportScope scope ) {
         var enumRef = scope.Reference( info.FullName );
         var underlyingRef = scope.Reference( info.UnderlyingType );
-        var enumMetaRef = scope.Reference( "SafeConverter.IEnumMeta" );
+        var enumMetaRef = scope.Reference( "SafeConverter.Enums.IEnumMeta" );
         var typeRef = scope.Reference( "System.Type" );
         var int128Ref = scope.Reference( "System.Int128" );
         var readOnlyDictionaryRef = scope.Reference( "System.Collections.Generic.IReadOnlyDictionary" );
@@ -336,8 +335,8 @@ public sealed class EnumMetaGenerator : IIncrementalGenerator {
         var systemEnumRef = scope.Reference( "System.Enum" );
         var readOnlySpanRef = scope.Reference( "System.ReadOnlySpan" );
         var stringComparisonRef = scope.Reference( "System.StringComparison" );
-        var utf8MetaRef = scope.Reference( "SafeConverter.IUtf8EnumMeta" );
-        var nameMetaRef = scope.Reference( "SafeConverter.INameEnumMeta" );
+        var utf8MetaRef = scope.Reference( "SafeConverter.Enums.IUtf8EnumMeta" );
+        var nameMetaRef = scope.Reference( "SafeConverter.Enums.INameEnumMeta" );
         var byValue = new Dictionary<decimal, EnumMember>();
         var groupCount = new Dictionary<string, int>( StringComparer.OrdinalIgnoreCase );
         var mapMembers = new List<EnumMember>();

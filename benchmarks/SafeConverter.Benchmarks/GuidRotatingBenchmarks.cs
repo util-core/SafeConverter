@@ -13,7 +13,6 @@ namespace SafeConverterBenchmarks;
 [GroupBenchmarksBy( BenchmarkLogicalGroupRule.ByCategory )]
 [CategoriesColumn]
 public class GuidRotatingBenchmarks {
-
     private static readonly string[] _guids = CreateGuids();
 
     private static string[] CreateGuids() {
@@ -59,21 +58,4 @@ public class GuidRotatingBenchmarks {
         return guid.GetHashCode();
     }
 
-    [BenchmarkCategory( "guid-rotating" )]
-    [Benchmark( OperationsPerInvoke = BenchmarkInputs.SampleCount )]
-    public int SafeConvert_String() {
-        Guid guid = default;
-        for ( int i = 0; i < BenchmarkInputs.SampleCount; i++ )
-            guid = SafeConvert.ToGuid( _guids[i] );
-        return guid.GetHashCode();
-    }
-
-    [BenchmarkCategory( "guid-rotating" )]
-    [Benchmark( OperationsPerInvoke = BenchmarkInputs.SampleCount )]
-    public int SafeConvert_Span() {
-        Guid guid = default;
-        for ( int i = 0; i < BenchmarkInputs.SampleCount; i++ )
-            guid = SafeConvert.ToGuid( _guids[i].AsSpan() );
-        return guid.GetHashCode();
-    }
 }

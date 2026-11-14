@@ -9,3 +9,4 @@ global using System.Text;
 global using System.Threading;
 global using TypeMetadata;
 global using SafeConverter.Internal;
+global using SafeConverter.Enums;

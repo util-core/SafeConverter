@@ -15,46 +15,12 @@ namespace SafeConverterBenchmarks;
 [CategoriesColumn]
 public class SpecialTargetCoverageBenchmarks {
 
-    #region string target
-
-    [BenchmarkCategory( "special-string" )]
-    [Benchmark]
-    public string To_String_Span() {
-        return SafeConvert.To<string>( CoverageInputs.StringText.AsSpan() );
-    }
-
-    [BenchmarkCategory( "special-string" )]
-    [Benchmark]
-    public string To_String_Object() {
-        return SafeConvert.To<string>( CoverageInputs.BoxedStringText );
-    }
-
-    #endregion
-
     #region byte[] target
 
     [BenchmarkCategory( "special-bytes" )]
     [Benchmark( Baseline = true )]
     public byte[] Bcl_Utf8_GetBytes() {
         return Encoding.UTF8.GetBytes( CoverageInputs.StringText );
-    }
-
-    [BenchmarkCategory( "special-bytes" )]
-    [Benchmark]
-    public byte[] To_Bytes_String() {
-        return SafeConvert.To<byte[]>( CoverageInputs.StringText );
-    }
-
-    [BenchmarkCategory( "special-bytes" )]
-    [Benchmark]
-    public byte[] To_Bytes_Span() {
-        return SafeConvert.To<byte[]>( CoverageInputs.StringText.AsSpan() );
-    }
-
-    [BenchmarkCategory( "special-bytes" )]
-    [Benchmark]
-    public byte[] To_Bytes_Object() {
-        return SafeConvert.To<byte[]>( CoverageInputs.BoxedStringText );
     }
 
     [BenchmarkCategory( "special-bytes" )]
@@ -67,28 +33,6 @@ public class SpecialTargetCoverageBenchmarks {
     [Benchmark]
     public bool TryWriteByteArray() {
         return BufferConvert.TryWriteByteArray( CoverageInputs.Utf8StringText, CoverageInputs.WriteBuffer );
-    }
-
-    #endregion
-
-    #region object target
-
-    [BenchmarkCategory( "special-object" )]
-    [Benchmark]
-    public object To_Object_String() {
-        return SafeConvert.To<object>( CoverageInputs.StringText );
-    }
-
-    [BenchmarkCategory( "special-object" )]
-    [Benchmark]
-    public object To_Object_Span() {
-        return SafeConvert.To<object>( CoverageInputs.StringText.AsSpan() );
-    }
-
-    [BenchmarkCategory( "special-object" )]
-    [Benchmark]
-    public object To_Object_Bytes() {
-        return SafeConvert.To<object>( CoverageInputs.Utf8StringText );
     }
 
     #endregion
@@ -127,12 +71,6 @@ public class SpecialTargetCoverageBenchmarks {
     [Benchmark( Baseline = true )]
     public string Bcl_Base64() {
         return Convert.ToBase64String( Encoding.UTF8.GetBytes( CoverageInputs.Base64Text ) );
-    }
-
-    [BenchmarkCategory( "special-base64" )]
-    [Benchmark]
-    public string SafeConvert_ToBase64() {
-        return SafeConvert.ToBase64( CoverageInputs.Base64Text );
     }
 
     #endregion

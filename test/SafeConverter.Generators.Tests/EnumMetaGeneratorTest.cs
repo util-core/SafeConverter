@@ -6,6 +6,7 @@ using System.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using SafeConverter.Generators;
+using SafeConverter.Enums;
 using Xunit;
 
 namespace SafeConverter.Generators.Tests;
@@ -14,7 +15,6 @@ namespace SafeConverter.Generators.Tests;
 /// 枚举元数据生成器单元测试:直接以 Roslyn 驱动生成器,验证收集、忽略与产物内容
 /// </summary>
 public class EnumMetaGeneratorTest {
-
     /// <summary>
     /// 运行生成器并返回生成源码、输出编译诊断
     /// </summary>

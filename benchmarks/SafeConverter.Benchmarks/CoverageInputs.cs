@@ -9,7 +9,6 @@ namespace SafeConverterBenchmarks;
 /// 保证全类型矩阵使用同一份固定输入,便于跨类型横向比较。
 /// </summary>
 internal static class CoverageInputs {
-
     /// <summary>廉价操作轮换样本数</summary>
     public const int SampleCount = BenchmarkInputs.SampleCount;
 

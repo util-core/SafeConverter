@@ -14,19 +14,12 @@ namespace SafeConverterBenchmarks;
 [GroupBenchmarksBy( BenchmarkLogicalGroupRule.ByCategory )]
 [CategoriesColumn]
 public class DateTextBenchmarks {
-
     private static readonly string[] _compactDateFormats = { "yyyyMMddHHmmss", "yyyyMMdd" };
 
     [BenchmarkCategory( "compact-date-8" )]
     [Benchmark( Baseline = true )]
     public DateTime CompactDate8_Bcl() {
         return DateTime.TryParseExact( BenchmarkInputs.CompactDate, _compactDateFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out var value ) ? value : default;
-    }
-
-    [BenchmarkCategory( "compact-date-8" )]
-    [Benchmark]
-    public DateTime CompactDate8_SafeConvert() {
-        return SafeConvert.ToDateTime( BenchmarkInputs.CompactDate.AsSpan() );
     }
 
     [BenchmarkCategory( "compact-date-8" )]
@@ -49,12 +42,6 @@ public class DateTextBenchmarks {
 
     [BenchmarkCategory( "compact-datetime-14" )]
     [Benchmark]
-    public DateTime CompactDateTime14_SafeConvert() {
-        return SafeConvert.ToDateTime( BenchmarkInputs.CompactDateTime.AsSpan() );
-    }
-
-    [BenchmarkCategory( "compact-datetime-14" )]
-    [Benchmark]
     public DateTime CompactDateTime14_Utf8() {
         return ByteSpanParser.Parse<DateTime>( BenchmarkInputs.Utf8CompactDateTime );
     }
@@ -67,32 +54,8 @@ public class DateTextBenchmarks {
 
     [BenchmarkCategory( "iso-datetime" )]
     [Benchmark]
-    public DateTime Iso_SafeConvert() {
-        return SafeConvert.ToDateTime( BenchmarkInputs.DateTimeText.AsSpan() );
-    }
-
-    [BenchmarkCategory( "iso-datetime" )]
-    [Benchmark]
-    public DateTime Iso_Generic() {
-        return SafeConvert.To<DateTime>( BenchmarkInputs.DateTimeText.AsSpan() );
-    }
-
-    [BenchmarkCategory( "iso-datetime" )]
-    [Benchmark]
     public DateTime Iso_Utf8() {
         return ByteSpanParser.Parse<DateTime>( BenchmarkInputs.Utf8DateTimeText );
-    }
-
-    [BenchmarkCategory( "unix-timestamp" )]
-    [Benchmark]
-    public DateTime Unix_Seconds() {
-        return SafeConvert.ToDateTime( BenchmarkInputs.UnixSeconds.AsSpan() );
-    }
-
-    [BenchmarkCategory( "unix-timestamp" )]
-    [Benchmark]
-    public DateTime Unix_Milliseconds() {
-        return SafeConvert.ToDateTime( BenchmarkInputs.UnixMilliseconds.AsSpan() );
     }
 
     [BenchmarkCategory( "unix-timestamp" )]
@@ -115,12 +78,6 @@ public class DateTextBenchmarks {
 
     [BenchmarkCategory( "dateonly" )]
     [Benchmark]
-    public DateOnly DateOnly_SafeConvert() {
-        return SafeConvert.To<DateOnly>( BenchmarkInputs.DateOnlyText.AsSpan() );
-    }
-
-    [BenchmarkCategory( "dateonly" )]
-    [Benchmark]
     public DateOnly DateOnly_Utf8() {
         return ByteSpanParser.Parse<DateOnly>( BenchmarkInputs.Utf8DateOnlyText );
     }
@@ -129,12 +86,6 @@ public class DateTextBenchmarks {
     [Benchmark( Baseline = true )]
     public TimeOnly TimeOnly_Bcl() {
         return TimeOnly.TryParse( BenchmarkInputs.TimeOnlyText, CultureInfo.InvariantCulture, DateTimeStyles.None, out var value ) ? value : default;
-    }
-
-    [BenchmarkCategory( "timeonly" )]
-    [Benchmark]
-    public TimeOnly TimeOnly_SafeConvert() {
-        return SafeConvert.To<TimeOnly>( BenchmarkInputs.TimeOnlyText.AsSpan() );
     }
 
     [BenchmarkCategory( "timeonly" )]
@@ -149,22 +100,10 @@ public class DateTextBenchmarks {
         return TimeSpan.TryParse( BenchmarkInputs.StandardTimeSpanText, CultureInfo.InvariantCulture, out var value ) ? value : default;
     }
 
-    [BenchmarkCategory( "timespan" )]
-    [Benchmark]
-    public TimeSpan TimeSpan_SafeConvert() {
-        return SafeConvert.To<TimeSpan>( BenchmarkInputs.StandardTimeSpanText.AsSpan() );
-    }
-
     [BenchmarkCategory( "duration-text" )]
     [Benchmark]
     public TimeSpan Duration_Parser() {
         return TimeSpanParser.TryParse( BenchmarkInputs.TimeSpanText.AsSpan(), out var value ) ? value : default;
-    }
-
-    [BenchmarkCategory( "duration-text" )]
-    [Benchmark]
-    public TimeSpan Duration_SafeConvert() {
-        return SafeConvert.To<TimeSpan>( BenchmarkInputs.TimeSpanText.AsSpan() );
     }
 
     [BenchmarkCategory( "duration-text" )]
@@ -177,12 +116,6 @@ public class DateTextBenchmarks {
     [Benchmark( Baseline = true )]
     public DateTimeOffset Offset_Bcl() {
         return DateTimeOffset.Parse( BenchmarkInputs.DateTimeText, CultureInfo.InvariantCulture );
-    }
-
-    [BenchmarkCategory( "datetimeoffset" )]
-    [Benchmark]
-    public DateTimeOffset Offset_SafeConvert() {
-        return SafeConvert.To<DateTimeOffset>( BenchmarkInputs.DateTimeText.AsSpan() );
     }
 
     [BenchmarkCategory( "datetimeoffset" )]

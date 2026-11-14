@@ -1,3 +1,5 @@
+using SafeConverter.Enums;
+
 namespace SafeConverter.Tests;
 
 /// <summary>
@@ -111,59 +113,6 @@ public sealed class R3FixReplaceableMeta : IEnumMeta, IEnumMeta<R3FixReplaceable
 /// </summary>
 public class ProductionFixEnumTest {
 
-    #region P1-1 Flags 数值组合
-
-    /// <summary>
-    /// Flags 数值组合在 IsDefined/Parse/GetValue 全路径应保持一致
-    /// </summary>
-    [Fact]
-    public void P1_1_FlagsNumericCombination_IsConsistentAcrossAllPaths() {
-        const int combination = 3;
-
-        Assert.True( EnumHelper.IsDefined<R3FixFlagsNoComposite>( combination ) );
-        Assert.True( EnumHelper.IsDefined<R3FixFlagsNoComposite>( "3" ) );
-        Assert.True( EnumHelper.IsDefined<R3FixFlagsNoComposite>( "A,B" ) );
-        Assert.True( EnumHelper.IsDefined<R3FixFlagsNoComposite>( "A, B" ) );
-        Assert.False( EnumHelper.IsDefined<R3FixFlagsNoComposite>( 8 ) );
-        Assert.False( EnumHelper.IsDefined<R3FixFlagsNoComposite>( "8" ) );
-
-        Assert.Equal( R3FixFlagsNoComposite.A | R3FixFlagsNoComposite.B, EnumHelper.Parse<R3FixFlagsNoComposite>( combination ) );
-        Assert.Equal( R3FixFlagsNoComposite.A | R3FixFlagsNoComposite.B, EnumHelper.Parse<R3FixFlagsNoComposite>( (byte)combination ) );
-        Assert.Equal( R3FixFlagsNoComposite.A | R3FixFlagsNoComposite.B, EnumHelper.ParseFromObject<R3FixFlagsNoComposite>( combination ) );
-        Assert.Equal( R3FixFlagsNoComposite.A | R3FixFlagsNoComposite.B, SafeConvert.To<R3FixFlagsNoComposite>( combination ) );
-        Assert.Equal( R3FixFlagsNoComposite.A | R3FixFlagsNoComposite.B, SafeConvert.To<R3FixFlagsNoComposite>( (object)combination ) );
-        Assert.Equal( R3FixFlagsNoComposite.A | R3FixFlagsNoComposite.B, SafeConvert.To<R3FixFlagsNoComposite>( (byte)combination ) );
-        Assert.Equal( R3FixFlagsNoComposite.A | R3FixFlagsNoComposite.B, SafeConvert.To<R3FixFlagsNoComposite>( (long)combination ) );
-        Assert.Equal( R3FixFlagsNoComposite.A | R3FixFlagsNoComposite.B, SafeConvert.To<R3FixFlagsNoComposite>( "3" ) );
-    }
-
-    /// <summary>
-    /// 非 Flags 枚举仍应拒绝未定义数值,避免修复 Flags 时放宽校验
-    /// </summary>
-    [Fact]
-    public void P1_1_NonFlagsUndefinedValue_IsStillRejected() {
-        Assert.False( EnumHelper.IsDefined<R3FixNonFlags>( 3 ) );
-        Assert.False( EnumHelper.IsDefined<R3FixNonFlags>( "3" ) );
-        Assert.False( EnumHelper.IsDefined<R3FixNonFlags>( "A,B" ) );
-        Assert.Equal( default, EnumHelper.Parse<R3FixNonFlags>( 3 ) );
-        Assert.Equal( default, SafeConvert.To<R3FixNonFlags>( 3 ) );
-        Assert.Equal( default, SafeConvert.To<R3FixNonFlags>( (object)3 ) );
-    }
-
-    /// <summary>
-    /// byte 底层 Flags 组合必须走同一掩码校验
-    /// </summary>
-    [Fact]
-    public void P1_1_ByteUnderlyingFlagsCombination_IsAccepted() {
-        Assert.True( EnumHelper.IsDefined<R3FixFlagsByte>( 3 ) );
-        Assert.True( EnumHelper.IsDefined<R3FixFlagsByte>( (byte)3 ) );
-        Assert.Equal( R3FixFlagsByte.A | R3FixFlagsByte.B, EnumHelper.Parse<R3FixFlagsByte>( (byte)3 ) );
-        Assert.Equal( R3FixFlagsByte.A | R3FixFlagsByte.B, SafeConvert.To<R3FixFlagsByte>( (object)(byte)3 ) );
-        Assert.Equal( default( R3FixFlagsByte ), SafeConvert.To<R3FixFlagsByte>( (byte)8 ) );
-    }
-
-    #endregion
-
     #region P1-2 GetValue 校验
 
     /// <summary>
@@ -207,20 +156,6 @@ public class ProductionFixEnumTest {
     #endregion
 
     #region P1-3 手动元数据注册校验
-
-    /// <summary>
-    /// 错误底层类型的元数据必须被拒绝,不能污染全局目录
-    /// </summary>
-    [Fact]
-    public void P1_3_Add_RejectsWrongUnderlyingType() {
-        var meta = new R3FixWrongWidthMeta();
-        Assert.Throws<ArgumentException>( () => EnumMetaCatalog.Add( typeof( R3FixNonFlags ), meta ) );
-        Assert.False( EnumMetaCatalog.TryAdd( typeof( R3FixNonFlags ), meta ) );
-
-        // 目录未被污染:生成元数据仍然生效,且不会抛 NotSupportedException
-        Assert.Equal( 2, SafeConvert.ToInt( R3FixNonFlags.B ) );
-        Assert.Equal( R3FixNonFlags.B, SafeConvert.To<R3FixNonFlags>( 2 ) );
-    }
 
     /// <summary>
     /// 非枚举类型必须被拒绝

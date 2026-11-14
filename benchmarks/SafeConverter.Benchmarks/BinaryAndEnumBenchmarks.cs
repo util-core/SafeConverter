@@ -14,7 +14,6 @@ namespace SafeConverterBenchmarks;
 [GroupBenchmarksBy( BenchmarkLogicalGroupRule.ByCategory )]
 [CategoriesColumn]
 public class BinaryAndEnumBenchmarks {
-
     [BenchmarkCategory( "byte[8]->long" )]
     [Benchmark( Baseline = true, OperationsPerInvoke = BenchmarkInputs.SampleCount )]
     public long Bcl_BinaryPrimitives() {
@@ -42,15 +41,6 @@ public class BinaryAndEnumBenchmarks {
         return sum;
     }
 
-    [BenchmarkCategory( "enum->int" )]
-    [Benchmark( OperationsPerInvoke = BenchmarkInputs.SampleCount )]
-    public int SafeConverter_EnumToInt() {
-        int sum = 0;
-        for ( int i = 0; i < BenchmarkInputs.SampleCount; i++ )
-            sum += SafeConvert.ToInt( BenchmarkInputs.EnumValues[i] );
-        return sum;
-    }
-
     [BenchmarkCategory( "string->enum" )]
     [Benchmark( Baseline = true )]
     public ProbeColor Bcl_EnumParse() {
@@ -69,9 +59,4 @@ public class BinaryAndEnumBenchmarks {
         return System.Enum.TryParse<ProbeColor>( BenchmarkInputs.EnumName.AsSpan(), true, out var value ) ? value : default;
     }
 
-    [BenchmarkCategory( "string->enum" )]
-    [Benchmark]
-    public ProbeColor SafeConverter_StringToEnum() {
-        return SafeConvert.To<ProbeColor>( BenchmarkInputs.EnumName );
-    }
 }

@@ -15,7 +15,6 @@ namespace SafeConverterBenchmarks;
 [GroupBenchmarksBy( BenchmarkLogicalGroupRule.ByCategory )]
 [CategoriesColumn]
 public class PipelineBenchmarks {
-
     private static readonly byte[] _utf8True = Encoding.UTF8.GetBytes( "true" );
     private static readonly byte[] _writeBuffer = new byte[16];
 
@@ -71,78 +70,6 @@ public class PipelineBenchmarks {
     [Benchmark]
     public ProbeColor Utf8_Enum() {
         return ByteSpanParser.Parse<ProbeColor>( BenchmarkInputs.Utf8EnumName );
-    }
-
-    [BenchmarkCategory( "generic-vs-typed" )]
-    [Benchmark]
-    public int Generic_Int() {
-        return SafeConvert.To<int>( BenchmarkInputs.Number.AsSpan() );
-    }
-
-    [BenchmarkCategory( "generic-vs-typed" )]
-    [Benchmark]
-    public int Typed_Int() {
-        return SafeConvert.ToInt( BenchmarkInputs.Number.AsSpan() );
-    }
-
-    [BenchmarkCategory( "generic-vs-typed" )]
-    [Benchmark]
-    public Guid Generic_Guid() {
-        return SafeConvert.To<Guid>( BenchmarkInputs.Guid.AsSpan() );
-    }
-
-    [BenchmarkCategory( "generic-vs-typed" )]
-    [Benchmark]
-    public Guid Typed_Guid() {
-        return SafeConvert.ToGuid( BenchmarkInputs.Guid.AsSpan() );
-    }
-
-    [BenchmarkCategory( "generic-vs-typed" )]
-    [Benchmark]
-    public decimal Generic_Decimal() {
-        return SafeConvert.To<decimal>( BenchmarkInputs.Decimal.AsSpan() );
-    }
-
-    [BenchmarkCategory( "generic-vs-typed" )]
-    [Benchmark]
-    public decimal Typed_Decimal() {
-        return SafeConvert.ToDecimal( BenchmarkInputs.Decimal.AsSpan() );
-    }
-
-    [BenchmarkCategory( "generic-vs-typed" )]
-    [Benchmark]
-    public DateTime Generic_DateTime() {
-        return SafeConvert.To<DateTime>( BenchmarkInputs.DateTimeText.AsSpan() );
-    }
-
-    [BenchmarkCategory( "generic-vs-typed" )]
-    [Benchmark]
-    public DateTime Typed_DateTime() {
-        return SafeConvert.ToDateTime( BenchmarkInputs.DateTimeText.AsSpan() );
-    }
-
-    [BenchmarkCategory( "allocating-apis" )]
-    [Benchmark]
-    public List<int> Alloc_ToList() {
-        return SafeConvert.ToList<int>( BenchmarkInputs.ListText.AsSpan() );
-    }
-
-    [BenchmarkCategory( "allocating-apis" )]
-    [Benchmark]
-    public List<Guid> Alloc_ToGuidList() {
-        return SafeConvert.ToGuidList( BenchmarkInputs.GuidListText.AsSpan() );
-    }
-
-    [BenchmarkCategory( "allocating-apis" )]
-    [Benchmark]
-    public string Alloc_ToBase64() {
-        return SafeConvert.ToBase64( BenchmarkInputs.Base64Text );
-    }
-
-    [BenchmarkCategory( "allocating-apis" )]
-    [Benchmark]
-    public byte[] Alloc_ToBytes() {
-        return SafeConvert.ToBytes( 123456789 );
     }
 
     [BenchmarkCategory( "allocating-apis" )]

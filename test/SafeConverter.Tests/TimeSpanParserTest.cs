@@ -5,7 +5,6 @@ namespace SafeConverter.Tests;
 /// 时间跨度解析器测试
 /// </summary>
 public class TimeSpanParserTest {
-
     /// <summary>
     /// 测试空输入与空白输入
     /// </summary>

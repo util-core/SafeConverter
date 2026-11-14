@@ -31,3 +31,4 @@ Thumbs.db
 
 # Local tool state
 .workbuddy/
+.zcode/

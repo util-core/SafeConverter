@@ -13,7 +13,6 @@ namespace SafeConverterBenchmarks;
 [GroupBenchmarksBy( BenchmarkLogicalGroupRule.ByCategory )]
 [CategoriesColumn]
 public class TextParserCoverageBenchmarks {
-
     [BenchmarkCategory( "char-parser-all" )]
     [Benchmark]
     public bool CharParser_Bool() {

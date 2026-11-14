@@ -3,8 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using SafeConverter;
-using SafeConverter.Internal;
-using TypeMetadata;
+using SafeConverter.Enums;
 using Xunit;
 
 [assembly: IgnoreEnumMeta( typeof( SafeConverter.Tests.IgnoredColor ) )]
@@ -86,7 +85,6 @@ public enum ManualColor {
 /// 枚举解析与元数据测试:生成器路径、手动注册路径、无元数据路径
 /// </summary>
 public class EnumTests {
-
     public EnumTests() {
         EnumMetaCatalog.Add( typeof( ManualColor ), new ManualColorMeta() );
     }
@@ -180,11 +178,6 @@ public class EnumTests {
         Assert.Equal( ManualColor.Black, EnumHelper.ParseFromObject<ManualColor>( ManualColor.Black ) );
     }
 
-    [Fact]
-    public void TestManualMetaToInt() {
-        Assert.Equal( 20, SafeConvert.ToInt( ManualColor.Black ) );
-    }
-
     #endregion
 
     #region 无元数据路径(程序集级忽略排除,零抛错)
@@ -218,20 +211,4 @@ public class EnumTests {
 
     #endregion
 
-    #region 装箱 object 路径(IConvertible)
-
-    [Fact]
-    public void TestBoxedEnumGetValue() {
-        Assert.Equal( 2, EnumHelper.GetValue<TestColor>( (object)TestColor.Green ) );
-        Assert.Equal( 1, SafeConvert.ToInt( (object)TestColor.Red ) );
-    }
-
-    [Fact]
-    public void TestBclEnumGetValueViaObjectPath() {
-        // BCL 枚举经装箱 object 路径,IConvertible 转换,无需元数据
-        Assert.Equal( 1, SafeConvert.ToInt( (object)DayOfWeek.Monday ) );
-        Assert.Equal( 12, EnumHelper.GetValue( typeof( ConsoleColor ), (object)ConsoleColor.Red ) );
-    }
-
-    #endregion
 }

@@ -3,6 +3,7 @@ using System.Text;
 using BenchmarkDotNet.Attributes;
 using BenchmarkDotNet.Configs;
 using SafeConverter;
+using SafeConverter.Enums;
 
 namespace SafeConverterBenchmarks;
 
@@ -14,7 +15,6 @@ namespace SafeConverterBenchmarks;
 [GroupBenchmarksBy( BenchmarkLogicalGroupRule.ByCategory )]
 [CategoriesColumn]
 public class HelperCoverageBenchmarks {
-
     private static readonly string _quoted = "'123456789'";
     private static readonly byte[] _quotedUtf8 = Encoding.UTF8.GetBytes( _quoted );
     private static readonly string _duration = "1h30m";
@@ -376,31 +376,4 @@ public class HelperCoverageBenchmarks {
 
     #endregion
 
-    #region large enum
-
-    [BenchmarkCategory( "enum-large" )]
-    [Benchmark]
-    public ProbeLargeEnum LargeEnum_First() {
-        return SafeConvert.To<ProbeLargeEnum>( "Member01" );
-    }
-
-    [BenchmarkCategory( "enum-large" )]
-    [Benchmark]
-    public ProbeLargeEnum LargeEnum_Middle() {
-        return SafeConvert.To<ProbeLargeEnum>( "Member32" );
-    }
-
-    [BenchmarkCategory( "enum-large" )]
-    [Benchmark]
-    public ProbeLargeEnum LargeEnum_Last() {
-        return SafeConvert.To<ProbeLargeEnum>( "Member64" );
-    }
-
-    [BenchmarkCategory( "enum-large" )]
-    [Benchmark]
-    public ProbeLargeEnum LargeEnum_Miss() {
-        return SafeConvert.To<ProbeLargeEnum>( "Member65" );
-    }
-
-    #endregion
 }

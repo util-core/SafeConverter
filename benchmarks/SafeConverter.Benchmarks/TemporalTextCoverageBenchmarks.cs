@@ -25,24 +25,6 @@ public class TemporalTextCoverageBenchmarks {
 
     [BenchmarkCategory( "datetime-text" )]
     [Benchmark]
-    public DateTime SafeConvert_DateTime_String() {
-        return SafeConvert.ToDateTime( CoverageInputs.DateTimeText );
-    }
-
-    [BenchmarkCategory( "datetime-text" )]
-    [Benchmark]
-    public DateTime SafeConvert_DateTime_Span() {
-        return SafeConvert.ToDateTime( CoverageInputs.DateTimeText.AsSpan() );
-    }
-
-    [BenchmarkCategory( "datetime-text" )]
-    [Benchmark]
-    public DateTime SafeConvert_DateTime_Generic_Span() {
-        return SafeConvert.To<DateTime>( CoverageInputs.DateTimeText.AsSpan() );
-    }
-
-    [BenchmarkCategory( "datetime-text" )]
-    [Benchmark]
     public DateTime ByteSpanParser_DateTime() {
         return ByteSpanParser.Parse<DateTime>( CoverageInputs.Utf8DateTimeText );
     }
@@ -55,24 +37,6 @@ public class TemporalTextCoverageBenchmarks {
     [Benchmark( Baseline = true )]
     public DateTimeOffset Bcl_DateTimeOffset_Parse() {
         return DateTimeOffset.Parse( CoverageInputs.DateTimeOffsetText, CultureInfo.InvariantCulture );
-    }
-
-    [BenchmarkCategory( "datetimeoffset-text" )]
-    [Benchmark]
-    public DateTimeOffset SafeConvert_DateTimeOffset_String() {
-        return SafeConvert.ToDateTimeOffset( CoverageInputs.DateTimeOffsetText );
-    }
-
-    [BenchmarkCategory( "datetimeoffset-text" )]
-    [Benchmark]
-    public DateTimeOffset SafeConvert_DateTimeOffset_Span() {
-        return SafeConvert.ToDateTimeOffset( CoverageInputs.DateTimeOffsetText.AsSpan() );
-    }
-
-    [BenchmarkCategory( "datetimeoffset-text" )]
-    [Benchmark]
-    public DateTimeOffset SafeConvert_DateTimeOffset_Generic_Span() {
-        return SafeConvert.To<DateTimeOffset>( CoverageInputs.DateTimeOffsetText.AsSpan() );
     }
 
     [BenchmarkCategory( "datetimeoffset-text" )]
@@ -93,24 +57,6 @@ public class TemporalTextCoverageBenchmarks {
 
     [BenchmarkCategory( "dateonly-text" )]
     [Benchmark]
-    public DateOnly SafeConvert_DateOnly_String() {
-        return SafeConvert.ToDateOnly( CoverageInputs.DateOnlyText );
-    }
-
-    [BenchmarkCategory( "dateonly-text" )]
-    [Benchmark]
-    public DateOnly SafeConvert_DateOnly_Span() {
-        return SafeConvert.ToDateOnly( CoverageInputs.DateOnlyText.AsSpan() );
-    }
-
-    [BenchmarkCategory( "dateonly-text" )]
-    [Benchmark]
-    public DateOnly SafeConvert_DateOnly_Generic_Span() {
-        return SafeConvert.To<DateOnly>( CoverageInputs.DateOnlyText.AsSpan() );
-    }
-
-    [BenchmarkCategory( "dateonly-text" )]
-    [Benchmark]
     public DateOnly ByteSpanParser_DateOnly() {
         return ByteSpanParser.Parse<DateOnly>( CoverageInputs.Utf8DateOnlyText );
     }
@@ -123,24 +69,6 @@ public class TemporalTextCoverageBenchmarks {
     [Benchmark( Baseline = true )]
     public TimeOnly Bcl_TimeOnly_Parse() {
         return TimeOnly.Parse( CoverageInputs.TimeOnlyText, CultureInfo.InvariantCulture );
-    }
-
-    [BenchmarkCategory( "timeonly-text" )]
-    [Benchmark]
-    public TimeOnly SafeConvert_TimeOnly_String() {
-        return SafeConvert.ToTimeOnly( CoverageInputs.TimeOnlyText );
-    }
-
-    [BenchmarkCategory( "timeonly-text" )]
-    [Benchmark]
-    public TimeOnly SafeConvert_TimeOnly_Span() {
-        return SafeConvert.ToTimeOnly( CoverageInputs.TimeOnlyText.AsSpan() );
-    }
-
-    [BenchmarkCategory( "timeonly-text" )]
-    [Benchmark]
-    public TimeOnly SafeConvert_TimeOnly_Generic_Span() {
-        return SafeConvert.To<TimeOnly>( CoverageInputs.TimeOnlyText.AsSpan() );
     }
 
     [BenchmarkCategory( "timeonly-text" )]
@@ -161,24 +89,6 @@ public class TemporalTextCoverageBenchmarks {
 
     [BenchmarkCategory( "timespan-text" )]
     [Benchmark]
-    public TimeSpan SafeConvert_TimeSpan_String() {
-        return SafeConvert.ToTimeSpan( CoverageInputs.TimeSpanText );
-    }
-
-    [BenchmarkCategory( "timespan-text" )]
-    [Benchmark]
-    public TimeSpan SafeConvert_TimeSpan_Span() {
-        return SafeConvert.ToTimeSpan( CoverageInputs.TimeSpanText.AsSpan() );
-    }
-
-    [BenchmarkCategory( "timespan-text" )]
-    [Benchmark]
-    public TimeSpan SafeConvert_TimeSpan_Generic_Span() {
-        return SafeConvert.To<TimeSpan>( CoverageInputs.TimeSpanText.AsSpan() );
-    }
-
-    [BenchmarkCategory( "timespan-text" )]
-    [Benchmark]
     public TimeSpan ByteSpanParser_TimeSpan() {
         return ByteSpanParser.Parse<TimeSpan>( CoverageInputs.Utf8TimeSpanText );
     }
@@ -191,24 +101,6 @@ public class TemporalTextCoverageBenchmarks {
     [Benchmark( Baseline = true )]
     public Guid Bcl_Guid_Parse() {
         return Guid.Parse( CoverageInputs.GuidText );
-    }
-
-    [BenchmarkCategory( "guid-text" )]
-    [Benchmark]
-    public Guid SafeConvert_Guid_String() {
-        return SafeConvert.ToGuid( CoverageInputs.GuidText );
-    }
-
-    [BenchmarkCategory( "guid-text" )]
-    [Benchmark]
-    public Guid SafeConvert_Guid_Span() {
-        return SafeConvert.ToGuid( CoverageInputs.GuidText.AsSpan() );
-    }
-
-    [BenchmarkCategory( "guid-text" )]
-    [Benchmark]
-    public Guid SafeConvert_Guid_Generic_Span() {
-        return SafeConvert.To<Guid>( CoverageInputs.GuidText.AsSpan() );
     }
 
     [BenchmarkCategory( "guid-text" )]

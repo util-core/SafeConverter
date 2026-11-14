@@ -13,7 +13,6 @@ namespace SafeConverterBenchmarks;
 [GroupBenchmarksBy( BenchmarkLogicalGroupRule.ByCategory )]
 [CategoriesColumn]
 public class GenericConverterCoverageBenchmarks {
-
     [BenchmarkCategory( "gtc-bool" )]
     [Benchmark]
     public bool From_Bool() {

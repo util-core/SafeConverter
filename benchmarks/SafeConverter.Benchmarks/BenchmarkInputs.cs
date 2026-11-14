@@ -10,7 +10,6 @@ namespace SafeConverterBenchmarks;
 /// 单一不变输入还可能被循环外提,使简单转换测出 0 ns,失去回归意义。
 /// </summary>
 internal static class BenchmarkInputs {
-
     /// <summary>微操作基准每次调用处理的样本数,配合 OperationsPerInvoke 折算为单次操作成本</summary>
     public const int SampleCount = 16;
 

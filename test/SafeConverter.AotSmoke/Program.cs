@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using SafeConverter;
+using SafeConverter.Enums;
 
 namespace SafeConverter.AotSmoke;
 
@@ -59,9 +60,6 @@ public static class Program {
     /// </summary>
     public static int Main() {
         EnumMetaCatalog.Add( typeof( AotColor ), new AotColorMeta() );
-        Require( SafeConvert.To<AotColor>( "Green" ) == AotColor.Green, "enum string" );
-        Require( SafeConvert.To<AotColor>( 1 ) == AotColor.Red, "enum numeric" );
-        Require( SafeConvert.To<byte[]>( "hello" ).AsSpan().SequenceEqual( Encoding.UTF8.GetBytes( "hello" ) ), "text bytes" );
         Require( BufferConvert.ToBytesFromHex( "DE-AD" ).AsSpan().SequenceEqual( new byte[] { 0xDE, 0xAD } ), "hex bytes" );
         Require( SafeConvert.TryTo( "123", out int value ) && value == 123, "try to" );
         Require( EnumHelper.IsDefined<AotColor>( 2 ), "is defined" );

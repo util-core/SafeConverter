@@ -25,18 +25,6 @@ public class ObjectDispatchCoverageBenchmarks {
 
     [BenchmarkCategory( "object-bool" )]
     [Benchmark]
-    public bool SafeConvert_Bool_FromTextObject() {
-        return SafeConvert.To<bool>( CoverageInputs.BoxedBoolText );
-    }
-
-    [BenchmarkCategory( "object-bool" )]
-    [Benchmark]
-    public bool SafeConvert_Bool_FromTypedObject() {
-        return SafeConvert.To<bool>( CoverageInputs.BoxedBoolValue );
-    }
-
-    [BenchmarkCategory( "object-bool" )]
-    [Benchmark]
     public bool TryTo_Bool_FromTextObject() {
         return SafeConvert.TryTo<bool>( CoverageInputs.BoxedBoolText, out _ );
     }
@@ -49,18 +37,6 @@ public class ObjectDispatchCoverageBenchmarks {
     [Benchmark( Baseline = true )]
     public byte Bcl_Byte_FromObject() {
         return Convert.ToByte( CoverageInputs.BoxedByteText, CultureInfo.InvariantCulture );
-    }
-
-    [BenchmarkCategory( "object-byte" )]
-    [Benchmark]
-    public byte SafeConvert_Byte_FromTextObject() {
-        return SafeConvert.To<byte>( CoverageInputs.BoxedByteText );
-    }
-
-    [BenchmarkCategory( "object-byte" )]
-    [Benchmark]
-    public byte SafeConvert_Byte_FromTypedObject() {
-        return SafeConvert.To<byte>( CoverageInputs.BoxedByteValue );
     }
 
     [BenchmarkCategory( "object-byte" )]
@@ -81,18 +57,6 @@ public class ObjectDispatchCoverageBenchmarks {
 
     [BenchmarkCategory( "object-sbyte" )]
     [Benchmark]
-    public sbyte SafeConvert_SByte_FromTextObject() {
-        return SafeConvert.To<sbyte>( CoverageInputs.BoxedSByteText );
-    }
-
-    [BenchmarkCategory( "object-sbyte" )]
-    [Benchmark]
-    public sbyte SafeConvert_SByte_FromTypedObject() {
-        return SafeConvert.To<sbyte>( CoverageInputs.BoxedSByteValue );
-    }
-
-    [BenchmarkCategory( "object-sbyte" )]
-    [Benchmark]
     public bool TryTo_SByte_FromTextObject() {
         return SafeConvert.TryTo<sbyte>( CoverageInputs.BoxedSByteText, out _ );
     }
@@ -105,18 +69,6 @@ public class ObjectDispatchCoverageBenchmarks {
     [Benchmark( Baseline = true )]
     public short Bcl_Short_FromObject() {
         return Convert.ToInt16( CoverageInputs.BoxedShortText, CultureInfo.InvariantCulture );
-    }
-
-    [BenchmarkCategory( "object-short" )]
-    [Benchmark]
-    public short SafeConvert_Short_FromTextObject() {
-        return SafeConvert.To<short>( CoverageInputs.BoxedShortText );
-    }
-
-    [BenchmarkCategory( "object-short" )]
-    [Benchmark]
-    public short SafeConvert_Short_FromTypedObject() {
-        return SafeConvert.To<short>( CoverageInputs.BoxedShortValue );
     }
 
     [BenchmarkCategory( "object-short" )]
@@ -137,18 +89,6 @@ public class ObjectDispatchCoverageBenchmarks {
 
     [BenchmarkCategory( "object-ushort" )]
     [Benchmark]
-    public ushort SafeConvert_UShort_FromTextObject() {
-        return SafeConvert.To<ushort>( CoverageInputs.BoxedUShortText );
-    }
-
-    [BenchmarkCategory( "object-ushort" )]
-    [Benchmark]
-    public ushort SafeConvert_UShort_FromTypedObject() {
-        return SafeConvert.To<ushort>( CoverageInputs.BoxedUShortValue );
-    }
-
-    [BenchmarkCategory( "object-ushort" )]
-    [Benchmark]
     public bool TryTo_UShort_FromTextObject() {
         return SafeConvert.TryTo<ushort>( CoverageInputs.BoxedUShortText, out _ );
     }
@@ -161,18 +101,6 @@ public class ObjectDispatchCoverageBenchmarks {
     [Benchmark( Baseline = true )]
     public int Bcl_Int_FromObject() {
         return Convert.ToInt32( CoverageInputs.BoxedIntText, CultureInfo.InvariantCulture );
-    }
-
-    [BenchmarkCategory( "object-int" )]
-    [Benchmark]
-    public int SafeConvert_Int_FromTextObject() {
-        return SafeConvert.To<int>( CoverageInputs.BoxedIntText );
-    }
-
-    [BenchmarkCategory( "object-int" )]
-    [Benchmark]
-    public int SafeConvert_Int_FromTypedObject() {
-        return SafeConvert.To<int>( CoverageInputs.BoxedIntValue );
     }
 
     [BenchmarkCategory( "object-int" )]
@@ -193,18 +121,6 @@ public class ObjectDispatchCoverageBenchmarks {
 
     [BenchmarkCategory( "object-uint" )]
     [Benchmark]
-    public uint SafeConvert_UInt_FromTextObject() {
-        return SafeConvert.To<uint>( CoverageInputs.BoxedUIntText );
-    }
-
-    [BenchmarkCategory( "object-uint" )]
-    [Benchmark]
-    public uint SafeConvert_UInt_FromTypedObject() {
-        return SafeConvert.To<uint>( CoverageInputs.BoxedUIntValue );
-    }
-
-    [BenchmarkCategory( "object-uint" )]
-    [Benchmark]
     public bool TryTo_UInt_FromTextObject() {
         return SafeConvert.TryTo<uint>( CoverageInputs.BoxedUIntText, out _ );
     }
@@ -217,18 +133,6 @@ public class ObjectDispatchCoverageBenchmarks {
     [Benchmark( Baseline = true )]
     public long Bcl_Long_FromObject() {
         return Convert.ToInt64( CoverageInputs.BoxedLongText, CultureInfo.InvariantCulture );
-    }
-
-    [BenchmarkCategory( "object-long" )]
-    [Benchmark]
-    public long SafeConvert_Long_FromTextObject() {
-        return SafeConvert.To<long>( CoverageInputs.BoxedLongText );
-    }
-
-    [BenchmarkCategory( "object-long" )]
-    [Benchmark]
-    public long SafeConvert_Long_FromTypedObject() {
-        return SafeConvert.To<long>( CoverageInputs.BoxedLongValue );
     }
 
     [BenchmarkCategory( "object-long" )]
@@ -249,18 +153,6 @@ public class ObjectDispatchCoverageBenchmarks {
 
     [BenchmarkCategory( "object-ulong" )]
     [Benchmark]
-    public ulong SafeConvert_ULong_FromTextObject() {
-        return SafeConvert.To<ulong>( CoverageInputs.BoxedULongText );
-    }
-
-    [BenchmarkCategory( "object-ulong" )]
-    [Benchmark]
-    public ulong SafeConvert_ULong_FromTypedObject() {
-        return SafeConvert.To<ulong>( CoverageInputs.BoxedULongValue );
-    }
-
-    [BenchmarkCategory( "object-ulong" )]
-    [Benchmark]
     public bool TryTo_ULong_FromTextObject() {
         return SafeConvert.TryTo<ulong>( CoverageInputs.BoxedULongText, out _ );
     }
@@ -273,18 +165,6 @@ public class ObjectDispatchCoverageBenchmarks {
     [Benchmark( Baseline = true )]
     public float Bcl_Float_FromObject() {
         return Convert.ToSingle( CoverageInputs.BoxedFloatText, CultureInfo.InvariantCulture );
-    }
-
-    [BenchmarkCategory( "object-float" )]
-    [Benchmark]
-    public float SafeConvert_Float_FromTextObject() {
-        return SafeConvert.To<float>( CoverageInputs.BoxedFloatText );
-    }
-
-    [BenchmarkCategory( "object-float" )]
-    [Benchmark]
-    public float SafeConvert_Float_FromTypedObject() {
-        return SafeConvert.To<float>( CoverageInputs.BoxedFloatValue );
     }
 
     [BenchmarkCategory( "object-float" )]
@@ -305,18 +185,6 @@ public class ObjectDispatchCoverageBenchmarks {
 
     [BenchmarkCategory( "object-double" )]
     [Benchmark]
-    public double SafeConvert_Double_FromTextObject() {
-        return SafeConvert.To<double>( CoverageInputs.BoxedDoubleText );
-    }
-
-    [BenchmarkCategory( "object-double" )]
-    [Benchmark]
-    public double SafeConvert_Double_FromTypedObject() {
-        return SafeConvert.To<double>( CoverageInputs.BoxedDoubleValue );
-    }
-
-    [BenchmarkCategory( "object-double" )]
-    [Benchmark]
     public bool TryTo_Double_FromTextObject() {
         return SafeConvert.TryTo<double>( CoverageInputs.BoxedDoubleText, out _ );
     }
@@ -329,18 +197,6 @@ public class ObjectDispatchCoverageBenchmarks {
     [Benchmark( Baseline = true )]
     public decimal Bcl_Decimal_FromObject() {
         return Convert.ToDecimal( CoverageInputs.BoxedDecimalText, CultureInfo.InvariantCulture );
-    }
-
-    [BenchmarkCategory( "object-decimal" )]
-    [Benchmark]
-    public decimal SafeConvert_Decimal_FromTextObject() {
-        return SafeConvert.To<decimal>( CoverageInputs.BoxedDecimalText );
-    }
-
-    [BenchmarkCategory( "object-decimal" )]
-    [Benchmark]
-    public decimal SafeConvert_Decimal_FromTypedObject() {
-        return SafeConvert.To<decimal>( CoverageInputs.BoxedDecimalValue );
     }
 
     [BenchmarkCategory( "object-decimal" )]
@@ -361,18 +217,6 @@ public class ObjectDispatchCoverageBenchmarks {
 
     [BenchmarkCategory( "object-char" )]
     [Benchmark]
-    public char SafeConvert_Char_FromTextObject() {
-        return SafeConvert.To<char>( CoverageInputs.BoxedCharText );
-    }
-
-    [BenchmarkCategory( "object-char" )]
-    [Benchmark]
-    public char SafeConvert_Char_FromTypedObject() {
-        return SafeConvert.To<char>( CoverageInputs.BoxedCharValue );
-    }
-
-    [BenchmarkCategory( "object-char" )]
-    [Benchmark]
     public bool TryTo_Char_FromTextObject() {
         return SafeConvert.TryTo<char>( CoverageInputs.BoxedCharText, out _ );
     }
@@ -389,18 +233,6 @@ public class ObjectDispatchCoverageBenchmarks {
 
     [BenchmarkCategory( "object-datetime" )]
     [Benchmark]
-    public DateTime SafeConvert_DateTime_FromTextObject() {
-        return SafeConvert.To<DateTime>( CoverageInputs.BoxedDateTimeText );
-    }
-
-    [BenchmarkCategory( "object-datetime" )]
-    [Benchmark]
-    public DateTime SafeConvert_DateTime_FromTypedObject() {
-        return SafeConvert.To<DateTime>( CoverageInputs.BoxedDateTimeValue );
-    }
-
-    [BenchmarkCategory( "object-datetime" )]
-    [Benchmark]
     public bool TryTo_DateTime_FromTextObject() {
         return SafeConvert.TryTo<DateTime>( CoverageInputs.BoxedDateTimeText, out _ );
     }
@@ -408,18 +240,6 @@ public class ObjectDispatchCoverageBenchmarks {
     #endregion
 
     #region DateTimeOffset
-
-    [BenchmarkCategory( "object-datetimeoffset" )]
-    [Benchmark]
-    public DateTimeOffset SafeConvert_DateTimeOffset_FromTextObject() {
-        return SafeConvert.To<DateTimeOffset>( CoverageInputs.BoxedDateTimeOffsetText );
-    }
-
-    [BenchmarkCategory( "object-datetimeoffset" )]
-    [Benchmark]
-    public DateTimeOffset SafeConvert_DateTimeOffset_FromTypedObject() {
-        return SafeConvert.To<DateTimeOffset>( CoverageInputs.BoxedDateTimeOffsetValue );
-    }
 
     [BenchmarkCategory( "object-datetimeoffset" )]
     [Benchmark]
@@ -433,18 +253,6 @@ public class ObjectDispatchCoverageBenchmarks {
 
     [BenchmarkCategory( "object-dateonly" )]
     [Benchmark]
-    public DateOnly SafeConvert_DateOnly_FromTextObject() {
-        return SafeConvert.To<DateOnly>( CoverageInputs.BoxedDateOnlyText );
-    }
-
-    [BenchmarkCategory( "object-dateonly" )]
-    [Benchmark]
-    public DateOnly SafeConvert_DateOnly_FromTypedObject() {
-        return SafeConvert.To<DateOnly>( CoverageInputs.BoxedDateOnlyValue );
-    }
-
-    [BenchmarkCategory( "object-dateonly" )]
-    [Benchmark]
     public bool TryTo_DateOnly_FromTextObject() {
         return SafeConvert.TryTo<DateOnly>( CoverageInputs.BoxedDateOnlyText, out _ );
     }
@@ -452,18 +260,6 @@ public class ObjectDispatchCoverageBenchmarks {
     #endregion
 
     #region TimeOnly
-
-    [BenchmarkCategory( "object-timeonly" )]
-    [Benchmark]
-    public TimeOnly SafeConvert_TimeOnly_FromTextObject() {
-        return SafeConvert.To<TimeOnly>( CoverageInputs.BoxedTimeOnlyText );
-    }
-
-    [BenchmarkCategory( "object-timeonly" )]
-    [Benchmark]
-    public TimeOnly SafeConvert_TimeOnly_FromTypedObject() {
-        return SafeConvert.To<TimeOnly>( CoverageInputs.BoxedTimeOnlyValue );
-    }
 
     [BenchmarkCategory( "object-timeonly" )]
     [Benchmark]
@@ -477,18 +273,6 @@ public class ObjectDispatchCoverageBenchmarks {
 
     [BenchmarkCategory( "object-timespan" )]
     [Benchmark]
-    public TimeSpan SafeConvert_TimeSpan_FromTextObject() {
-        return SafeConvert.To<TimeSpan>( CoverageInputs.BoxedTimeSpanText );
-    }
-
-    [BenchmarkCategory( "object-timespan" )]
-    [Benchmark]
-    public TimeSpan SafeConvert_TimeSpan_FromTypedObject() {
-        return SafeConvert.To<TimeSpan>( CoverageInputs.BoxedTimeSpanValue );
-    }
-
-    [BenchmarkCategory( "object-timespan" )]
-    [Benchmark]
     public bool TryTo_TimeSpan_FromTextObject() {
         return SafeConvert.TryTo<TimeSpan>( CoverageInputs.BoxedTimeSpanText, out _ );
     }
@@ -496,18 +280,6 @@ public class ObjectDispatchCoverageBenchmarks {
     #endregion
 
     #region Guid
-
-    [BenchmarkCategory( "object-guid" )]
-    [Benchmark]
-    public Guid SafeConvert_Guid_FromTextObject() {
-        return SafeConvert.To<Guid>( CoverageInputs.BoxedGuidText );
-    }
-
-    [BenchmarkCategory( "object-guid" )]
-    [Benchmark]
-    public Guid SafeConvert_Guid_FromTypedObject() {
-        return SafeConvert.To<Guid>( CoverageInputs.BoxedGuidValue );
-    }
 
     [BenchmarkCategory( "object-guid" )]
     [Benchmark]
@@ -521,18 +293,6 @@ public class ObjectDispatchCoverageBenchmarks {
 
     [BenchmarkCategory( "object-enum" )]
     [Benchmark]
-    public ProbeColor SafeConvert_Enum_FromTextObject() {
-        return SafeConvert.To<ProbeColor>( CoverageInputs.BoxedEnumText );
-    }
-
-    [BenchmarkCategory( "object-enum" )]
-    [Benchmark]
-    public ProbeColor SafeConvert_Enum_FromTypedObject() {
-        return SafeConvert.To<ProbeColor>( CoverageInputs.BoxedEnumValue );
-    }
-
-    [BenchmarkCategory( "object-enum" )]
-    [Benchmark]
     public bool TryTo_Enum_FromTextObject() {
         return SafeConvert.TryTo<ProbeColor>( CoverageInputs.BoxedEnumText, out _ );
     }
@@ -543,12 +303,6 @@ public class ObjectDispatchCoverageBenchmarks {
 
     [BenchmarkCategory( "object-string" )]
     [Benchmark]
-    public string SafeConvert_String_FromTextObject() {
-        return SafeConvert.To<string>( CoverageInputs.BoxedStringText );
-    }
-
-    [BenchmarkCategory( "object-string" )]
-    [Benchmark]
     public bool TryTo_String_FromTextObject() {
         return SafeConvert.TryTo<string>( CoverageInputs.BoxedStringText, out _ );
     }
@@ -556,18 +310,6 @@ public class ObjectDispatchCoverageBenchmarks {
     #endregion
 
     #region byte[]
-
-    [BenchmarkCategory( "object-bytes" )]
-    [Benchmark]
-    public byte[] SafeConvert_Bytes_FromTextObject() {
-        return SafeConvert.To<byte[]>( CoverageInputs.BoxedStringText );
-    }
-
-    [BenchmarkCategory( "object-bytes" )]
-    [Benchmark]
-    public byte[] SafeConvert_Bytes_FromTypedObject() {
-        return SafeConvert.To<byte[]>( CoverageInputs.BoxedBytesValue );
-    }
 
     [BenchmarkCategory( "object-bytes" )]
     [Benchmark]

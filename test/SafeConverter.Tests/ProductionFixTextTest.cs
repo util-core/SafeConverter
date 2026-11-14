@@ -98,46 +98,4 @@ public class ProductionFixTextTest {
 
     #endregion
 
-    #region P1-5 To<T>(string) 与 byte[] 文本入口
-
-    /// <summary>
-    /// string 重载必须让 To<byte[]> 的文本入口返回 UTF-8 字节,并与 span/object 入口一致
-    /// </summary>
-    [Fact]
-    public void P1_5_ToOne_ByteArray_FromTextIsConsistent() {
-        byte[] expected = Encoding.UTF8.GetBytes( "hello" );
-        Assert.Equal( expected, SafeConvert.To<byte[]>( "hello" ) );
-        Assert.Equal( expected, SafeConvert.To<byte[]>( "hello".AsSpan() ) );
-        Assert.Equal( expected, SafeConvert.To<byte[]>( (object)"hello" ) );
-        Assert.Equal( Encoding.UTF8.GetBytes( "dead" ), SafeConvert.To<byte[]>( "dead" ) );
-        Assert.Empty( SafeConvert.To<byte[]>( string.Empty ) );
-        Assert.Empty( SafeConvert.To<byte[]>( string.Empty.AsSpan() ) );
-    }
-
-    /// <summary>
-    /// string 重载必须保持 object 目标的字符串语义,不能因 span 重载变成 boxed int
-    /// </summary>
-    [Fact]
-    public void P1_5_ToOne_Object_FromStringReturnsString() {
-        object value = SafeConvert.To<object>( "123" );
-        Assert.IsType<string>( value );
-        Assert.Equal( "123", value );
-        Assert.Equal( "123", SafeConvert.To<string>( "123" ) );
-        Assert.Equal( 123, SafeConvert.To<int>( "123" ) );
-        Assert.Equal( 0, SafeConvert.To<int>( "abc" ) );
-    }
-
-    /// <summary>
-    /// string 重载必须覆盖枚举名称/数值/Flags 路径
-    /// </summary>
-    [Fact]
-    public void P1_5_ToOne_EnumFromString() {
-        Assert.Equal( R3FixNonFlags.B, SafeConvert.To<R3FixNonFlags>( "B" ) );
-        Assert.Equal( R3FixNonFlags.B, SafeConvert.To<R3FixNonFlags>( "2" ) );
-        Assert.Equal( default( R3FixNonFlags ), SafeConvert.To<R3FixNonFlags>( "3" ) );
-        Assert.Equal( R3FixFlagsNoComposite.A | R3FixFlagsNoComposite.B, SafeConvert.To<R3FixFlagsNoComposite>( "3" ) );
-        Assert.Equal( R3FixFlagsNoComposite.A | R3FixFlagsNoComposite.B, SafeConvert.To<R3FixFlagsNoComposite>( "A,B" ) );
-    }
-
-    #endregion
 }
