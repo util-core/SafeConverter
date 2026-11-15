@@ -1,29 +1,29 @@
 namespace SafeConverter;
 
 /// <summary>
-/// 忽略生成枚举元数据
+/// 忽略生成枚举解析器
 /// </summary>
 [AttributeUsage( AttributeTargets.Assembly, AllowMultiple = true )]
-public sealed class IgnoreEnumMetaAttribute : Attribute {
+public sealed class IgnoreEnumResolverAttribute : Attribute {
     /// <summary>
-    /// 初始化忽略生成枚举元数据
+    /// 初始化忽略生成枚举解析器
     /// </summary>
-    public IgnoreEnumMetaAttribute() {
+    public IgnoreEnumResolverAttribute() {
     }
 
     /// <summary>
-    /// 初始化忽略生成枚举元数据
+    /// 初始化忽略生成枚举解析器
     /// </summary>
     /// <param name="enumType">枚举类型</param>
-    public IgnoreEnumMetaAttribute( Type enumType ) {
+    public IgnoreEnumResolverAttribute( Type enumType ) {
         EnumType = enumType;
     }
 
     /// <summary>
-    /// 初始化忽略生成枚举元数据
+    /// 初始化忽略生成枚举解析器
     /// </summary>
     /// <param name="fullName">枚举全名,支持*通配符</param>
-    public IgnoreEnumMetaAttribute( string fullName ) {
+    public IgnoreEnumResolverAttribute( string fullName ) {
         FullName = fullName;
     }
 

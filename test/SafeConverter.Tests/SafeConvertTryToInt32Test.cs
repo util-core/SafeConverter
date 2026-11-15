@@ -96,7 +96,7 @@ public class SafeConvertTryToInt32Test {
     }
 
     /// <summary>
-    /// 测试尝试转换为 32 位有符号整数 - 探针枚举经本入口注册元数据
+    /// 测试尝试转换为 32 位有符号整数 - 探针枚举经本入口注册解析器
     /// </summary>
     [Fact]
     public void TestTryToInt32_EnumProbeRegistersMetadata() {

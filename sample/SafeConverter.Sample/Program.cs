@@ -1,5 +1,3 @@
-using SafeConverter.Enums;
-
 namespace SafeConverter.Sample;
 
 /// <summary>
@@ -10,7 +8,6 @@ public static class Program {
     /// 调用所有目标类型的转换入口,全部通过返回 0
     /// </summary>
     public static int Main() {
-        EnumMetaCatalog.Add( typeof( SampleColor ), new SampleColorMeta() );
         AllocationVerifier.Verify();
         NumericVerifier.VerifyBool();
         NumericVerifier.VerifyByte();

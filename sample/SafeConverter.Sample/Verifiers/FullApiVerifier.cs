@@ -12,7 +12,7 @@ public static class FullApiVerifier {
         ByteSpanParserVerifier.Verify();
         CharSpanParserVerifier.Verify();
         EnumHelperVerifier.Verify();
-        EnumMetaCatalogVerifier.Verify();
+        EnumResolverCatalogVerifier.Verify();
         EnumParserVerifier.Verify();
         GenericTypeConverterVerifier.Verify();
         SafeConvertVerifier.Verify();

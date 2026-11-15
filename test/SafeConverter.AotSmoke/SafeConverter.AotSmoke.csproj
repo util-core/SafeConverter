@@ -11,6 +11,7 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\..\src\SafeConverter\SafeConverter.csproj" />
+		<ProjectReference Include="..\..\src\SafeConverter.Generators\SafeConverter.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
 	</ItemGroup>
 
 </Project>

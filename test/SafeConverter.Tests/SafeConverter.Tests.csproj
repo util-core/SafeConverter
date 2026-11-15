@@ -23,7 +23,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<!-- 生成器随主包嵌入,测试工程即真实消费方,验证端到端元数据生成 -->
+		<!-- 生成器随主包嵌入,测试工程即真实消费方,验证端到端解析器生成 -->
 		<ProjectReference Include="..\..\src\SafeConverter.Generators\SafeConverter.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
 	</ItemGroup>
 

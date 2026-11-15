@@ -14,7 +14,7 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\..\src\SafeConverter\SafeConverter.csproj" />
-		<!-- 源生成器随主包嵌入,基准工程按真实消费方方式引用,枚举元数据才能生成 -->
+		<!-- 源生成器随主包嵌入,基准工程按真实消费方方式引用,枚举解析器才能生成 -->
 		<ProjectReference Include="..\..\src\SafeConverter.Generators\SafeConverter.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
 	</ItemGroup>
 

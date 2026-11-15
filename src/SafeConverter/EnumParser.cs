@@ -1,13 +1,13 @@
 namespace SafeConverter;
 
 /// <summary>
-/// 枚举解析器,零抛错:未注册元数据时解析失败返回 false,不做反射回退
+/// 枚举解析器
 /// </summary>
 public static class EnumParser {
     /// <summary>
     /// UTF-8 名称输入的硬上限,超过该长度直接拒绝,避免内存放大
     /// </summary>
-    private const int MaxInputBytes = 64 * 1024;
+    internal const int MaxInputBytes = 64 * 1024;
 
     /// <summary>
     /// 栈上字符缓冲区上限,超过后使用 ArrayPool
@@ -31,7 +31,7 @@ public static class EnumParser {
     /// </summary>
     /// <typeparam name="T">枚举类型</typeparam>
     /// <param name="input">输入值</param>
-    /// <param name="result">解析结果</param>
+    /// <param name="result">枚举实例</param>
     [EnumParse]
     public static bool TryParse<T>( ReadOnlySpan<byte> input, out T result ) {
         result = default;
@@ -40,14 +40,16 @@ public static class EnumParser {
         input = SpanCleaner.Clean( input );
         if( input.IsEmpty || TypeMeta<T>.IsEnum == false )
             return false;
-        var meta = EnumMeta<T>.Meta;
-        var typed = EnumMeta<T>.TypedMeta;
-        if( meta == null || typed == null )
+        var meta = EnumResolver<T>.Meta;
+        if( meta == null )
             return false;
-        if( typed is IUtf8EnumMeta<T> utf8 && utf8.TryParseName( input, out T parsed ) ) {
+        if( meta is IEnumUtf8NameLookup<T> utf8 && utf8.TryParseByName( input, out T parsed ) ) {
             result = parsed;
             return true;
         }
+        if( TryParseNumericValue( input, out Int128 fastValue ) && EnumHelper.TryParseRaw( fastValue, out result ) )
+            return true;
+        // 快路径未命中:hex、Flags 组合、大小写变体、非 ASCII 名称转码走 char 域全语义
         int maxCharCount = input.Length;
         if( maxCharCount <= StackAllocThreshold ) {
             Span<char> charBuffer = stackalloc char[maxCharCount];
@@ -66,6 +68,28 @@ public static class EnumParser {
     }
 
     /// <summary>
+    /// 解析纯十进制整数,非纯整数返回 false
+    /// </summary>
+    /// <param name="input">输入值</param>
+    /// <param name="value">枚举值</param>
+    internal static bool TryParseNumericValue( ReadOnlySpan<byte> input, out Int128 value ) {
+        if( input[0] == (byte)'-' ) {
+            if( Utf8Parser.TryParse( input, out long signed, out int consumedSigned ) == false || consumedSigned != input.Length ) {
+                value = default;
+                return false;
+            }
+            value = signed;
+            return true;
+        }
+        if( Utf8Parser.TryParse( input, out ulong unsigned, out int consumedUnsigned ) == false || consumedUnsigned != input.Length ) {
+            value = default;
+            return false;
+        }
+        value = unsigned;
+        return true;
+    }
+
+    /// <summary>
     /// 解析枚举
     /// </summary>
     /// <typeparam name="T">枚举类型</typeparam>
@@ -78,48 +102,27 @@ public static class EnumParser {
     }
 
     /// <summary>
-    /// 解析枚举,依赖源生成或手动注册的枚举元数据
+    /// 解析枚举,依赖源生成的枚举解析器
     /// </summary>
     /// <typeparam name="T">枚举类型</typeparam>
     /// <param name="value">枚举字符串</param>
-    /// <param name="result">解析结果</param>
+    /// <param name="result">枚举实例</param>
     [EnumParse]
     public static bool TryParse<T>( ReadOnlySpan<char> value, out T result ) {
         result = default;
         value = SpanCleaner.Clean( value );
         if( value.IsEmpty || TypeMeta<T>.IsEnum == false )
             return false;
-        var meta = EnumMeta<T>.Meta;
-        var typed = EnumMeta<T>.TypedMeta;
-        if( meta == null || typed == null )
+        var meta = EnumResolver<T>.Meta;
+        if( meta == null )
             return false;
-        if( typed is INameEnumMeta<T> lookup && lookup.TryParseName( value, out T named ) ) {
+        if( meta is IEnumNameLookup<T> lookup && lookup.TryParseByName( value, out T named ) ) {
             result = named;
             return true;
         }
-        if( typed.TryParse( value, out T parsed ) == false )
+        if( meta.TryParseValue( value, out Int128 value128 ) == false )
             return false;
-        // 非 Flags 枚举始终校验原始值是否已定义;Flags 的纯数字/符号/逗号/空白输入
-        // 需要额外校验(名称组合与名称均由 Enum.TryParse 保证成员存在,已定义位组合合法)
-        if( meta.IsFlags == false || meta.DataType != typeof( int ) || NeedsDefinitionCheck( value ) ) {
-            Int128? rawValue = EnumHelper.GetRawValue( parsed );
-            if( rawValue.HasValue == false || EnumHelper.IsDefinedValue( meta, rawValue.Value ) == false )
-                return false;
-        }
-        result = parsed;
-        return true;
-    }
-
-    /// <summary>
-    /// 是否需要值映射校验(纯数字、带符号、逗号分隔与空白输入需要)
-    /// </summary>
-    private static bool NeedsDefinitionCheck( ReadOnlySpan<char> value ) {
-        for( int i = 0; i < value.Length; i++ ) {
-            char c = value[i];
-            if( char.IsDigit( c ) || c == '-' || c == '+' || c == ',' || char.IsWhiteSpace( c ) )
-                continue;
-            return false;
-        }
-        return true;
+        // 名称未命中时 TryParseValue 走 BCL 数字语义,未定义值由 TryParseRaw 内部校验
+        return EnumHelper.TryParseRaw( value128, out result );
     }
 }

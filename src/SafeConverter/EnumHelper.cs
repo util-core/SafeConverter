@@ -16,7 +16,7 @@ public static class EnumHelper {
     public static bool IsDefined<TEnum>( int input ) {
         if( TypeMeta<TEnum>.IsEnum == false )
             return false;
-        var meta = EnumMeta<TEnum>.Meta;
+        var meta = EnumResolver<TEnum>.Meta;
         return meta != null && IsDefinedValue( meta, input );
     }
 
@@ -31,15 +31,39 @@ public static class EnumHelper {
             return false;
         if( TypeMeta<TEnum>.IsEnum == false )
             return false;
-        var meta = EnumMeta<TEnum>.Meta;
+        var meta = EnumResolver<TEnum>.Meta;
         if( meta == null )
             return false;
         ReadOnlySpan<char> value = SpanCleaner.Clean( input.AsSpan() );
         if( value.IsEmpty )
             return false;
-        if( meta.TryParse( value, out Int128 parsed ) == false )
+        if( meta.TryParseValue( value, out Int128 parsed ) == false )
             return false;
         return IsDefinedValue( meta, parsed );
+    }
+
+    /// <summary>
+    /// 判断枚举成员是否存在
+    /// </summary>
+    /// <typeparam name="TEnum">枚举类型</typeparam>
+    /// <param name="input">UTF-8 编码的枚举名称或值</param>
+    [EnumParse]
+    public static bool IsDefined<TEnum>( ReadOnlySpan<byte> input ) {
+        if( TypeMeta<TEnum>.IsEnum == false )
+            return false;
+        var meta = EnumResolver<TEnum>.Meta;
+        if( meta == null )
+            return false;
+        if( input.Length > EnumParser.MaxInputBytes )
+            return false;
+        ReadOnlySpan<byte> value = SpanCleaner.Clean( input );
+        if( value.IsEmpty )
+            return false;
+        if( meta is IEnumUtf8NameLookup<TEnum> utf8 && utf8.TryParseByName( value, out _ ) )
+            return true;
+        if( EnumParser.TryParseNumericValue( value, out Int128 fastValue ) )
+            return IsDefinedValue( meta, fastValue );
+        return EnumParser.TryParse( input, out TEnum _ );
     }
 
     #endregion
@@ -64,15 +88,15 @@ public static class EnumHelper {
     #region GetRawValue
 
     /// <summary>
-    /// 获取枚举的原始整数值,覆盖全部底层类型
+    /// 获取枚举实例的整数值,覆盖全部底层类型
     /// </summary>
     internal static Int128? GetRawValue<TEnum>( TEnum input ) {
         if( TypeMeta<TEnum>.IsEnum == false )
             return null;
-        // 未注册元数据时保持原有零抛错语义:无法获取原始值
-        if( EnumMeta<TEnum>.Meta == null )
+        // 未注册解析器时保持原有零抛错语义:无法获取枚举值
+        if( EnumResolver<TEnum>.Meta == null )
             return null;
-        // 以枚举真实底层类型为准,不信任可被手动注册篡改的 DataType
+        // 以枚举真实底层类型为准
         System.Type enumType = TypeMeta<TEnum>.UnderlyingType;
         if( enumType == null )
             return null;
@@ -130,7 +154,7 @@ public static class EnumHelper {
     }
 
     /// <summary>
-    /// 获取装箱枚举的原始整数值
+    /// 获取装箱枚举的整数值
     /// </summary>
     internal static Int128? GetRawValueFromObject( object input ) {
         if( input is System.Enum ) {
@@ -192,17 +216,12 @@ public static class EnumHelper {
     }
 
     /// <summary>
-    /// 判断原始值是否为已定义成员或合法的 Flags 组合
+    /// 判断枚举值是否已定义
     /// </summary>
-    internal static bool IsDefinedValue( IEnumMeta meta, Int128 value ) {
+    internal static bool IsDefinedValue( IEnumResolver meta, Int128 value ) {
         if( meta == null )
             return false;
-        if( meta.ValueToNameMap.ContainsKey( value ) )
-            return true;
-        if( meta.IsFlags == false )
-            return false;
-        // 生成元数据将 DefinedMask 覆盖为常量,手动元数据使用接口默认实现
-        return ( value & ~meta.DefinedMask ) == Int128.Zero;
+        return meta.IsDefined( value );
     }
 
     #endregion
@@ -261,7 +280,7 @@ public static class EnumHelper {
         Int128? raw = GetRawValue( input );
         if( raw.HasValue == false )
             return null;
-        return GetValidatedIntValue( EnumMeta<TEnum>.Meta, raw.Value );
+        return GetValidatedIntValue( EnumResolver<TEnum>.Meta, raw.Value );
     }
 
     /// <summary>
@@ -290,7 +309,7 @@ public static class EnumHelper {
             return null;
         }
         Int128? raw = GetRawValueFromObject( input );
-        return raw.HasValue ? GetValidatedIntValue( EnumMeta<TEnum>.Meta, raw.Value ) : null;
+        return raw.HasValue ? GetValidatedIntValue( EnumResolver<TEnum>.Meta, raw.Value ) : null;
     }
 
     /// <summary>
@@ -305,10 +324,10 @@ public static class EnumHelper {
         if( realEnumType.IsEnum == false )
             return null;
         if( input is string value ) {
-            var textMeta = EnumMetaCatalog.GetMeta( realEnumType );
+            var textMeta = EnumResolverCatalog.GetMeta( realEnumType );
             ReadOnlySpan<char> text = SpanCleaner.Clean( value.AsSpan() );
             if( textMeta != null && text.IsEmpty == false
-                && textMeta.TryParse( text, out Int128 parsed )
+                && textMeta.TryParseValue( text, out Int128 parsed )
                 && parsed >= int.MinValue && parsed <= int.MaxValue
                 && IsDefinedValue( textMeta, parsed ) )
                 return (int)parsed;
@@ -322,13 +341,13 @@ public static class EnumHelper {
             return null;
         }
         Int128? raw = GetRawValueFromObject( input );
-        return raw.HasValue ? GetValidatedIntValue( EnumMetaCatalog.GetMeta( realEnumType ), raw.Value ) : null;
+        return raw.HasValue ? GetValidatedIntValue( EnumResolverCatalog.GetMeta( realEnumType ), raw.Value ) : null;
     }
 
     /// <summary>
-    /// 校验原始值并转换为 int;存在元数据时必须为已定义成员或合法 Flags 组合
+    /// 校验枚举值并转换为 int;存在解析器时必须为已定义成员或合法 Flags 组合
     /// </summary>
-    private static int? GetValidatedIntValue( IEnumMeta meta, Int128 raw ) {
+    private static int? GetValidatedIntValue( IEnumResolver meta, Int128 raw ) {
         if( raw < int.MinValue || raw > int.MaxValue )
             return null;
         if( meta != null && IsDefinedValue( meta, raw ) == false )
@@ -341,51 +360,18 @@ public static class EnumHelper {
     #region Description
 
     /// <summary>
-    /// 获取枚举成员描述,未注册或值未定义时返回 null
+    /// 获取枚举描述,未注册或值未定义时返回 null
     /// </summary>
     /// <typeparam name="TEnum">枚举类型</typeparam>
     /// <param name="input">枚举实例</param>
     public static string GetDescription<TEnum>( TEnum input ) {
-        var meta = EnumMeta<TEnum>.Meta;
+        var meta = EnumResolver<TEnum>.Meta;
         if( meta == null )
             return null;
         Int128? raw = GetRawValue( input );
         if( raw.HasValue == false )
             return null;
-        return meta.ValueToDescriptionMap.TryGetValue( raw.Value, out string description ) ? description : null;
-    }
-
-    /// <summary>
-    /// 按描述解析枚举,未匹配返回 default
-    /// </summary>
-    /// <typeparam name="TEnum">枚举类型</typeparam>
-    /// <param name="input">枚举描述</param>
-    public static TEnum ParseDescription<TEnum>( string input ) {
-        return TryParseDescription( input, out TEnum result ) ? result : default;
-    }
-
-    /// <summary>
-    /// 尝试按描述解析枚举,忽略大小写
-    /// </summary>
-    /// <typeparam name="TEnum">枚举类型</typeparam>
-    /// <param name="input">枚举描述</param>
-    /// <param name="result">解析结果</param>
-    public static bool TryParseDescription<TEnum>( string input, out TEnum result ) {
-        result = default;
-        if( string.IsNullOrEmpty( input ) )
-            return false;
-        var meta = EnumMeta<TEnum>.Meta;
-        if( meta == null )
-            return false;
-        ReadOnlySpan<char> value = SpanCleaner.Clean( input.AsSpan() );
-        if( value.IsEmpty )
-            return false;
-        string description = value.ToString();
-        foreach( KeyValuePair<Int128, string> pair in meta.ValueToDescriptionMap ) {
-            if( string.Equals( pair.Value, description, StringComparison.OrdinalIgnoreCase ) )
-                return TryParseRaw( pair.Key, out result );
-        }
-        return false;
+        return meta.TryGetDescription( raw.Value, out string description ) ? description : null;
     }
 
     #endregion
@@ -448,7 +434,7 @@ public static class EnumHelper {
     }
 
     /// <summary>
-    /// 获取枚举真实底层类型的 TypeCode,不依赖可被篡改的元数据 DataType
+    /// 获取枚举真实底层类型的 TypeCode
     /// </summary>
     private static TypeCode GetUnderlyingTypeCode<TEnum>() {
         System.Type enumType = TypeMeta<TEnum>.UnderlyingType;
@@ -563,18 +549,18 @@ public static class EnumHelper {
     }
 
     /// <summary>
-    /// 将原始整数值转换为枚举实例
+    /// 将枚举值转换为枚举实例
     /// </summary>
     private static TEnum ParseRaw<TEnum>( Int128 value ) {
         return TryParseRaw<TEnum>( value, out TEnum result ) ? result : default;
     }
 
     /// <summary>
-    /// 将已校验的原始整数值转换为枚举实例
+    /// 将已校验的枚举值转换为枚举实例
     /// </summary>
     internal static bool TryParseRaw<TEnum>( Int128 value, out TEnum result ) {
         result = default;
-        var meta = EnumMeta<TEnum>.Meta;
+        var meta = EnumResolver<TEnum>.Meta;
         if( meta == null || IsDefinedValue( meta, value ) == false )
             return false;
         bool isNullable = TypeMeta<TEnum>.IsNullable;

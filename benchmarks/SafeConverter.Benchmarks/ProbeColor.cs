@@ -3,7 +3,7 @@ using System.ComponentModel;
 namespace SafeConverterBenchmarks;
 
 /// <summary>
-/// 基准专用枚举。生成器会为消费程序集内的全部枚举生成元数据,
+/// 基准专用枚举。生成器会为消费程序集内的全部枚举生成解析器,
 /// 用于验证 enum→int 与 string→enum 的生成器路径。
 /// </summary>
 public enum ProbeColor {
@@ -13,7 +13,7 @@ public enum ProbeColor {
 }
 
 /// <summary>
-/// 带描述的枚举,用于覆盖 EnumHelper.GetDescription / ParseDescription / TryParseDescription。
+/// 带描述的枚举,用于覆盖 EnumHelper.GetDescription。
 /// </summary>
 public enum ProbeDescribedColor {
     [Description( "红色" )]
@@ -25,7 +25,7 @@ public enum ProbeDescribedColor {
 }
 
 /// <summary>
-/// 64 成员枚举,用于验证名称查找在较大元数据下的成本。
+/// 64 成员枚举,用于验证名称查找在较大查找规模下的成本。
 /// </summary>
 public enum ProbeLargeEnum {
     Member01 = 1,

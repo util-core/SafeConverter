@@ -233,7 +233,7 @@ public static partial class SafeConvert {
     }
 
     /// <summary>
-    /// 尝试将输入转换为枚举,存在元数据时校验已定义值或合法 Flags 组合
+    /// 尝试将输入转换为枚举,存在解析器时校验已定义值或合法 Flags 组合
     /// </summary>
     private static bool TryToEnum<T>( object input, out T result ) {
         result = default;

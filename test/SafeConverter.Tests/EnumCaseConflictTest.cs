@@ -3,21 +3,22 @@ using SafeConverter.Enums;
 namespace SafeConverter.Tests;
 
 /// <summary>
-/// 大小写冲突枚举元数据测试
+/// 大小写冲突枚举解析器测试
 /// </summary>
 public class EnumCaseConflictTest {
 
-    #region NameToValueMap
+    #region TryGetName
 
     /// <summary>
-    /// 测试名称值映射 - 大小写冲突时保留先声明成员
+    /// 测试取名称 - 大小写冲突时保留先声明成员,未定义值返回 false
     /// </summary>
     [Fact]
-    public void TestNameToValueMap_CaseConflictKeepsFirstMember() {
-        IEnumMeta meta = EnumMeta<CaseConflictEnum>.Meta;
+    public void TestTryGetName_CaseConflictKeepsFirstMember() {
+        IEnumResolver meta = EnumResolver<CaseConflictEnum>.Meta;
         Assert.NotNull( meta );
-        Assert.Single( meta.NameToValueMap );
-        Assert.Equal( (Int128)1, meta.NameToValueMap["A"] );
+        Assert.True( meta.TryGetName( 1, out string first ) );
+        Assert.Equal( "A", first );
+        Assert.False( meta.TryGetName( 3, out _ ) );
     }
 
     #endregion

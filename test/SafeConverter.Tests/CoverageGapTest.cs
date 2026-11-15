@@ -60,14 +60,14 @@ public class CoverageGapTest {
 
     #endregion
 
-    #region IgnoreEnumMetaAttribute
+    #region IgnoreEnumResolverAttribute
 
     /// <summary>
     /// 测试忽略特性的构造与属性
     /// </summary>
     [Fact]
-    public void IgnoreEnumMetaAttribute_Properties_Work() {
-        var attribute = new IgnoreEnumMetaAttribute( typeof( FixNonFlags ) ) {
+    public void IgnoreEnumResolverAttribute_Properties_Work() {
+        var attribute = new IgnoreEnumResolverAttribute( typeof( FixNonFlags ) ) {
             FullName = "My.Namespace.*",
             AssemblyName = "ThirdParty.*"
         };

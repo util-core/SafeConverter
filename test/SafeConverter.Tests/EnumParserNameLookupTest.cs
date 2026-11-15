@@ -3,20 +3,9 @@ using SafeConverter.Enums;
 namespace SafeConverter.Tests;
 
 /// <summary>
-/// 枚举名称查表解析测试
+/// 枚举名称查找测试
 /// </summary>
 public class EnumParserNameLookupTest {
-
-    #region 测试初始化
-
-    /// <summary>
-    /// 注册手动元数据
-    /// </summary>
-    public EnumParserNameLookupTest() {
-        EnumMetaCatalog.Add( typeof( ManualColor ), new ManualColorMeta() );
-    }
-
-    #endregion
 
     #region TryParse
 
@@ -35,7 +24,7 @@ public class EnumParserNameLookupTest {
         Assert.True( EnumParser.TryParse<CaseConflictEnum>( "a", out CaseConflictEnum conflict ) );
         Assert.Equal( CaseConflictEnum.A, conflict );
 
-        // 冲突方向反转:BCL 按值取最小者,冲突组不进查表
+        // 冲突方向反转:BCL 按值取最小者,冲突组不进名称查找
         Assert.True( EnumParser.TryParse<LowerFirstConflictEnum>( "A", out LowerFirstConflictEnum reversed ) );
         Assert.Equal( LowerFirstConflictEnum.A, reversed );
 
@@ -59,7 +48,7 @@ public class EnumParserNameLookupTest {
     }
 
     /// <summary>
-    /// 测试解析枚举 - UTF-8、可空、手动注册与无元数据路径
+    /// 测试解析枚举 - UTF-8、可空与无解析器路径
     /// </summary>
     [Fact]
     public void TestTryParse_OtherPaths() {
@@ -71,25 +60,21 @@ public class EnumParserNameLookupTest {
         Assert.True( EnumParser.TryParse<TestColor?>( "Red", out TestColor? nullable ) );
         Assert.Equal( (TestColor?)TestColor.Red, nullable );
 
-        // 手动注册元数据
-        Assert.True( EnumParser.TryParse<ManualColor>( "White", out ManualColor manual ) );
-        Assert.Equal( ManualColor.White, manual );
-
-        // 无元数据零抛错
+        // 无解析器零抛错
         Assert.False( EnumParser.TryParse<IgnoredColor>( "Yellow", out _ ) );
     }
 
     /// <summary>
-    /// 测试解析枚举 - 生成元数据对外暴露名称查表契约
+    /// 测试解析枚举 - 生成解析器对外暴露名称查找接口
     /// </summary>
     [Fact]
     public void TestTryParse_NameLookupContract() {
-        Type[] interfaces = EnumMeta<TestColor>.TypedMeta.GetType().GetInterfaces();
-        Assert.Contains( interfaces, item => item.Name.Contains( "INameEnumMeta" ) );
+        Type[] interfaces = EnumResolver<TestColor>.Meta.GetType().GetInterfaces();
+        Assert.Contains( interfaces, item => item.Name.Contains( "IEnumNameLookup" ) );
     }
 
     /// <summary>
-    /// 测试解析枚举 - 未命中名称查表时定义校验不降级
+    /// 测试解析枚举 - 未命中名称查找时定义校验不降级
     /// </summary>
     [Fact]
     public void TestTryParse_DefinitionCheckFallback() {

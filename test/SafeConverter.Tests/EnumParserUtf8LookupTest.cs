@@ -4,7 +4,7 @@ using SafeConverter.Enums;
 namespace SafeConverter.Tests;
 
 /// <summary>
-/// UTF-8 枚举名称查表测试
+/// UTF-8 枚举名称查找测试
 /// </summary>
 public class EnumParserUtf8LookupTest {
 
@@ -19,13 +19,6 @@ public class EnumParserUtf8LookupTest {
     /// 长枚举成员名的 UTF-8 字节
     /// </summary>
     private static readonly byte[] _longNameUtf8 = Encoding.UTF8.GetBytes( _longName );
-
-    /// <summary>
-    /// 注册手动元数据
-    /// </summary>
-    public EnumParserUtf8LookupTest() {
-        EnumMetaCatalog.Add( typeof( ManualColor ), new ManualColorMeta() );
-    }
 
     #endregion
 
@@ -69,12 +62,10 @@ public class EnumParserUtf8LookupTest {
         Assert.True( EnumParser.TryParse<TestColor?>( "Red"u8, out TestColor? nullable ) );
         Assert.Equal( (TestColor?)TestColor.Red, nullable );
 
-        // 手动注册与无元数据
-        Assert.True( EnumParser.TryParse<ManualColor>( "White"u8, out ManualColor manual ) );
-        Assert.Equal( ManualColor.White, manual );
+        // 无解析器
         Assert.False( EnumParser.TryParse<IgnoredColor>( "Yellow"u8, out _ ) );
 
-        // 非 ASCII 名称不进字节查表,精确名与大小写变体均回退 char 路径
+        // 非 ASCII 名称不进字节查找,精确名与大小写变体均回退 char 路径
         Assert.True( EnumParser.TryParse<AccentNameEnum>( "Café"u8, out AccentNameEnum accent ) );
         Assert.Equal( AccentNameEnum.Café, accent );
         bool bcl = System.Enum.TryParse<AccentNameEnum>( "CAFÉ", true, out AccentNameEnum bclValue );
@@ -82,6 +73,54 @@ public class EnumParserUtf8LookupTest {
         Assert.Equal( bcl, ours );
         if( bcl )
             Assert.Equal( bclValue, oursValue );
+    }
+
+    #endregion
+
+    #region 数字快路径
+
+    /// <summary>
+    /// 测试解析枚举 - UTF-8 数字负数与 ulong 大值直接命中
+    /// </summary>
+    [Fact]
+    public void TestTryParse_Numeric_SignedAndUnsignedRange() {
+        Assert.True( EnumParser.TryParse<TestSigned>( "-3"u8, out TestSigned negative ) );
+        Assert.Equal( TestSigned.Negative, negative );
+        Assert.True( EnumParser.TryParse<TestSigned>( "0"u8, out TestSigned zero ) );
+        Assert.Equal( TestSigned.Zero, zero );
+        Assert.True( EnumParser.TryParse<TestSigned>( "5"u8, out TestSigned positive ) );
+        Assert.Equal( TestSigned.Positive, positive );
+        Assert.True( EnumParser.TryParse<TestULong>( "18446744073709551615"u8, out TestULong big ) );
+        Assert.Equal( TestULong.Big, big );
+        Assert.True( EnumParser.TryParse<TestLong>( "9223372036854775807"u8, out TestLong longBig ) );
+        Assert.Equal( TestLong.Big, longBig );
+    }
+
+    /// <summary>
+    /// 测试解析枚举 - UTF-8 数字未定义与非纯整数走完整语义
+    /// </summary>
+    [Fact]
+    public void TestTryParse_Numeric_UndefinedAndNonPure() {
+        Assert.False( EnumParser.TryParse<TestColor>( "99"u8, out _ ) );
+        Assert.False( EnumParser.TryParse<TestColor>( "1abc"u8, out _ ) );
+        Assert.False( EnumParser.TryParse<TestSigned>( "-"u8, out _ ) );
+        Assert.True( EnumParser.TryParse<TestSigned>( " -3 "u8, out TestSigned cleaned ) );
+        Assert.Equal( TestSigned.Negative, cleaned );
+        // BCL Enum.TryParse 本身拒绝 0x 前缀(实测),行为保持一致
+        Assert.False( EnumParser.TryParse<TestColor>( "0x02"u8, out _ ) );
+    }
+
+    /// <summary>
+    /// 测试解析枚举 - UTF-8 数字快路径零分配
+    /// </summary>
+    [Fact]
+    public void TestTryParse_Numeric_AllocationFree() {
+        for( int i = 0; i < 1000; i++ )
+            EnumParser.TryParse<TestColor>( "2"u8, out _ );
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for( int i = 0; i < 10000; i++ )
+            EnumParser.TryParse<TestColor>( "2"u8, out _ );
+        Assert.Equal( 0, GC.GetAllocatedBytesForCurrentThread() - before );
     }
 
     #endregion

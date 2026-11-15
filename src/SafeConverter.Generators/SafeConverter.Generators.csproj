@@ -5,7 +5,7 @@
 		<LangVersion>10.0</LangVersion>
 		<RootNamespace>SafeConverter.Generators</RootNamespace>
 		<AssemblyName>SafeConverter.Generators</AssemblyName>
-		<Description>SafeConverter 附带的枚举元数据源生成器</Description>
+		<Description>SafeConverter 附带的枚举解析器源生成器</Description>
 		<IsRoslynComponent>true</IsRoslynComponent>
 		<EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
 		<IncludeBuildOutput>false</IncludeBuildOutput>

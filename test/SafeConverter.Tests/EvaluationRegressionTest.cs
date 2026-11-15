@@ -189,15 +189,16 @@ public class EvaluationRegressionTest {
     }
 
     /// <summary>
-    /// P2:注册表并发写入不抛异常
+    /// P2:注册表并发写入不抛异常(模拟多消费程序集模块初始化器注册同一外部枚举)
     /// </summary>
     [Fact]
-    public void P2_EnumMetaCatalog_ConcurrentRegistration_DoesNotThrow() {
+    public void P2_EnumResolverCatalog_ConcurrentRegistration_DoesNotThrow() {
+        IEnumResolver meta = EnumResolver<TestColor>.Meta;
         Parallel.For( 0, 8, _ => {
             for( int i = 0; i < 500; i++ )
-                EnumMetaCatalog.Add( typeof( ManualColor ), new ManualColorMeta() );
+                EnumResolverCatalog.Add( typeof( TestColor ), meta );
         } );
-        Assert.NotNull( EnumMetaCatalog.GetMeta( typeof( ManualColor ) ) );
+        Assert.NotNull( EnumResolverCatalog.GetMeta( typeof( TestColor ) ) );
     }
 
     #endregion

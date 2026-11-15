@@ -1,17 +1,17 @@
 namespace SafeConverter.Generators;
 
 /// <summary>
-/// 枚举元数据源生成器
+/// 枚举解析器源生成器
 /// </summary>
 [Generator]
-public sealed class EnumMetaGenerator : IIncrementalGenerator {
+public sealed class EnumResolverGenerator : IIncrementalGenerator {
     /// <summary>
     /// 生成失败诊断,避免异常以 CS8785 污染编译
     /// </summary>
     private static readonly DiagnosticDescriptor GenerationFailed = new(
         id: "SCGEN001",
-        title: "枚举元数据生成失败",
-        messageFormat: "为枚举 {0} 生成元数据时发生异常: {1}",
+        title: "枚举解析器生成失败",
+        messageFormat: "为枚举 {0} 生成解析器时发生异常: {1}",
         category: "SafeConverter",
         defaultSeverity: DiagnosticSeverity.Warning,
         isEnabledByDefault: true );
@@ -27,7 +27,7 @@ public sealed class EnumMetaGenerator : IIncrementalGenerator {
                 .Collect()
                 .Select( static ( infos, _ ) => new EnumInfoCollection( infos ) );
         var enums = context.CompilationProvider
-                .Select( static ( compilation, _ ) => new EnumMetaPipeline( new EnumInfoCollection( Collect( compilation ) ), EnumMetaIgnoreFilter.Read( compilation ) ) );
+                .Select( static ( compilation, _ ) => new EnumResolverPipeline( new EnumInfoCollection( Collect( compilation ) ), EnumResolverIgnoreFilter.Read( compilation ) ) );
         var index = context.CompilationProvider
                 .Select( static ( compilation, cancellationToken ) => CompilationIndex.From( compilation, cancellationToken ) );
         context.RegisterSourceOutput( entries.Combine( enums ).Combine( index ),
@@ -45,7 +45,7 @@ public sealed class EnumMetaGenerator : IIncrementalGenerator {
     /// </summary>
     private static ImmutableArray<EnumInfo> Transform( GeneratorSyntaxContext context, CancellationToken cancellationToken ) {
         var compilation = context.SemanticModel.Compilation;
-        if( compilation.GetTypeByMetadataName( EnumMetaNames.EnumMetaInterface ) == null )
+        if( compilation.GetTypeByMetadataName( EnumResolverNames.ResolverInterface ) == null )
             return ImmutableArray<EnumInfo>.Empty;
         if( context.SemanticModel.GetSymbolInfo( context.Node, cancellationToken ).Symbol is not IMethodSymbol method )
             return ImmutableArray<EnumInfo>.Empty;
@@ -70,7 +70,7 @@ public sealed class EnumMetaGenerator : IIncrementalGenerator {
         var current = method;
         while( current != null ) {
             foreach( var attribute in current.GetAttributes() ) {
-                if( attribute.AttributeClass?.ToDisplayString() == EnumMetaNames.EnumParseAttribute )
+                if( attribute.AttributeClass?.ToDisplayString() == EnumResolverNames.EnumParseAttribute )
                     return true;
             }
             current = current.OverriddenMethod;
@@ -86,7 +86,7 @@ public sealed class EnumMetaGenerator : IIncrementalGenerator {
     /// 收集本编译单元声明的枚举与本库成员使用的外部枚举
     /// </summary>
     private static ImmutableArray<EnumInfo> Collect( Compilation compilation ) {
-        if( compilation.GetTypeByMetadataName( EnumMetaNames.EnumMetaInterface ) == null )
+        if( compilation.GetTypeByMetadataName( EnumResolverNames.ResolverInterface ) == null )
             return ImmutableArray<EnumInfo>.Empty;
         var builder = ImmutableArray.CreateBuilder<EnumInfo>();
         var visited = new HashSet<string>( StringComparer.Ordinal );
@@ -250,7 +250,7 @@ public sealed class EnumMetaGenerator : IIncrementalGenerator {
                 continue;
             string description = null;
             foreach( var attribute in field.GetAttributes() ) {
-                if( attribute.AttributeClass?.ToDisplayString() != EnumMetaNames.DescriptionAttribute )
+                if( attribute.AttributeClass?.ToDisplayString() != EnumResolverNames.DescriptionAttribute )
                     continue;
                 if( attribute.ConstructorArguments.Length > 0 )
                     description = attribute.ConstructorArguments[0].Value as string;
@@ -264,7 +264,7 @@ public sealed class EnumMetaGenerator : IIncrementalGenerator {
 
     #endregion
 
-    #region 生成枚举元数据
+    #region 生成枚举解析器
 
     /// <summary>
     /// 生成文件扩展名
@@ -272,11 +272,11 @@ public sealed class EnumMetaGenerator : IIncrementalGenerator {
     private const string GeneratedFileExtension = ".g.cs";
 
     /// <summary>
-    /// 生成枚举元数据实现与模块初始化器,同一枚举只生成一次,被忽略的枚举跳过
+    /// 生成枚举解析器实现与模块初始化器,同一枚举只生成一次,被忽略的枚举跳过
     /// </summary>
-    private static void Generate( SourceProductionContext context, CompilationIndex index, EnumInfoCollection collection, EnumMetaIgnoreFilter.IgnorePatterns patterns ) {
+    private static void Generate( SourceProductionContext context, CompilationIndex index, EnumInfoCollection collection, EnumResolverIgnoreFilter.IgnorePatterns patterns ) {
         try {
-            var filter = new EnumMetaIgnoreFilter( patterns );
+            var filter = new EnumResolverIgnoreFilter( patterns );
             var distinct = new List<EnumInfo>();
             var visited = new HashSet<string>();
             foreach( var info in collection.Items ) {
@@ -287,9 +287,9 @@ public sealed class EnumMetaGenerator : IIncrementalGenerator {
             }
             if( distinct.Count == 0 )
                 return;
-            var scope = new ImportScope( index, EnumMetaNames.ImportNamespaces, distinct.SelectMany( i => new[] { i.FullName, i.UnderlyingType } ) );
-            var fileScope = scope.ForFile( EnumMetaNames.GeneratedNamespace );
-            var allocator = new HintNameAllocator( new[] { EnumMetaNames.InitializerClass } );
+            var scope = new ImportScope( index, EnumResolverNames.ImportNamespaces, distinct.SelectMany( i => new[] { i.FullName, i.UnderlyingType } ) );
+            var fileScope = scope.ForFile( EnumResolverNames.GeneratedNamespace );
+            var allocator = new HintNameAllocator( new[] { EnumResolverNames.InitializerClass } );
             var registrations = new List<string>();
             foreach( var info in distinct ) {
                 try {
@@ -303,9 +303,9 @@ public sealed class EnumMetaGenerator : IIncrementalGenerator {
                 }
             }
             var initializer = new StringBuilder();
-            GeneratedSource.AppendInitializer( initializer, EnumMetaNames.InitializerClass,
-                "枚举元数据源生成初始化器", "注册枚举元数据", registrations );
-            context.AddSource( EnumMetaNames.InitializerClass + GeneratedFileExtension, SourceText.From( Wrap( initializer.ToString(), fileScope.Imports ), Encoding.UTF8 ) );
+            GeneratedSource.AppendInitializer( initializer, EnumResolverNames.InitializerClass,
+                "枚举解析器源生成初始化器", "注册枚举解析器", registrations );
+            context.AddSource( EnumResolverNames.InitializerClass + GeneratedFileExtension, SourceText.From( Wrap( initializer.ToString(), fileScope.Imports ), Encoding.UTF8 ) );
         }
         catch( Exception exception ) {
             context.ReportDiagnostic( Diagnostic.Create( GenerationFailed, Location.None, "<unknown>", exception.Message ) );
@@ -317,26 +317,22 @@ public sealed class EnumMetaGenerator : IIncrementalGenerator {
     /// </summary>
     private static string ClassNameBase( string fullName ) {
         var dot = fullName.LastIndexOf( '.' );
-        return ( dot < 0 ? fullName : fullName.Substring( dot + 1 ) ) + "EnumMeta";
+        return ( dot < 0 ? fullName : fullName.Substring( dot + 1 ) ) + "EnumResolver";
     }
 
     /// <summary>
-    /// 生成单个枚举的IEnumMeta实现
+    /// 生成单个枚举的IEnumResolver实现
     /// </summary>
     private static string BuildMetaClass( EnumInfo info, string className, ImportScope scope ) {
         var enumRef = scope.Reference( info.FullName );
         var underlyingRef = scope.Reference( info.UnderlyingType );
-        var enumMetaRef = scope.Reference( "SafeConverter.Enums.IEnumMeta" );
-        var typeRef = scope.Reference( "System.Type" );
+        var enumMetaRef = scope.Reference( "SafeConverter.Enums.IEnumResolver" );
         var int128Ref = scope.Reference( "System.Int128" );
-        var readOnlyDictionaryRef = scope.Reference( "System.Collections.Generic.IReadOnlyDictionary" );
-        var dictionaryRef = scope.Reference( "System.Collections.Generic.Dictionary" );
-        var stringComparerRef = scope.Reference( "System.StringComparer" );
         var systemEnumRef = scope.Reference( "System.Enum" );
         var readOnlySpanRef = scope.Reference( "System.ReadOnlySpan" );
         var stringComparisonRef = scope.Reference( "System.StringComparison" );
-        var utf8MetaRef = scope.Reference( "SafeConverter.Enums.IUtf8EnumMeta" );
-        var nameMetaRef = scope.Reference( "SafeConverter.Enums.INameEnumMeta" );
+        var utf8MetaRef = scope.Reference( "SafeConverter.Enums.IEnumUtf8NameLookup" );
+        var nameMetaRef = scope.Reference( "SafeConverter.Enums.IEnumNameLookup" );
         var byValue = new Dictionary<decimal, EnumMember>();
         var groupCount = new Dictionary<string, int>( StringComparer.OrdinalIgnoreCase );
         var mapMembers = new List<EnumMember>();
@@ -364,88 +360,24 @@ public sealed class EnumMetaGenerator : IIncrementalGenerator {
             .ToArray();
         var builder = new StringBuilder();
         builder.AppendLine( "/// <summary>" );
-        builder.AppendLine( $"/// {TypeNameText.StripGlobal( info.FullName )} 枚举元数据" );
+        builder.AppendLine( $"/// {TypeNameText.StripGlobal( info.FullName )} 枚举解析器" );
         builder.AppendLine( "/// </summary>" );
-        builder.AppendLine( $"internal sealed class {className} : {enumMetaRef}<{enumRef}>, {enumMetaRef}<{enumRef}?>, {utf8MetaRef}<{enumRef}>, {utf8MetaRef}<{enumRef}?>, {nameMetaRef}<{enumRef}>, {nameMetaRef}<{enumRef}?> {{" );
-        builder.AppendLine( "    /// <summary>" );
-        builder.AppendLine( "    /// 枚举基础数据类型" );
-        builder.AppendLine( "    /// </summary>" );
-        builder.AppendLine( $"    public {typeRef} DataType => typeof( {underlyingRef} );" );
+        builder.AppendLine( $"internal sealed class {className} : {enumMetaRef}, {utf8MetaRef}<{enumRef}>, {utf8MetaRef}<{enumRef}?>, {nameMetaRef}<{enumRef}>, {nameMetaRef}<{enumRef}?> {{" );
+        AppendIsDefined( builder, int128Ref, underlyingRef, byValue, info.IsFlags );
         builder.AppendLine();
-        builder.AppendLine( "    /// <summary>" );
-        builder.AppendLine( "    /// 是否标记了 Flags 特性" );
-        builder.AppendLine( "    /// </summary>" );
-        builder.AppendLine( $"    public bool IsFlags => {( info.IsFlags ? "true" : "false" )};" );
+        AppendTryGetName( builder, int128Ref, underlyingRef, byValue );
         builder.AppendLine();
-        builder.AppendLine( "    /// <summary>" );
-        builder.AppendLine( "    /// 已定义成员的位掩码,避免 Flags 校验重复遍历值映射" );
-        builder.AppendLine( "    /// </summary>" );
-        string maskExpression = byValue.Count == 0
-            ? $"{int128Ref}.Zero"
-            : string.Join( " | ", byValue.Values.Select( member => $"({int128Ref})({FormatValue( member.Value )})" ) );
-        builder.AppendLine( $"    public {int128Ref} DefinedMask => {maskExpression};" );
-        builder.AppendLine();
-        builder.AppendLine( "    /// <summary>" );
-        builder.AppendLine( "    /// 枚举名称到值映射字典,首次访问时构建" );
-        builder.AppendLine( "    /// </summary>" );
-        builder.AppendLine( $"    private readonly System.Lazy<{dictionaryRef}<string, {int128Ref}>> _nameToValue = new System.Lazy<{dictionaryRef}<string, {int128Ref}>>( () => new {dictionaryRef}<string, {int128Ref}>( {stringComparerRef}.OrdinalIgnoreCase ) {{" );
-        foreach( var member in mapMembers )
-            builder.AppendLine( $"        [{DefaultValueFormatter.Quote( member.Name )}] = {FormatValue( member.Value )}," );
-        builder.AppendLine( "    } );" );
-        builder.AppendLine( $"    public {readOnlyDictionaryRef}<string, {int128Ref}> NameToValueMap => _nameToValue.Value;" );
-        builder.AppendLine();
-        builder.AppendLine( "    /// <summary>" );
-        builder.AppendLine( "    /// 枚举值到名称映射字典,首次访问时构建" );
-        builder.AppendLine( "    /// </summary>" );
-        builder.AppendLine( $"    private readonly System.Lazy<{dictionaryRef}<{int128Ref}, string>> _valueToName = new System.Lazy<{dictionaryRef}<{int128Ref}, string>>( () => new {dictionaryRef}<{int128Ref}, string>() {{" );
-        foreach( var pair in byValue )
-            builder.AppendLine( $"        [{pair.Key.ToString( CultureInfo.InvariantCulture )}] = {DefaultValueFormatter.Quote( pair.Value.Name )}," );
-        builder.AppendLine( "    } );" );
-        builder.AppendLine( $"    public {readOnlyDictionaryRef}<{int128Ref}, string> ValueToNameMap => _valueToName.Value;" );
-        builder.AppendLine();
-        builder.AppendLine( "    /// <summary>" );
-        builder.AppendLine( "    /// 枚举值到描述映射字典,首次访问时构建" );
-        builder.AppendLine( "    /// </summary>" );
-        builder.AppendLine( $"    private readonly System.Lazy<{dictionaryRef}<{int128Ref}, string>> _valueToDescription = new System.Lazy<{dictionaryRef}<{int128Ref}, string>>( () => new {dictionaryRef}<{int128Ref}, string>() {{" );
-        foreach( var pair in byValue )
-            builder.AppendLine( $"        [{pair.Key.ToString( CultureInfo.InvariantCulture )}] = {DefaultValueFormatter.Quote( pair.Value.Description ?? pair.Value.Name )}," );
-        builder.AppendLine( "    } );" );
-        builder.AppendLine( $"    public {readOnlyDictionaryRef}<{int128Ref}, string> ValueToDescriptionMap => _valueToDescription.Value;" );
+        AppendTryGetDescription( builder, int128Ref, underlyingRef, byValue );
         builder.AppendLine();
         AppendNameLookup( builder, enumRef, readOnlySpanRef, stringComparisonRef, lookupBuckets );
         builder.AppendLine();
         AppendUtf8NameLookup( builder, enumRef, readOnlySpanRef, utf8Buckets );
         builder.AppendLine();
         builder.AppendLine( "    /// <summary>" );
-        builder.AppendLine( "    /// 解析枚举成员名或值" );
+        builder.AppendLine( "    /// 解析枚举值" );
         builder.AppendLine( "    /// </summary>" );
-        builder.AppendLine( $"    public bool TryParse( {readOnlySpanRef}<char> input, out {enumRef} value ) {{" );
-        builder.AppendLine( "        if( TryParseName( input, out value ) )" );
-        builder.AppendLine( "            return true;" );
-        builder.AppendLine( $"        return {systemEnumRef}.TryParse( input, true, out value );" );
-        builder.AppendLine( "    }" );
-        builder.AppendLine();
-        builder.AppendLine( "    /// <summary>" );
-        builder.AppendLine( "    /// 解析枚举成员名或值,可空返回" );
-        builder.AppendLine( "    /// </summary>" );
-        builder.AppendLine( $"    public bool TryParse( {readOnlySpanRef}<char> input, out {enumRef}? value ) {{" );
-        builder.AppendLine( $"        if( TryParseName( input, out {enumRef} resolved ) ) {{" );
-        builder.AppendLine( "            value = resolved;" );
-        builder.AppendLine( "            return true;" );
-        builder.AppendLine( "        }" );
-        builder.AppendLine( $"        if( {systemEnumRef}.TryParse<{enumRef}>( input, true, out var result ) ) {{" );
-        builder.AppendLine( "            value = result;" );
-        builder.AppendLine( "            return true;" );
-        builder.AppendLine( "        }" );
-        builder.AppendLine( "        value = null;" );
-        builder.AppendLine( "        return false;" );
-        builder.AppendLine( "    }" );
-        builder.AppendLine();
-        builder.AppendLine( "    /// <summary>" );
-        builder.AppendLine( "    /// 解析枚举成员名或值" );
-        builder.AppendLine( "    /// </summary>" );
-        builder.AppendLine( $"    public bool TryParse( {readOnlySpanRef}<char> input, out {int128Ref} value ) {{" );
-        builder.AppendLine( $"        if( TryParseName( input, out {enumRef} resolved ) ) {{" );
+        builder.AppendLine( $"    public bool TryParseValue( {readOnlySpanRef}<char> input, out {int128Ref} value ) {{" );
+        builder.AppendLine( $"        if( TryParseByName( input, out {enumRef} resolved ) ) {{" );
         builder.AppendLine( $"            value = ({underlyingRef})resolved;" );
         builder.AppendLine( "            return true;" );
         builder.AppendLine( "        }" );
@@ -462,13 +394,100 @@ public sealed class EnumMetaGenerator : IIncrementalGenerator {
     }
 
     /// <summary>
-    /// 生成按长度分桶的枚举名称查表方法
+    /// 底层类型是否为无符号
+    /// </summary>
+    private static bool IsUnsignedUnderlying( string underlyingRef ) {
+        return underlyingRef is "byte" or "ushort" or "uint" or "ulong";
+    }
+
+    /// <summary>
+    /// 生成枚举值范围守卫,越界值不可能命中成员或组合,同时防止窄类型截断误判
+    /// </summary>
+    private static string BuildRangeGuard( string underlyingRef ) {
+        return IsUnsignedUnderlying( underlyingRef )
+            ? $"        if( value < 0 || value > {underlyingRef}.MaxValue ) {{"
+            : $"        if( value < {underlyingRef}.MinValue || value > {underlyingRef}.MaxValue ) {{";
+    }
+
+    /// <summary>
+    /// 生成枚举值定义校验方法:范围守卫后按底层类型 switch,精确成员走 or 模式,
+    /// Flags 枚举未命中成员时按内联掩码校验合法组合,非 Flags 直接拒绝
+    /// </summary>
+    private static void AppendIsDefined( StringBuilder builder, string int128Ref, string underlyingRef, Dictionary<decimal, EnumMember> byValue, bool isFlags ) {
+        builder.AppendLine( "    /// <summary>" );
+        builder.AppendLine( "    /// 判断枚举值是否已定义" );
+        builder.AppendLine( "    /// </summary>" );
+        builder.AppendLine( $"    public bool IsDefined( {int128Ref} value ) {{" );
+        builder.AppendLine( BuildRangeGuard( underlyingRef ) );
+        builder.AppendLine( "            return false;" );
+        builder.AppendLine( "        }" );
+        builder.AppendLine( $"        return ({underlyingRef})value switch {{" );
+        if( byValue.Count > 0 ) {
+            var memberCases = string.Join( " or ", byValue.Values.Select( member => FormatValue( member.Value ) ) );
+            builder.AppendLine( $"            {memberCases} => true," );
+        }
+        if( isFlags ) {
+            var maskExpression = byValue.Count == 0
+                ? $"{int128Ref}.Zero"
+                : string.Join( " | ", byValue.Values.Select( member => FormatValue( member.Value ) ) );
+            builder.AppendLine( $"            _ => ( value & ~( {maskExpression} ) ) == {int128Ref}.Zero" );
+        } else {
+            builder.AppendLine( "            _ => false" );
+        }
+        builder.AppendLine( "        };" );
+        builder.AppendLine( "    }" );
+    }
+
+    /// <summary>
+    /// 生成枚举值取名称方法:范围守卫后按底层类型 switch
+    /// </summary>
+    private static void AppendTryGetName( StringBuilder builder, string int128Ref, string underlyingRef, Dictionary<decimal, EnumMember> byValue ) {
+        builder.AppendLine( "    /// <summary>" );
+        builder.AppendLine( "    /// 获取枚举名称" );
+        builder.AppendLine( "    /// </summary>" );
+        builder.AppendLine( $"    public bool TryGetName( {int128Ref} value, out string name ) {{" );
+        builder.AppendLine( BuildRangeGuard( underlyingRef ) );
+        builder.AppendLine( "            name = null;" );
+        builder.AppendLine( "            return false;" );
+        builder.AppendLine( "        }" );
+        builder.AppendLine( $"        name = ({underlyingRef})value switch {{" );
+        foreach( var member in byValue.Values )
+            builder.AppendLine( $"            {FormatValue( member.Value )} => {DefaultValueFormatter.Quote( member.Name )}," );
+        builder.AppendLine( "            _ => null" );
+        builder.AppendLine( "        };" );
+        builder.AppendLine( "        return name != null;" );
+        builder.AppendLine( "    }" );
+    }
+
+    /// <summary>
+    /// 生成枚举值取描述方法:范围守卫后按底层类型 switch,未声明描述回退枚举名
+    /// </summary>
+    private static void AppendTryGetDescription( StringBuilder builder, string int128Ref, string underlyingRef, Dictionary<decimal, EnumMember> byValue ) {
+        builder.AppendLine( "    /// <summary>" );
+        builder.AppendLine( "    /// 获取枚举描述" );
+        builder.AppendLine( "    /// </summary>" );
+        builder.AppendLine( $"    public bool TryGetDescription( {int128Ref} value, out string description ) {{" );
+        builder.AppendLine( BuildRangeGuard( underlyingRef ) );
+        builder.AppendLine( "            description = null;" );
+        builder.AppendLine( "            return false;" );
+        builder.AppendLine( "        }" );
+        builder.AppendLine( $"        description = ({underlyingRef})value switch {{" );
+        foreach( var member in byValue.Values )
+            builder.AppendLine( $"            {FormatValue( member.Value )} => {DefaultValueFormatter.Quote( member.Description ?? member.Name )}," );
+        builder.AppendLine( "            _ => null" );
+        builder.AppendLine( "        };" );
+        builder.AppendLine( "        return description != null;" );
+        builder.AppendLine( "    }" );
+    }
+
+    /// <summary>
+    /// 生成按长度分桶的枚举名称查找方法
     /// </summary>
     private static void AppendNameLookup( StringBuilder builder, string enumRef, string readOnlySpanRef, string stringComparisonRef, IGrouping<int, EnumMember>[] buckets ) {
         builder.AppendLine( "    /// <summary>" );
-        builder.AppendLine( "    /// 按名称查表解析枚举成员" );
+        builder.AppendLine( "    /// 按名称解析枚举" );
         builder.AppendLine( "    /// </summary>" );
-        builder.AppendLine( $"    public bool TryParseName( {readOnlySpanRef}<char> input, out {enumRef} value ) {{" );
+        builder.AppendLine( $"    public bool TryParseByName( {readOnlySpanRef}<char> input, out {enumRef} value ) {{" );
         if( buckets.Length > 0 ) {
             builder.AppendLine( "        switch( input.Length ) {" );
             foreach( var bucket in buckets ) {
@@ -488,10 +507,10 @@ public sealed class EnumMetaGenerator : IIncrementalGenerator {
         builder.AppendLine( "    }" );
         builder.AppendLine();
         builder.AppendLine( "    /// <summary>" );
-        builder.AppendLine( "    /// 按名称查表解析枚举成员,可空返回" );
+        builder.AppendLine( "    /// 按名称解析枚举,可空返回" );
         builder.AppendLine( "    /// </summary>" );
-        builder.AppendLine( $"    public bool TryParseName( {readOnlySpanRef}<char> input, out {enumRef}? value ) {{" );
-        builder.AppendLine( $"        if( TryParseName( input, out {enumRef} resolved ) ) {{" );
+        builder.AppendLine( $"    public bool TryParseByName( {readOnlySpanRef}<char> input, out {enumRef}? value ) {{" );
+        builder.AppendLine( $"        if( TryParseByName( input, out {enumRef} resolved ) ) {{" );
         builder.AppendLine( "            value = resolved;" );
         builder.AppendLine( "            return true;" );
         builder.AppendLine( "        }" );
@@ -501,7 +520,7 @@ public sealed class EnumMetaGenerator : IIncrementalGenerator {
     }
 
     /// <summary>
-    /// 生成 UTF-8 字节查表方法与两份强类型实现
+    /// 生成 UTF-8 字节查找方法与两份强类型实现
     /// </summary>
     private static void AppendUtf8NameLookup( StringBuilder builder, string enumRef, string readOnlySpanRef, IGrouping<int, EnumMember>[] buckets ) {
         builder.AppendLine( "    /// <summary>" );
@@ -526,9 +545,9 @@ public sealed class EnumMetaGenerator : IIncrementalGenerator {
         builder.AppendLine( "    }" );
         builder.AppendLine();
         builder.AppendLine( "    /// <summary>" );
-        builder.AppendLine( "    /// 按名称查表解析 UTF-8 文本" );
+        builder.AppendLine( "    /// 按名称解析枚举" );
         builder.AppendLine( "    /// </summary>" );
-        builder.AppendLine( $"    public bool TryParseName( {readOnlySpanRef}<byte> input, out {enumRef} value ) {{" );
+        builder.AppendLine( $"    public bool TryParseByName( {readOnlySpanRef}<byte> input, out {enumRef} value ) {{" );
         if( buckets.Length > 0 ) {
             builder.AppendLine( "        switch( input.Length ) {" );
             foreach( var bucket in buckets ) {
@@ -548,10 +567,10 @@ public sealed class EnumMetaGenerator : IIncrementalGenerator {
         builder.AppendLine( "    }" );
         builder.AppendLine();
         builder.AppendLine( "    /// <summary>" );
-        builder.AppendLine( "    /// 按名称查表解析 UTF-8 文本,可空返回" );
+        builder.AppendLine( "    /// 按名称解析枚举,可空返回" );
         builder.AppendLine( "    /// </summary>" );
-        builder.AppendLine( $"    public bool TryParseName( {readOnlySpanRef}<byte> input, out {enumRef}? value ) {{" );
-        builder.AppendLine( $"        if( TryParseName( input, out {enumRef} resolved ) ) {{" );
+        builder.AppendLine( $"    public bool TryParseByName( {readOnlySpanRef}<byte> input, out {enumRef}? value ) {{" );
+        builder.AppendLine( $"        if( TryParseByName( input, out {enumRef} resolved ) ) {{" );
         builder.AppendLine( "            value = resolved;" );
         builder.AppendLine( "            return true;" );
         builder.AppendLine( "        }" );
@@ -615,12 +634,12 @@ public sealed class EnumMetaGenerator : IIncrementalGenerator {
     /// 生成单个枚举的添加语句
     /// </summary>
     private static string BuildAddStatement( EnumInfo info, string className, ImportScope scope )
-        => $"{scope.Reference( EnumMetaNames.Catalog )}.Add( typeof( {scope.Reference( info.FullName )} ), new {className}() );";
+        => $"{scope.Reference( EnumResolverNames.Catalog )}.Add( typeof( {scope.Reference( info.FullName )} ), new {className}() );";
 
     /// <summary>
     /// 包裹产物到源生成命名空间
     /// </summary>
-    private static string Wrap( string inner, string[] imports ) => GeneratedSource.Wrap( inner, imports, EnumMetaNames.GeneratedNamespace );
+    private static string Wrap( string inner, string[] imports ) => GeneratedSource.Wrap( inner, imports, EnumResolverNames.GeneratedNamespace );
 
     #endregion
 }

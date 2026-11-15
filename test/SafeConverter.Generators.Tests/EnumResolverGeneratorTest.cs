@@ -12,9 +12,9 @@ using Xunit;
 namespace SafeConverter.Generators.Tests;
 
 /// <summary>
-/// 枚举元数据生成器单元测试:直接以 Roslyn 驱动生成器,验证收集、忽略与产物内容
+/// 枚举解析器生成器单元测试:直接以 Roslyn 驱动生成器,验证收集、忽略与产物内容
 /// </summary>
-public class EnumMetaGeneratorTest {
+public class EnumResolverGeneratorTest {
     /// <summary>
     /// 运行生成器并返回生成源码、输出编译诊断
     /// </summary>
@@ -26,13 +26,13 @@ public class EnumMetaGeneratorTest {
                 continue;
             references.Add( MetadataReference.CreateFromFile( path ) );
         }
-        references.Add( MetadataReference.CreateFromFile( typeof( IEnumMeta ).Assembly.Location ) );
+        references.Add( MetadataReference.CreateFromFile( typeof( IEnumResolver ).Assembly.Location ) );
         var compilation = CSharpCompilation.Create(
             "GeneratorTests",
             new[] { tree },
             references,
             new CSharpCompilationOptions( OutputKind.DynamicallyLinkedLibrary ) );
-        GeneratorDriver driver = CSharpGeneratorDriver.Create( new EnumMetaGenerator() );
+        GeneratorDriver driver = CSharpGeneratorDriver.Create( new EnumResolverGenerator() );
         driver = driver.RunGeneratorsAndUpdateCompilation( compilation, out Compilation output, out ImmutableArray<Diagnostic> diagnostics );
         GeneratorRunResult result = driver.GetRunResult().Results[0];
         string generatedText = string.Join( "\n", result.GeneratedSources.Select( generated => generated.SourceText.ToString() ) );
@@ -62,10 +62,10 @@ public enum BigEnum : long {
     }
 
     /// <summary>
-    /// long 最小值与最大值参与 DefinedMask 时仍必须生成可编译代码
+    /// long 最小值与最大值进入定义校验 switch 时仍必须生成可编译代码
     /// </summary>
     [Fact]
-    public void LongMinMaxEnum_DefinedMaskCompiles() {
+    public void LongMinMaxEnum_IsDefinedCompiles() {
         const string source = @"
 using SafeConverter;
 public enum BigRange : long {
@@ -74,14 +74,14 @@ public enum BigRange : long {
 }";
         var (generated, errors) = Run( source );
         Assert.Empty( errors );
-        Assert.Contains( "DefinedMask =>", generated );
+        Assert.Contains( "-9223372036854775808L", generated );
     }
 
     /// <summary>
-    /// Flags 特性必须传递到生成元数据
+    /// Flags 枚举的定义校验内联掩码常量,精确成员走 or 模式
     /// </summary>
     [Fact]
-    public void FlagsEnum_MarksIsFlags() {
+    public void GeneratedFlagsEnum_InlineMask() {
         const string source = @"
 using SafeConverter;
 [System.Flags]
@@ -92,14 +92,16 @@ public enum Perm : int {
 }";
         var (generated, errors) = Run( source );
         Assert.Empty( errors );
-        Assert.Contains( "IsFlags => true", generated );
+        Assert.Contains( "0 or 1 or 2 => true", generated );
+        Assert.Contains( "value & ~", generated );
+        Assert.DoesNotContain( "IsFlags", generated );
     }
 
     /// <summary>
-    /// 非 Flags 枚举标记为 false
+    /// 非 Flags 枚举未定义值直接拒绝
     /// </summary>
     [Fact]
-    public void NonFlagsEnum_MarksIsFlagsFalse() {
+    public void GeneratedNonFlagsEnum_RejectsUndefined() {
         const string source = @"
 using SafeConverter;
 public enum Plain : byte {
@@ -108,8 +110,9 @@ public enum Plain : byte {
 }";
         var (generated, errors) = Run( source );
         Assert.Empty( errors );
-        Assert.Contains( "IsFlags => false", generated );
-        Assert.Contains( "typeof( byte )", generated );
+        Assert.Contains( "_ => false", generated );
+        Assert.DoesNotContain( "IsFlags", generated );
+        Assert.DoesNotContain( "DataType", generated );
     }
 
     /// <summary>
@@ -119,20 +122,20 @@ public enum Plain : byte {
     public void IgnoredEnum_IsSkipped() {
         const string source = @"
 using SafeConverter;
-[assembly: IgnoreEnumMeta( typeof( Secret ) )]
+[assembly: IgnoreEnumResolver( typeof( Secret ) )]
 public enum Secret { A = 1 }
 public enum Visible { B = 2 }";
         var (generated, errors) = Run( source );
         Assert.Empty( errors );
-        Assert.DoesNotContain( "SecretEnumMeta", generated );
-        Assert.Contains( "VisibleEnumMeta", generated );
+        Assert.DoesNotContain( "SecretEnumResolver", generated );
+        Assert.Contains( "VisibleEnumResolver", generated );
     }
 
     /// <summary>
-    /// 元数据字典必须惰性构建,且生成 Flags 掩码常量,降低模块初始化成本
+    /// 生成解析器必须以 switch 方法承担定义校验/取名称/取描述,不再生成字典
     /// </summary>
     [Fact]
-    public void GeneratedMeta_UsesLazyDictionariesAndDefinedMask() {
+    public void GeneratedResolver_UsesSwitchMethods() {
         const string source = @"
 using SafeConverter;
 [System.Flags]
@@ -143,20 +146,43 @@ public enum LazyFlags {
 }";
         var (generated, errors) = Run( source );
         Assert.Empty( errors );
-        Assert.Contains( "System.Lazy<", generated );
-        Assert.Contains( "NameToValueMap => _nameToValue.Value", generated );
-        Assert.Contains( "ValueToNameMap => _valueToName.Value", generated );
-        Assert.Contains( "ValueToDescriptionMap => _valueToDescription.Value", generated );
-        Assert.Contains( "DefinedMask =>", generated );
-        Assert.DoesNotContain( "NameToValueMap { get; } = new", generated );
+        Assert.Contains( "public bool IsDefined", generated );
+        Assert.Contains( "public bool TryGetName", generated );
+        Assert.Contains( "public bool TryGetDescription", generated );
+        Assert.Contains( "public bool TryParseValue", generated );
+        Assert.DoesNotContain( "System.Lazy<", generated );
+        Assert.DoesNotContain( "NameToValueMap", generated );
+        Assert.DoesNotContain( "ValueToNameMap", generated );
+        Assert.DoesNotContain( "ValueToDescriptionMap", generated );
+        Assert.DoesNotContain( "IsFlags", generated );
+        Assert.DoesNotContain( "DataType", generated );
+        Assert.DoesNotContain( "DefinedMask", generated );
+    }
+
+    /// <summary>
+    /// 描述缺失时回退枚举名,描述常量进入查找方法
+    /// </summary>
+    [Fact]
+    public void GeneratedResolver_DescriptionFallsBackToMemberName() {
+        const string source = @"
+using SafeConverter;
+using System.ComponentModel;
+public enum DescEnum {
+    A = 1,
+    [Description( ""甲"" )]
+    B = 2
+}";
+        var (generated, errors) = Run( source );
+        Assert.Empty( errors );
+        Assert.Contains( "\"甲\"", generated );
+        Assert.Contains( "\"A\"", generated );
     }
 
     /// <summary>
     /// 显式调用点收集:方法参数/返回值中的外部枚举无 [EnumParse] 时,由程序集扫描兜底
     /// </summary>
     [Fact]
-    public void EnumUsedInMembers_IsCollected() {
-        const string source = @"
+    public void EnumUsedInMembers_IsCollected() {        const string source = @"
 using System;
 using SafeConverter;
 public class Holder {
@@ -164,7 +190,7 @@ public class Holder {
 }";
         var (generated, errors) = Run( source );
         Assert.Empty( errors );
-        Assert.Contains( "DayOfWeekEnumMeta", generated );
+        Assert.Contains( "DayOfWeekEnumResolver", generated );
     }
 
     /// <summary>
@@ -178,12 +204,12 @@ file enum Hidden { A = 1 }
 public enum Visible { B = 2 }";
         var (generated, errors) = Run( source );
         Assert.Empty( errors );
-        Assert.DoesNotContain( "HiddenEnumMeta", generated );
-        Assert.Contains( "VisibleEnumMeta", generated );
+        Assert.DoesNotContain( "HiddenEnumResolver", generated );
+        Assert.Contains( "VisibleEnumResolver", generated );
     }
 
     /// <summary>
-    /// 忽略大小写后同名的成员只保留先声明者,避免元数据被覆盖
+    /// 忽略大小写后同名的成员只保留先声明者进入名称查找,值名称映射保持全部成员
     /// </summary>
     [Fact]
     public void TestCaseInsensitiveNameConflict_KeepsFirstMember() {
@@ -192,15 +218,17 @@ using SafeConverter;
 public enum CaseEnum { A = 1, a = 2 }";
         var (generated, errors) = Run( source );
         Assert.Empty( errors );
-        Assert.Contains( "[\"A\"] = 1", generated );
-        Assert.DoesNotContain( "[\"a\"] = 2", generated );
+        Assert.Contains( "1 => \"A\"", generated );
+        Assert.Contains( "2 => \"a\"", generated );
+        // 冲突名称组不进入长度分桶名称查找,由 BCL 回退解析
+        Assert.DoesNotContain( "case 1:", generated );
     }
 
     /// <summary>
-    /// 测试生成枚举元数据 - 名称解析改由生成期查表承担
+    /// 测试生成枚举解析器 - 名称解析改由生成期查找承担
     /// </summary>
     [Fact]
-    public void TestGeneratedMeta_NameLookup() {
+    public void TestGeneratedResolver_NameLookup() {
         // 常规枚举:按长度分桶与忽略大小写比较,数值与组合输入仍回退 BCL
         const string color = @"
 using SafeConverter;
@@ -211,49 +239,51 @@ public enum LookupColor {
 }";
         var ( generated, errors ) = Run( color );
         Assert.Empty( errors );
-        Assert.Contains( "TryParseName", generated );
+        Assert.Contains( "TryParseByName", generated );
         Assert.Contains( "switch( input.Length )", generated );
         Assert.Contains( "OrdinalIgnoreCase", generated );
         Assert.Contains( "Enum.TryParse", generated );
 
-        // 大小写冲突:查表成员集合与名称映射一致,保留先声明者
+        // 大小写冲突:名称查找保留先声明者,值名称映射保持全部成员
         const string conflict = @"
 using SafeConverter;
 public enum LookupConflict { A = 1, a = 2 }";
         var ( conflictText, conflictErrors ) = Run( conflict );
         Assert.Empty( conflictErrors );
-        Assert.Contains( "TryParseName", conflictText );
-        Assert.Contains( "[\"A\"] = 1", conflictText );
-        Assert.DoesNotContain( "[\"a\"] = 2", conflictText );
+        Assert.Contains( "TryParseByName", conflictText );
+        Assert.Contains( "1 => \"A\"", conflictText );
+        Assert.Contains( "2 => \"a\"", conflictText );
+        // 冲突名称组不进入长度分桶名称查找,由 BCL 回退解析
+        Assert.DoesNotContain( "case 1:", conflictText );
     }
 
     /// <summary>
-    /// 测试生成枚举元数据 - UTF-8 名称查表与两份强类型实现
+    /// 测试生成枚举解析器 - UTF-8 名称查找与两份强类型实现
     /// </summary>
     [Fact]
-    public void TestGeneratedMeta_Utf8NameLookup() {
+    public void TestGeneratedResolver_Utf8NameLookup() {
         const string source = @"
 using SafeConverter;
 public enum Utf8LookupColor { Red = 1, Green = 2 }";
         var ( generated, errors ) = Run( source );
         Assert.Empty( errors );
-        Assert.Contains( "IUtf8EnumMeta", generated );
-        Assert.Contains( "TryParseName", generated );
+        Assert.Contains( "IEnumUtf8NameLookup", generated );
+        Assert.Contains( "TryParseByName", generated );
         Assert.Contains( "\"Green\"u8", generated );
         Assert.Contains( "EqualsAsciiIgnoreCase", generated );
     }
 
     /// <summary>
-    /// 测试生成枚举元数据 - char 名称查表对外暴露独立契约
+    /// 测试生成枚举解析器 - char 名称查找对外暴露独立接口
     /// </summary>
     [Fact]
-    public void TestGeneratedMeta_NameLookupContract() {
+    public void TestGeneratedResolver_NameLookupContract() {
         const string source = @"
 using SafeConverter;
 public enum ContractColor { Red = 1, Green = 2 }";
         var ( generated, errors ) = Run( source );
         Assert.Empty( errors );
-        Assert.Contains( "INameEnumMeta", generated );
-        Assert.Contains( "public bool TryParseName", generated );
+        Assert.Contains( "IEnumNameLookup", generated );
+        Assert.Contains( "public bool TryParseByName", generated );
     }
 }

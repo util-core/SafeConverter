@@ -9,7 +9,7 @@ namespace SafeConverterBenchmarks;
 
 /// <summary>
 /// 辅助类覆盖:SpanCleaner、TimeSpanParser、TimeConvert、TimestampHelper、
-/// EnumHelper、EnumParser、EnumMeta 与 EnumMetaCatalog。每个公开热路径至少一项。
+/// EnumHelper、EnumParser、EnumResolver 与 EnumResolverCatalog。每个公开热路径至少一项。
 /// </summary>
 [MemoryDiagnoser]
 [GroupBenchmarksBy( BenchmarkLogicalGroupRule.ByCategory )]
@@ -20,6 +20,7 @@ public class HelperCoverageBenchmarks {
     private static readonly string _duration = "1h30m";
     private static readonly byte[] _durationUtf8 = Encoding.UTF8.GetBytes( _duration );
     private static readonly byte[] _flagsUtf8 = Encoding.UTF8.GetBytes( "Read, Write" );
+    private static readonly byte[] _numericUtf8 = Encoding.UTF8.GetBytes( BenchmarkInputs.EnumNumeric );
     private static readonly TimeConvertOptions _utcOptions = new() { IsUseUtc = true };
 
     #region SpanCleaner
@@ -206,6 +207,18 @@ public class HelperCoverageBenchmarks {
 
     [BenchmarkCategory( "enum-helper" )]
     [Benchmark]
+    public bool IsDefined_Utf8_Name() {
+        return EnumHelper.IsDefined<ProbeColor>( CoverageInputs.Utf8EnumText );
+    }
+
+    [BenchmarkCategory( "enum-helper" )]
+    [Benchmark]
+    public bool IsDefined_Utf8_Numeric() {
+        return EnumHelper.IsDefined<ProbeColor>( _numericUtf8 );
+    }
+
+    [BenchmarkCategory( "enum-helper" )]
+    [Benchmark]
     public int GetIntValue() {
         return EnumHelper.GetIntValue( ProbeColor.Green ) ?? 0;
     }
@@ -238,18 +251,6 @@ public class HelperCoverageBenchmarks {
     [Benchmark]
     public string GetDescription() {
         return EnumHelper.GetDescription( ProbeDescribedColor.Green );
-    }
-
-    [BenchmarkCategory( "enum-helper" )]
-    [Benchmark]
-    public ProbeDescribedColor ParseDescription() {
-        return EnumHelper.ParseDescription<ProbeDescribedColor>( "绿色" );
-    }
-
-    [BenchmarkCategory( "enum-helper" )]
-    [Benchmark]
-    public bool TryParseDescription() {
-        return EnumHelper.TryParseDescription<ProbeDescribedColor>( "绿色", out _ );
     }
 
     [BenchmarkCategory( "enum-helper" )]
@@ -342,6 +343,12 @@ public class HelperCoverageBenchmarks {
 
     [BenchmarkCategory( "enum-parser" )]
     [Benchmark]
+    public bool TryParse_Utf8_Numeric() {
+        return EnumParser.TryParse<ProbeColor>( _numericUtf8, out _ );
+    }
+
+    [BenchmarkCategory( "enum-parser" )]
+    [Benchmark]
     public bool TryParse_Utf8_Flags() {
         return EnumParser.TryParse<ProbeAccess>( _flagsUtf8, out _ );
     }
@@ -352,26 +359,14 @@ public class HelperCoverageBenchmarks {
 
     [BenchmarkCategory( "enum-meta" )]
     [Benchmark]
-    public int Meta_Get() {
-        return EnumMeta<ProbeColor>.Meta.NameToValueMap.Count;
-    }
-
-    [BenchmarkCategory( "enum-meta" )]
-    [Benchmark]
-    public bool TypedMeta_Get() {
-        return EnumMeta<ProbeColor>.TypedMeta != null;
+    public bool Meta_IsDefined() {
+        return EnumResolver<ProbeColor>.Meta.IsDefined( 2 );
     }
 
     [BenchmarkCategory( "enum-meta" )]
     [Benchmark]
     public bool Catalog_GetMeta() {
-        return EnumMetaCatalog.GetMeta( typeof( ProbeColor ) ) != null;
-    }
-
-    [BenchmarkCategory( "enum-meta" )]
-    [Benchmark]
-    public bool Catalog_TryAdd_Existing() {
-        return EnumMetaCatalog.TryAdd( typeof( ProbeColor ), EnumMeta<ProbeColor>.Meta );
+        return EnumResolverCatalog.GetMeta( typeof( ProbeColor ) ) != null;
     }
 
     #endregion

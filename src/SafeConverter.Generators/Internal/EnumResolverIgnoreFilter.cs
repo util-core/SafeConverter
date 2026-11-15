@@ -1,9 +1,9 @@
 namespace SafeConverter.Generators.Internal;
 
 /// <summary>
-/// 枚举元数据忽略过滤器
+/// 枚举解析器忽略过滤器
 /// </summary>
-internal sealed class EnumMetaIgnoreFilter {
+internal sealed class EnumResolverIgnoreFilter {
     /// <summary>
     /// 忽略模式,类型全名模式与程序集名模式,值相等用于增量缓存
     /// </summary>
@@ -27,7 +27,7 @@ internal sealed class EnumMetaIgnoreFilter {
     /// 按忽略模式初始化过滤器
     /// </summary>
     /// <param name="patterns">程序集级特性声明的忽略模式</param>
-    public EnumMetaIgnoreFilter( IgnorePatterns patterns ) {
+    public EnumResolverIgnoreFilter( IgnorePatterns patterns ) {
         _typePatterns = patterns.TypePatterns.ToBuilder().ToList();
         _assemblyPatterns = patterns.AssemblyPatterns.ToBuilder().ToList();
     }
@@ -40,7 +40,7 @@ internal sealed class EnumMetaIgnoreFilter {
         var typePatterns = new List<string>();
         var assemblyPatterns = new List<string>();
         foreach( var attribute in compilation.Assembly.GetAttributes() ) {
-            if( attribute.AttributeClass?.ToDisplayString() != EnumMetaNames.IgnoreAttribute )
+            if( attribute.AttributeClass?.ToDisplayString() != EnumResolverNames.IgnoreAttribute )
                 continue;
             foreach( var argument in attribute.ConstructorArguments ) {
                 if( argument.Value is ITypeSymbol type )

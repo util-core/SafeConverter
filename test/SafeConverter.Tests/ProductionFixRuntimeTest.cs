@@ -173,19 +173,13 @@ public class ProductionFixRuntimeTest {
     #region 功能缺口:枚举描述
 
     /// <summary>
-    /// 枚举描述 API 应读取生成元数据的 ValueToDescriptionMap
+    /// 枚举描述 API 应走生成解析器的描述查找
     /// </summary>
     [Fact]
-    public void P3_EnumDescription_GetAndParse() {
+    public void P3_EnumDescription_Get() {
         Assert.Equal( "B2", EnumHelper.GetDescription( EnumSample.B ) );
         Assert.Equal( "Red", EnumHelper.GetDescription( TestColor.Red ) );
         Assert.Null( EnumHelper.GetDescription( ( R3FixNonFlags )4 ) );
-
-        Assert.Equal( EnumSample.B, EnumHelper.ParseDescription<EnumSample>( "B2" ) );
-        Assert.True( EnumHelper.TryParseDescription( "b2", out EnumSample parsed ) );
-        Assert.Equal( EnumSample.B, parsed );
-        Assert.False( EnumHelper.TryParseDescription<EnumSample>( "not-exists", out _ ) );
-        Assert.Equal( default, EnumHelper.ParseDescription<EnumSample>( "not-exists" ) );
     }
 
     #endregion

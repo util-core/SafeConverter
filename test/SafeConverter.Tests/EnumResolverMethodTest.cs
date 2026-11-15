@@ -1,0 +1,117 @@
+using System.Reflection;
+using SafeConverter.Enums;
+
+namespace SafeConverter.Tests;
+
+/// <summary>
+/// 枚举元数据 switch 方法测试
+/// </summary>
+[Collection( "ZeroAllocation" )]
+public class EnumResolverMethodTest {
+
+    #region IsDefined
+
+    /// <summary>
+    /// 测试判断原始值 - 精确成员命中,未定义拒绝
+    /// </summary>
+    [Fact]
+    public void TestIsDefined_MemberAndUndefined() {
+        IEnumResolver meta = EnumResolver<TestColor>.Meta;
+        Assert.True( meta.IsDefined( 1 ) );
+        Assert.True( meta.IsDefined( 3 ) );
+        Assert.False( meta.IsDefined( 4 ) );
+        Assert.False( meta.IsDefined( 999 ) );
+    }
+
+    /// <summary>
+    /// 测试判断原始值 - Flags 精确成员与合法组合命中,越界位拒绝
+    /// </summary>
+    [Fact]
+    public void TestIsDefined_FlagsCombination() {
+        IEnumResolver meta = EnumResolver<TestFlags>.Meta;
+        Assert.True( meta.IsDefined( 1 ) );
+        Assert.True( meta.IsDefined( 3 ) );
+        Assert.False( meta.IsDefined( 8 ) );
+    }
+
+    /// <summary>
+    /// 测试判断原始值 - long 底层大值不截断
+    /// </summary>
+    [Fact]
+    public void TestIsDefined_LongUnderlying() {
+        IEnumResolver meta = EnumResolver<TestLong>.Meta;
+        Assert.True( meta.IsDefined( long.MaxValue ) );
+        Assert.False( meta.IsDefined( long.MaxValue - 1 ) );
+    }
+
+    #endregion
+
+    #region TryGetName
+
+    /// <summary>
+    /// 测试取名称 - 命中返回成员名,未定义返回 false
+    /// </summary>
+    [Fact]
+    public void TestTryGetName_MemberAndUndefined() {
+        IEnumResolver meta = EnumResolver<TestColor>.Meta;
+        Assert.True( meta.TryGetName( 2, out string name ) );
+        Assert.Equal( "Green", name );
+        Assert.False( meta.TryGetName( 999, out _ ) );
+    }
+
+    #endregion
+
+    #region TryGetDescription
+
+    /// <summary>
+    /// 测试取描述 - 有 Description 用描述,无 Description 回退枚举名,未定义返回 false
+    /// </summary>
+    [Fact]
+    public void TestTryGetDescription_DescriptionAndFallback() {
+        IEnumResolver meta = EnumResolver<EnumSample>.Meta;
+        Assert.True( meta.TryGetDescription( 2, out string described ) );
+        Assert.Equal( "B2", described );
+        Assert.True( meta.TryGetDescription( 1, out string fallback ) );
+        Assert.Equal( "A", fallback );
+        Assert.False( meta.TryGetDescription( 999, out _ ) );
+    }
+
+    #endregion
+
+    #region 产物形态护栏
+
+    /// <summary>
+    /// 测试产物形态 - 生成解析器不再包含字典字段与 map 属性
+    /// </summary>
+    [Fact]
+    public void TestGeneratedResolver_HasNoDictionaryFields() {
+        Type resolverType = EnumResolver<TestColor>.Meta.GetType();
+        var fieldNames = resolverType.GetFields( BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance )
+            .Select( item => item.Name ).ToArray();
+        Assert.DoesNotContain( fieldNames, item =>
+            item.Contains( "nameToValue" ) || item.Contains( "valueToName" ) || item.Contains( "valueToDescription" ) );
+        Assert.Null( resolverType.GetProperty( "NameToValueMap" ) );
+        Assert.Null( resolverType.GetProperty( "ValueToNameMap" ) );
+        Assert.Null( resolverType.GetProperty( "ValueToDescriptionMap" ) );
+    }
+
+    /// <summary>
+    /// 测试分配 - 定义校验/取名称/取描述全部零分配
+    /// </summary>
+    [Fact]
+    public void TestMethods_AllocationFree() {
+        IEnumResolver meta = EnumResolver<EnumSample>.Meta;
+        meta.IsDefined( 2 );
+        meta.TryGetName( 2, out _ );
+        meta.TryGetDescription( 2, out _ );
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for( int i = 0; i < 10000; i++ ) {
+            meta.IsDefined( 2 );
+            meta.TryGetName( 2, out _ );
+            meta.TryGetDescription( 2, out _ );
+        }
+        Assert.Equal( 0, GC.GetAllocatedBytesForCurrentThread() - before );
+    }
+
+    #endregion
+}
