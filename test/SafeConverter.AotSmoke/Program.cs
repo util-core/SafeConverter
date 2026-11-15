@@ -20,11 +20,11 @@ public static class Program {
     /// 运行关键路径,全部通过返回 0
     /// </summary>
     public static int Main() {
-        Require( EnumResolver<AotColor>.Meta != null, "module initializer registered meta" );
+        Require( EnumResolvers<AotColor>.Resolver != null, "module initializer registered resolver" );
         Require( BufferConvert.ToBytesFromHex( "DE-AD" ).AsSpan().SequenceEqual( new byte[] { 0xDE, 0xAD } ), "hex bytes" );
         Require( SafeConvert.TryTo( "123", out int value ) && value == 123, "try to" );
-        Require( EnumHelper.IsDefined<AotColor>( 2 ), "is defined" );
-        Require( EnumHelper.GetDescription( AotColor.Green ) == "Green", "description" );
+        Require( EnumParser.IsDefined<AotColor>( 2 ), "is defined" );
+        Require( EnumParser.GetDescription( AotColor.Green ) == "Green", "description" );
         return 0;
     }
 

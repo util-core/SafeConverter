@@ -44,18 +44,32 @@ public class CoverageGapTest {
 
     #endregion
 
-    #region EnumHelper 低覆盖分支
+    #region EnumParser 低覆盖分支
 
     /// <summary>
     /// 测试非 int 底层枚举的 int 解析与泛型数值解析
     /// </summary>
     [Fact]
-    public void EnumHelper_ParseNumericPaths_Work() {
-        Assert.Equal( FixLongEnum.Small, EnumHelper.Parse<FixLongEnum>( 1 ) );
-        Assert.Equal( FixLongEnum.Big, EnumHelper.Parse<long, FixLongEnum>( long.MaxValue ) );
-        Assert.Equal( FixLongEnum.Big, EnumHelper.Parse<object, FixLongEnum>( long.MaxValue ) );
-        Assert.Equal( FixULongEnum.Big, EnumHelper.Parse<ulong, FixULongEnum>( ulong.MaxValue ) );
-        Assert.Equal( FixUIntEnum.Big, EnumHelper.Parse<uint, FixUIntEnum>( 4_000_000_000U ) );
+    public void EnumParser_TryParseNumericPaths_Work() {
+        Assert.True( EnumParser.TryParse<FixLongEnum>( 1, out var intValue ) && intValue == FixLongEnum.Small );
+        Assert.True( EnumParser.TryParse<long, FixLongEnum>( long.MaxValue, out var longValue ) && longValue == FixLongEnum.Big );
+        Assert.True( EnumParser.TryParse<object, FixLongEnum>( long.MaxValue, out var objectValue ) && objectValue == FixLongEnum.Big );
+        Assert.True( EnumParser.TryParse<ulong, FixULongEnum>( ulong.MaxValue, out var ulongValue ) && ulongValue == FixULongEnum.Big );
+        Assert.True( EnumParser.TryParse<uint, FixUIntEnum>( 4_000_000_000U, out var uintValue ) && uintValue == FixUIntEnum.Big );
+    }
+
+    /// <summary>
+    /// 测试文本数值解析:宽值/负值/前导零命中,非纯数字与混合组合保持 BCL 组合语义
+    /// </summary>
+    [Fact]
+    public void EnumParser_TryParse_TextNumeric_Work() {
+        Assert.True( EnumParser.TryParse<TestULong>( "18446744073709551615", out var big ) && big == TestULong.Big );
+        Assert.True( EnumParser.TryParse<TestSigned>( "-3", out var negative ) && negative == TestSigned.Negative );
+        Assert.True( EnumParser.TryParse<TestColor>( "003", out var zeros ) && zeros == TestColor.Blue );
+        Assert.False( EnumParser.TryParse<TestColor>( "2abc", out _ ) );
+        // BCL 组合解析只支持纯名称列表,数字出现在逗号列表一律拒绝(探针实测),行为保持一致
+        Assert.False( EnumParser.TryParse<TestFlags>( "1, B", out _ ) );
+        Assert.False( EnumParser.TryParse<TestColor>( "99", out _ ) );
     }
 
     #endregion

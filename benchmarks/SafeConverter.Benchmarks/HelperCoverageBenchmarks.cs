@@ -9,7 +9,7 @@ namespace SafeConverterBenchmarks;
 
 /// <summary>
 /// 辅助类覆盖:SpanCleaner、TimeSpanParser、TimeConvert、TimestampHelper、
-/// EnumHelper、EnumParser、EnumResolver 与 EnumResolverCatalog。每个公开热路径至少一项。
+/// EnumParser、EnumResolver 与 EnumResolverCatalog。每个公开热路径至少一项。
 /// </summary>
 [MemoryDiagnoser]
 [GroupBenchmarksBy( BenchmarkLogicalGroupRule.ByCategory )]
@@ -191,90 +191,78 @@ public class HelperCoverageBenchmarks {
 
     #endregion
 
-    #region EnumHelper
+    #region EnumParser
 
-    [BenchmarkCategory( "enum-helper" )]
+    [BenchmarkCategory( "enum-parser" )]
     [Benchmark]
     public bool IsDefined_Int() {
-        return EnumHelper.IsDefined<ProbeColor>( 2 );
+        return EnumParser.IsDefined<ProbeColor>( 2 );
     }
 
-    [BenchmarkCategory( "enum-helper" )]
+    [BenchmarkCategory( "enum-parser" )]
     [Benchmark]
     public bool IsDefined_String() {
-        return EnumHelper.IsDefined<ProbeColor>( CoverageInputs.EnumText );
+        return EnumParser.IsDefined<ProbeColor>( CoverageInputs.EnumText );
     }
 
-    [BenchmarkCategory( "enum-helper" )]
+    [BenchmarkCategory( "enum-parser" )]
     [Benchmark]
     public bool IsDefined_Utf8_Name() {
-        return EnumHelper.IsDefined<ProbeColor>( CoverageInputs.Utf8EnumText );
+        return EnumParser.IsDefined<ProbeColor>( CoverageInputs.Utf8EnumText );
     }
 
-    [BenchmarkCategory( "enum-helper" )]
+    [BenchmarkCategory( "enum-parser" )]
     [Benchmark]
     public bool IsDefined_Utf8_Numeric() {
-        return EnumHelper.IsDefined<ProbeColor>( _numericUtf8 );
+        return EnumParser.IsDefined<ProbeColor>( _numericUtf8 );
     }
 
-    [BenchmarkCategory( "enum-helper" )]
-    [Benchmark]
-    public int GetIntValue() {
-        return EnumHelper.GetIntValue( ProbeColor.Green ) ?? 0;
-    }
-
-    [BenchmarkCategory( "enum-helper" )]
+    [BenchmarkCategory( "enum-parser" )]
     [Benchmark]
     public int GetValue_Instance() {
-        return EnumHelper.GetValue( ProbeColor.Green ) ?? 0;
+        return EnumParser.GetValue( ProbeColor.Green ) ?? 0;
     }
 
-    [BenchmarkCategory( "enum-helper" )]
+    [BenchmarkCategory( "enum-parser" )]
     [Benchmark]
     public int GetValue_Object() {
-        return EnumHelper.GetValue<ProbeColor>( (object)ProbeColor.Green ) ?? 0;
+        return EnumParser.GetValue<ProbeColor>( (object)ProbeColor.Green ) ?? 0;
     }
 
-    [BenchmarkCategory( "enum-helper" )]
+    [BenchmarkCategory( "enum-parser" )]
     [Benchmark]
     public int GetValue_Type_Object() {
-        return EnumHelper.GetValue( typeof( ProbeColor ), CoverageInputs.BoxedEnumText ) ?? 0;
+        return EnumParser.GetValue( typeof( ProbeColor ), CoverageInputs.BoxedEnumText ) ?? 0;
     }
 
-    [BenchmarkCategory( "enum-helper" )]
-    [Benchmark]
-    public int GetIntValueFromObject() {
-        return EnumHelper.GetIntValueFromObject( ProbeColor.Green ) ?? 0;
-    }
-
-    [BenchmarkCategory( "enum-helper" )]
+    [BenchmarkCategory( "enum-parser" )]
     [Benchmark]
     public string GetDescription() {
-        return EnumHelper.GetDescription( ProbeDescribedColor.Green );
+        return EnumParser.GetDescription( ProbeDescribedColor.Green );
     }
 
-    [BenchmarkCategory( "enum-helper" )]
+    [BenchmarkCategory( "enum-parser" )]
     [Benchmark]
-    public ProbeColor Parse_Span() {
-        return EnumHelper.Parse<ProbeColor>( CoverageInputs.EnumText.AsSpan() );
+    public bool TryParse_Span() {
+        return EnumParser.TryParse<ProbeColor>( CoverageInputs.EnumText.AsSpan(), out _ );
     }
 
-    [BenchmarkCategory( "enum-helper" )]
+    [BenchmarkCategory( "enum-parser" )]
     [Benchmark]
-    public ProbeColor Parse_Int() {
-        return EnumHelper.Parse<ProbeColor>( 2 );
+    public bool TryParse_Int() {
+        return EnumParser.TryParse<ProbeColor>( 2, out _ );
     }
 
-    [BenchmarkCategory( "enum-helper" )]
+    [BenchmarkCategory( "enum-parser" )]
     [Benchmark]
-    public ProbeColor Parse_Generic() {
-        return EnumHelper.Parse<int, ProbeColor>( 2 );
+    public bool TryParse_Generic() {
+        return EnumParser.TryParse<int, ProbeColor>( 2, out _ );
     }
 
-    [BenchmarkCategory( "enum-helper" )]
+    [BenchmarkCategory( "enum-parser" )]
     [Benchmark]
-    public ProbeColor ParseFromObject() {
-        return EnumHelper.ParseFromObject<ProbeColor>( CoverageInputs.BoxedEnumText );
+    public bool TryParseFromObject() {
+        return EnumParser.TryParseFromObject<ProbeColor>( CoverageInputs.BoxedEnumText, out _ );
     }
 
     #endregion
@@ -289,14 +277,8 @@ public class HelperCoverageBenchmarks {
 
     [BenchmarkCategory( "enum-parser" )]
     [Benchmark]
-    public ProbeColor Parse_Name() {
-        return EnumParser.Parse<ProbeColor>( CoverageInputs.EnumText.AsSpan() );
-    }
-
-    [BenchmarkCategory( "enum-parser" )]
-    [Benchmark]
-    public ProbeColor Parse_Utf8_Name() {
-        return EnumParser.Parse<ProbeColor>( CoverageInputs.Utf8EnumText );
+    public bool TryParse_Utf8_Name() {
+        return EnumParser.TryParse<ProbeColor>( CoverageInputs.Utf8EnumText, out _ );
     }
 
     [BenchmarkCategory( "enum-parser" )]
@@ -331,18 +313,6 @@ public class HelperCoverageBenchmarks {
 
     [BenchmarkCategory( "enum-parser" )]
     [Benchmark]
-    public bool TryParse_Invalid() {
-        return EnumParser.TryParse<ProbeColor>( CoverageInputs.InvalidEnumText.AsSpan(), out _ );
-    }
-
-    [BenchmarkCategory( "enum-parser" )]
-    [Benchmark]
-    public bool TryParse_Utf8_Name() {
-        return EnumParser.TryParse<ProbeColor>( CoverageInputs.Utf8EnumText, out _ );
-    }
-
-    [BenchmarkCategory( "enum-parser" )]
-    [Benchmark]
     public bool TryParse_Utf8_Numeric() {
         return EnumParser.TryParse<ProbeColor>( _numericUtf8, out _ );
     }
@@ -355,18 +325,18 @@ public class HelperCoverageBenchmarks {
 
     #endregion
 
-    #region Enum meta
+    #region Enum resolver
 
-    [BenchmarkCategory( "enum-meta" )]
+    [BenchmarkCategory( "enum-resolver" )]
     [Benchmark]
-    public bool Meta_IsDefined() {
-        return EnumResolver<ProbeColor>.Meta.IsDefined( 2 );
+    public bool Resolver_IsDefined() {
+        return EnumResolvers<ProbeColor>.Resolver.IsDefined( 2 );
     }
 
-    [BenchmarkCategory( "enum-meta" )]
+    [BenchmarkCategory( "enum-resolver" )]
     [Benchmark]
-    public bool Catalog_GetMeta() {
-        return EnumResolverCatalog.GetMeta( typeof( ProbeColor ) ) != null;
+    public bool Catalog_GetResolver() {
+        return EnumResolverCatalog.GetResolver( typeof( ProbeColor ) ) != null;
     }
 
     #endregion

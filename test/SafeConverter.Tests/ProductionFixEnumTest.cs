@@ -40,15 +40,15 @@ public class ProductionFixEnumTest {
     /// </summary>
     [Fact]
     public void P1_2_GetValue_RejectsUndefinedValuesOnEveryPath() {
-        Assert.Null( EnumHelper.GetValue( typeof( R3FixNonFlags ), 4 ) );
-        Assert.Null( EnumHelper.GetValue( typeof( R3FixNonFlags ), "4" ) );
-        Assert.Null( EnumHelper.GetValue<R3FixNonFlags>( 4 ) );
-        Assert.Null( EnumHelper.GetValue<R3FixNonFlags>( (object)4 ) );
-        Assert.Null( EnumHelper.GetValue<R3FixNonFlags>( (R3FixNonFlags)4 ) );
+        Assert.Null( EnumParser.GetValue( typeof( R3FixNonFlags ), 4 ) );
+        Assert.Null( EnumParser.GetValue( typeof( R3FixNonFlags ), "4" ) );
+        Assert.Null( EnumParser.GetValue<R3FixNonFlags>( 4 ) );
+        Assert.Null( EnumParser.GetValue<R3FixNonFlags>( (object)4 ) );
+        Assert.Null( EnumParser.GetValue<R3FixNonFlags>( (R3FixNonFlags)4 ) );
 
-        Assert.Equal( 2, EnumHelper.GetValue( typeof( R3FixNonFlags ), 2 ) );
-        Assert.Equal( 2, EnumHelper.GetValue<R3FixNonFlags>( (object)R3FixNonFlags.B ) );
-        Assert.Equal( 2, EnumHelper.GetValue<R3FixNonFlags>( R3FixNonFlags.B ) );
+        Assert.Equal( 2, EnumParser.GetValue( typeof( R3FixNonFlags ), 2 ) );
+        Assert.Equal( 2, EnumParser.GetValue<R3FixNonFlags>( (object)R3FixNonFlags.B ) );
+        Assert.Equal( 2, EnumParser.GetValue<R3FixNonFlags>( R3FixNonFlags.B ) );
     }
 
     /// <summary>
@@ -56,10 +56,10 @@ public class ProductionFixEnumTest {
     /// </summary>
     [Fact]
     public void P1_2_GetValue_RejectsForeignEnumType() {
-        Assert.Null( EnumHelper.GetValue<R3FixNonFlags>( R3FixOtherEnum.Z ) );
-        Assert.Null( EnumHelper.GetValue<R3FixNonFlags>( (object)R3FixOtherEnum.Z ) );
-        Assert.Null( EnumHelper.GetValue( typeof( R3FixNonFlags ), (object)R3FixOtherEnum.Z ) );
-        Assert.Null( EnumHelper.GetValue( typeof( R3FixNonFlags ), R3FixOtherEnum.Z ) );
+        Assert.Null( EnumParser.GetValue<R3FixNonFlags>( R3FixOtherEnum.Z ) );
+        Assert.Null( EnumParser.GetValue<R3FixNonFlags>( (object)R3FixOtherEnum.Z ) );
+        Assert.Null( EnumParser.GetValue( typeof( R3FixNonFlags ), (object)R3FixOtherEnum.Z ) );
+        Assert.Null( EnumParser.GetValue( typeof( R3FixNonFlags ), R3FixOtherEnum.Z ) );
     }
 
     /// <summary>
@@ -67,10 +67,10 @@ public class ProductionFixEnumTest {
     /// </summary>
     [Fact]
     public void P1_2_GetValue_AcceptsValidFlagsCombination() {
-        Assert.Equal( 3, EnumHelper.GetValue<R3FixFlagsNoComposite>( 3 ) );
-        Assert.Equal( 3, EnumHelper.GetValue<R3FixFlagsNoComposite>( (object)3 ) );
-        Assert.Equal( 3, EnumHelper.GetValue<R3FixFlagsNoComposite>( R3FixFlagsNoComposite.A | R3FixFlagsNoComposite.B ) );
-        Assert.Null( EnumHelper.GetValue<R3FixFlagsNoComposite>( 8 ) );
+        Assert.Equal( 3, EnumParser.GetValue<R3FixFlagsNoComposite>( 3 ) );
+        Assert.Equal( 3, EnumParser.GetValue<R3FixFlagsNoComposite>( (object)3 ) );
+        Assert.Equal( 3, EnumParser.GetValue<R3FixFlagsNoComposite>( R3FixFlagsNoComposite.A | R3FixFlagsNoComposite.B ) );
+        Assert.Null( EnumParser.GetValue<R3FixFlagsNoComposite>( 8 ) );
     }
 
     #endregion

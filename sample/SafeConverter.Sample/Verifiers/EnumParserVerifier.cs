@@ -33,11 +33,11 @@ public static class EnumParserVerifier {
     /// 验证字符 span 解析:名称、数值、Flags 组合与非法输入
     /// </summary>
     private static void VerifyParseCharSpan() {
-        Require( EnumParser.Parse<SampleStatus>( "Running".AsSpan() ) == SampleStatus.Running, "EnumParser.Parse(span) 名称" );
-        Require( EnumParser.Parse<SampleStatus>( " running ".AsSpan() ) == SampleStatus.Running, "EnumParser.Parse(span) 忽略大小写与空白" );
-        Require( EnumParser.Parse<SampleStatus>( "2".AsSpan() ) == SampleStatus.Succeeded, "EnumParser.Parse(span) 按值" );
-        Require( EnumParser.Parse<SampleStatus>( "99".AsSpan() ) == default( SampleStatus ), "EnumParser.Parse(span) 未定义值" );
-        Require( EnumParser.Parse<SampleStatus>( "PendingX".AsSpan() ) == default( SampleStatus ), "EnumParser.Parse(span) 未知名称" );
+        Require( EnumParser.TryParse<SampleStatus>( "Running".AsSpan(), out var p36 ) && p36 == SampleStatus.Running, "EnumParser.TryParse(span) 名称" );
+        Require( EnumParser.TryParse<SampleStatus>( " running ".AsSpan(), out var p37 ) && p37 == SampleStatus.Running, "EnumParser.TryParse(span) 忽略大小写与空白" );
+        Require( EnumParser.TryParse<SampleStatus>( "2".AsSpan(), out var p38 ) && p38 == SampleStatus.Succeeded, "EnumParser.TryParse(span) 按值" );
+        Require( !EnumParser.TryParse<SampleStatus>( "99".AsSpan(), out _ ), "EnumParser.TryParse(span) 未定义值" );
+        Require( !EnumParser.TryParse<SampleStatus>( "PendingX".AsSpan(), out _ ), "EnumParser.TryParse(span) 未知名称" );
         Require( EnumParser.TryParse<SampleStatus>( "\"running\"".AsSpan(), out var quoted ) && quoted == SampleStatus.Running, "EnumParser.TryParse 去除引号" );
         Require( EnumParser.TryParse<SampleByteEnum>( "Max".AsSpan(), out var byteParsed ) && byteParsed == SampleByteEnum.Max, "EnumParser.TryParse byte 枚举" );
         Require( EnumParser.TryParse<SampleSByteEnum>( "-2".AsSpan(), out var sbyteParsed ) && sbyteParsed == SampleSByteEnum.Negative, "EnumParser.TryParse sbyte 负值" );
@@ -60,7 +60,7 @@ public static class EnumParserVerifier {
     /// 验证 UTF-8 字节解析:ASCII 查找、数值文本与非 ASCII 回退
     /// </summary>
     private static void VerifyParseUtf8() {
-        Require( EnumParser.Parse<SampleStatus>( _bytes ) == default( SampleStatus ), "EnumParser.Parse(bytes) 全零缓冲区" );
+        Require( !EnumParser.TryParse<SampleStatus>( _bytes, out _ ), "EnumParser.TryParse(bytes) 全零缓冲区" );
         Require( EnumParser.TryParse<SampleStatus>( Encoding.UTF8.GetBytes( "Running" ), out var named ) && named == SampleStatus.Running, "EnumParser.TryParse(bytes) 名称查找" );
         Require( EnumParser.TryParse<SampleStatus>( Encoding.UTF8.GetBytes( "RUNNING" ), out var upper ) && upper == SampleStatus.Running, "EnumParser.TryParse(bytes) 忽略大小写" );
         Require( EnumParser.TryParse<SampleByteEnum>( Encoding.UTF8.GetBytes( "Max" ), out var byteParsed ) && byteParsed == SampleByteEnum.Max, "EnumParser.TryParse(bytes) byte 枚举" );
@@ -81,7 +81,7 @@ public static class EnumParserVerifier {
     private static void VerifyNullableAndSpecial() {
         Require( EnumParser.TryParse<SampleStatus?>( "running".AsSpan(), out var nullable ) && nullable == SampleStatus.Running, "EnumParser.TryParse 可空枚举" );
         Require( EnumParser.TryParse<SampleStatus?>( "99".AsSpan(), out var nullableMiss ) == false && nullableMiss == null, "EnumParser.TryParse 可空枚举未定义值" );
-        Require( EnumParser.Parse<SampleCaseConflictEnum>( "Value".AsSpan() ) == SampleCaseConflictEnum.Value, "EnumParser.Parse 大小写冲突精确名" );
+        Require( EnumParser.TryParse<SampleCaseConflictEnum>( "Value".AsSpan(), out var p84 ) && p84 == SampleCaseConflictEnum.Value, "EnumParser.TryParse 大小写冲突精确名" );
         Require( EnumParser.TryParse<SampleCaseConflictEnum>( "Nope".AsSpan(), out _ ) == false, "EnumParser.TryParse 大小写冲突未知名称" );
     }
 

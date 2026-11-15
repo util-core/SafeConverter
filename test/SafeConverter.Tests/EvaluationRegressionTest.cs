@@ -37,9 +37,9 @@ public class EvaluationRegressionTest {
     /// P0:按名称取值不能再递归回自身
     /// </summary>
     [Fact]
-    public void P0_EnumHelper_GetValue_ByName_DoesNotRecurse() {
-        Assert.Equal( 2, EnumHelper.GetValue<TestColor>( (object)"Green" ) );
-        Assert.Equal( 2, EnumHelper.GetValue<TestColor>( (object)"green" ) );
+    public void P0_EnumParser_GetValue_ByName_DoesNotRecurse() {
+        Assert.Equal( 2, EnumParser.GetValue<TestColor>( (object)"Green" ) );
+        Assert.Equal( 2, EnumParser.GetValue<TestColor>( (object)"green" ) );
     }
 
     #endregion
@@ -193,12 +193,12 @@ public class EvaluationRegressionTest {
     /// </summary>
     [Fact]
     public void P2_EnumResolverCatalog_ConcurrentRegistration_DoesNotThrow() {
-        IEnumResolver meta = EnumResolver<TestColor>.Meta;
+        IEnumResolver resolver = EnumResolvers<TestColor>.Resolver;
         Parallel.For( 0, 8, _ => {
             for( int i = 0; i < 500; i++ )
-                EnumResolverCatalog.Add( typeof( TestColor ), meta );
+                EnumResolverCatalog.Add( typeof( TestColor ), resolver );
         } );
-        Assert.NotNull( EnumResolverCatalog.GetMeta( typeof( TestColor ) ) );
+        Assert.NotNull( EnumResolverCatalog.GetResolver( typeof( TestColor ) ) );
     }
 
     #endregion

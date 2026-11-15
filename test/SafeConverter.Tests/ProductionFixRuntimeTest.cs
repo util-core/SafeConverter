@@ -177,9 +177,9 @@ public class ProductionFixRuntimeTest {
     /// </summary>
     [Fact]
     public void P3_EnumDescription_Get() {
-        Assert.Equal( "B2", EnumHelper.GetDescription( EnumSample.B ) );
-        Assert.Equal( "Red", EnumHelper.GetDescription( TestColor.Red ) );
-        Assert.Null( EnumHelper.GetDescription( ( R3FixNonFlags )4 ) );
+        Assert.Equal( "B2", EnumParser.GetDescription( EnumSample.B ) );
+        Assert.Equal( "Red", EnumParser.GetDescription( TestColor.Red ) );
+        Assert.Null( EnumParser.GetDescription( ( R3FixNonFlags )4 ) );
     }
 
     #endregion

@@ -267,7 +267,7 @@ using SafeConverter;
 public enum Utf8LookupColor { Red = 1, Green = 2 }";
         var ( generated, errors ) = Run( source );
         Assert.Empty( errors );
-        Assert.Contains( "IEnumUtf8NameLookup", generated );
+        Assert.Contains( "IEnumResolver<", generated );
         Assert.Contains( "TryParseByName", generated );
         Assert.Contains( "\"Green\"u8", generated );
         Assert.Contains( "EqualsAsciiIgnoreCase", generated );
@@ -283,7 +283,7 @@ using SafeConverter;
 public enum ContractColor { Red = 1, Green = 2 }";
         var ( generated, errors ) = Run( source );
         Assert.Empty( errors );
-        Assert.Contains( "IEnumNameLookup", generated );
+        Assert.Contains( "IEnumResolver<", generated );
         Assert.Contains( "public bool TryParseByName", generated );
     }
 }

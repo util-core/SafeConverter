@@ -13,7 +13,7 @@ public enum ProbeColor {
 }
 
 /// <summary>
-/// 带描述的枚举,用于覆盖 EnumHelper.GetDescription。
+/// 带描述的枚举,用于覆盖 EnumParser.GetDescription。
 /// </summary>
 public enum ProbeDescribedColor {
     [Description( "红色" )]

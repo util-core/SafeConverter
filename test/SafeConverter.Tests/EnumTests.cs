@@ -117,8 +117,8 @@ public class EnumTests {
     [Fact]
     public void TestEnumResolverCache() {
         // 一次固化:Meta 可缓存
-        Assert.NotNull( EnumResolver<TestColor>.Meta );
-        Assert.True( EnumResolver<TestColor>.Meta.IsDefined( 2 ) );
+        Assert.NotNull( EnumResolvers<TestColor>.Resolver );
+        Assert.True( EnumResolvers<TestColor>.Resolver.IsDefined( 2 ) );
     }
 
     #endregion
@@ -137,14 +137,16 @@ public class EnumTests {
     }
 
     [Fact]
-    public void TestNoMetaGetIntValueReturnsNull() {
-        Assert.Null( EnumHelper.GetIntValue( IgnoredColor.Yellow ) );
+    public void TestNoMetaGetValueRejectsUnregistered() {
+        // 必须校验是否定义:未注册枚举无法校验,一律返回 null
+        Assert.Null( EnumParser.GetValue( IgnoredColor.Yellow ) );
+        Assert.Null( EnumParser.GetValue<object>( IgnoredColor.Yellow ) );
+        Assert.Null( EnumParser.GetValue( typeof( IgnoredColor ), (object)IgnoredColor.Yellow ) );
     }
 
     [Fact]
     public void TestNoMetaNonEnumType() {
         Assert.False( EnumParser.TryParse<int>( "1", out _ ) );
-        Assert.Null( EnumHelper.GetIntValue( 5 ) );
     }
 
     [Fact]

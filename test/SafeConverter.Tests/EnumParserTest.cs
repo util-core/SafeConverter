@@ -4,9 +4,10 @@ using SafeConverter.Tests;
 namespace SafeConverter;
 
 /// <summary>
-/// 枚举转换辅助测试
+/// 枚举解析器测试
 /// </summary>
-public class EnumHelperTest {
+[Collection( "ZeroAllocation" )]
+public class EnumParserTest {
 
     #region IsDefinedValue
 
@@ -15,9 +16,9 @@ public class EnumHelperTest {
     /// </summary>
     [Fact]
     public void TestIsDefinedValue_GeneratedNonFlags() {
-        IEnumResolver meta = EnumResolver<TestColor>.Meta;
-        Assert.True( EnumHelper.IsDefinedValue( meta, 1 ) );
-        Assert.False( EnumHelper.IsDefinedValue( meta, 999 ) );
+        IEnumResolver resolver = EnumResolvers<TestColor>.Resolver;
+        Assert.True( EnumParser.IsDefinedValue( resolver, 1 ) );
+        Assert.False( EnumParser.IsDefinedValue( resolver, 999 ) );
     }
 
     /// <summary>
@@ -25,9 +26,9 @@ public class EnumHelperTest {
     /// </summary>
     [Fact]
     public void TestIsDefinedValue_GeneratedFlagsCombination() {
-        IEnumResolver meta = EnumResolver<TestFlags>.Meta;
-        Assert.True( EnumHelper.IsDefinedValue( meta, 3 ) );
-        Assert.False( EnumHelper.IsDefinedValue( meta, 8 ) );
+        IEnumResolver resolver = EnumResolvers<TestFlags>.Resolver;
+        Assert.True( EnumParser.IsDefinedValue( resolver, 3 ) );
+        Assert.False( EnumParser.IsDefinedValue( resolver, 8 ) );
     }
 
     /// <summary>
@@ -36,10 +37,10 @@ public class EnumHelperTest {
     [Fact]
     public void TestIsDefinedValue_GeneratedDictionaryIsAllocationFree() {
         for( int i = 0; i < 1000; i++ )
-            EnumHelper.IsDefinedValue( EnumResolver<TestColor>.Meta, 1 );
+            EnumParser.IsDefinedValue( EnumResolvers<TestColor>.Resolver, 1 );
         long before = GC.GetAllocatedBytesForCurrentThread();
         for( int i = 0; i < 10000; i++ )
-            EnumHelper.IsDefinedValue( EnumResolver<TestColor>.Meta, 1 );
+            EnumParser.IsDefinedValue( EnumResolvers<TestColor>.Resolver, 1 );
         Assert.Equal( 0, GC.GetAllocatedBytesForCurrentThread() - before );
     }
 
@@ -52,15 +53,15 @@ public class EnumHelperTest {
     /// </summary>
     [Fact]
     public void TestIsDefined_Utf8_NameAndNumeric() {
-        Assert.True( EnumHelper.IsDefined<TestColor>( "Green"u8 ) );
-        Assert.True( EnumHelper.IsDefined<TestColor>( "2"u8 ) );
-        Assert.True( EnumHelper.IsDefined<TestColor>( "gReEn"u8 ) );
-        Assert.True( EnumHelper.IsDefined<TestFlags>( "A, B"u8 ) );
-        Assert.False( EnumHelper.IsDefined<TestColor>( "99"u8 ) );
-        Assert.False( EnumHelper.IsDefined<TestSigned>( "-4"u8 ) );
-        Assert.False( EnumHelper.IsDefined<TestColor>( "abc"u8 ) );
-        Assert.False( EnumHelper.IsDefined<TestColor>( ReadOnlySpan<byte>.Empty ) );
-        Assert.False( EnumHelper.IsDefined<IgnoredColor>( "Yellow"u8 ) );
+        Assert.True( EnumParser.IsDefined<TestColor>( "Green"u8 ) );
+        Assert.True( EnumParser.IsDefined<TestColor>( "2"u8 ) );
+        Assert.True( EnumParser.IsDefined<TestColor>( "gReEn"u8 ) );
+        Assert.True( EnumParser.IsDefined<TestFlags>( "A, B"u8 ) );
+        Assert.False( EnumParser.IsDefined<TestColor>( "99"u8 ) );
+        Assert.False( EnumParser.IsDefined<TestSigned>( "-4"u8 ) );
+        Assert.False( EnumParser.IsDefined<TestColor>( "abc"u8 ) );
+        Assert.False( EnumParser.IsDefined<TestColor>( ReadOnlySpan<byte>.Empty ) );
+        Assert.False( EnumParser.IsDefined<IgnoredColor>( "Yellow"u8 ) );
     }
 
     /// <summary>
@@ -69,13 +70,13 @@ public class EnumHelperTest {
     [Fact]
     public void TestIsDefined_Utf8_AllocationFree() {
         for( int i = 0; i < 1000; i++ ) {
-            EnumHelper.IsDefined<TestColor>( "Green"u8 );
-            EnumHelper.IsDefined<TestColor>( "2"u8 );
+            EnumParser.IsDefined<TestColor>( "Green"u8 );
+            EnumParser.IsDefined<TestColor>( "2"u8 );
         }
         long before = GC.GetAllocatedBytesForCurrentThread();
         for( int i = 0; i < 10000; i++ ) {
-            EnumHelper.IsDefined<TestColor>( "Green"u8 );
-            EnumHelper.IsDefined<TestColor>( "2"u8 );
+            EnumParser.IsDefined<TestColor>( "Green"u8 );
+            EnumParser.IsDefined<TestColor>( "2"u8 );
         }
         Assert.Equal( 0, GC.GetAllocatedBytesForCurrentThread() - before );
     }

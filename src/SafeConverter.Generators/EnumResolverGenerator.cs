@@ -241,7 +241,7 @@ public sealed class EnumResolverGenerator : IIncrementalGenerator {
     }
 
     /// <summary>
-    /// 构建枚举元数据信息
+    /// 构建枚举信息
     /// </summary>
     private static EnumInfo BuildEnumInfo( INamedTypeSymbol symbol, string fullName ) {
         var members = ImmutableArray.CreateBuilder<EnumMember>();
@@ -331,8 +331,6 @@ public sealed class EnumResolverGenerator : IIncrementalGenerator {
         var systemEnumRef = scope.Reference( "System.Enum" );
         var readOnlySpanRef = scope.Reference( "System.ReadOnlySpan" );
         var stringComparisonRef = scope.Reference( "System.StringComparison" );
-        var utf8MetaRef = scope.Reference( "SafeConverter.Enums.IEnumUtf8NameLookup" );
-        var nameMetaRef = scope.Reference( "SafeConverter.Enums.IEnumNameLookup" );
         var byValue = new Dictionary<decimal, EnumMember>();
         var groupCount = new Dictionary<string, int>( StringComparer.OrdinalIgnoreCase );
         var mapMembers = new List<EnumMember>();
@@ -362,7 +360,7 @@ public sealed class EnumResolverGenerator : IIncrementalGenerator {
         builder.AppendLine( "/// <summary>" );
         builder.AppendLine( $"/// {TypeNameText.StripGlobal( info.FullName )} 枚举解析器" );
         builder.AppendLine( "/// </summary>" );
-        builder.AppendLine( $"internal sealed class {className} : {enumMetaRef}, {utf8MetaRef}<{enumRef}>, {utf8MetaRef}<{enumRef}?>, {nameMetaRef}<{enumRef}>, {nameMetaRef}<{enumRef}?> {{" );
+        builder.AppendLine( $"internal sealed class {className} : {enumMetaRef}<{enumRef}>, {enumMetaRef}<{enumRef}?> {{" );
         AppendIsDefined( builder, int128Ref, underlyingRef, byValue, info.IsFlags );
         builder.AppendLine();
         AppendTryGetName( builder, int128Ref, underlyingRef, byValue );

@@ -6,6 +6,7 @@ namespace SafeConverter.Tests;
 /// <summary>
 /// UTF-8 枚举名称查找测试
 /// </summary>
+[Collection( "ZeroAllocation" )]
 public class EnumParserUtf8LookupTest {
 
     #region 测试初始化

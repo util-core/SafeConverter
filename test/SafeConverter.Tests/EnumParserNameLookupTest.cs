@@ -65,12 +65,12 @@ public class EnumParserNameLookupTest {
     }
 
     /// <summary>
-    /// 测试解析枚举 - 生成解析器对外暴露名称查找接口
+    /// 测试解析枚举 - 生成解析器对外暴露泛型解析器接口
     /// </summary>
     [Fact]
     public void TestTryParse_NameLookupContract() {
-        Type[] interfaces = EnumResolver<TestColor>.Meta.GetType().GetInterfaces();
-        Assert.Contains( interfaces, item => item.Name.Contains( "IEnumNameLookup" ) );
+        Type[] interfaces = EnumResolvers<TestColor>.Resolver.GetType().GetInterfaces();
+        Assert.Contains( interfaces, item => item.Name.Contains( "IEnumResolver`1" ) );
     }
 
     /// <summary>

@@ -14,11 +14,11 @@ public class EnumCaseConflictTest {
     /// </summary>
     [Fact]
     public void TestTryGetName_CaseConflictKeepsFirstMember() {
-        IEnumResolver meta = EnumResolver<CaseConflictEnum>.Meta;
-        Assert.NotNull( meta );
-        Assert.True( meta.TryGetName( 1, out string first ) );
+        IEnumResolver resolver = EnumResolvers<CaseConflictEnum>.Resolver;
+        Assert.NotNull( resolver );
+        Assert.True( resolver.TryGetName( 1, out string first ) );
         Assert.Equal( "A", first );
-        Assert.False( meta.TryGetName( 3, out _ ) );
+        Assert.False( resolver.TryGetName( 3, out _ ) );
     }
 
     #endregion
@@ -32,7 +32,7 @@ public class EnumCaseConflictTest {
     public void TestTryParse_CaseConflictMatchesMap() {
         Assert.True( EnumParser.TryParse<CaseConflictEnum>( "A".AsSpan(), out CaseConflictEnum parsed ) );
         Assert.Equal( CaseConflictEnum.A, parsed );
-        Assert.True( EnumHelper.IsDefined<CaseConflictEnum>( "A" ) );
+        Assert.True( EnumParser.IsDefined<CaseConflictEnum>( "A" ) );
     }
 
     #endregion

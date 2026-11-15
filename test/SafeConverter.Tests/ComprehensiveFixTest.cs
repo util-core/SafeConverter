@@ -42,13 +42,13 @@ public class ComprehensiveFixTest {
     }
 
     /// <summary>
-    /// EnumHelper 的名称判断应忽略首尾空白,字符串取值应校验已定义
+    /// EnumParser 的名称判断应忽略首尾空白,字符串取值应校验已定义
     /// </summary>
     [Fact]
-    public void EnumHelper_TrimsNames_AndRejectsUndefinedStringValue() {
-        Assert.True( EnumHelper.IsDefined<FixNonFlags>( " A " ) );
-        Assert.Null( EnumHelper.GetValue( typeof( FixNonFlags ), "3" ) );
-        Assert.Equal( 1, EnumHelper.GetValue( typeof( FixNonFlags ), " A " ) );
+    public void EnumParser_TrimsNames_AndRejectsUndefinedStringValue() {
+        Assert.True( EnumParser.IsDefined<FixNonFlags>( " A " ) );
+        Assert.Null( EnumParser.GetValue( typeof( FixNonFlags ), "3" ) );
+        Assert.Equal( 1, EnumParser.GetValue( typeof( FixNonFlags ), " A " ) );
     }
 
     #endregion

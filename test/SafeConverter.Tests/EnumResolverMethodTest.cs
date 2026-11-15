@@ -16,11 +16,11 @@ public class EnumResolverMethodTest {
     /// </summary>
     [Fact]
     public void TestIsDefined_MemberAndUndefined() {
-        IEnumResolver meta = EnumResolver<TestColor>.Meta;
-        Assert.True( meta.IsDefined( 1 ) );
-        Assert.True( meta.IsDefined( 3 ) );
-        Assert.False( meta.IsDefined( 4 ) );
-        Assert.False( meta.IsDefined( 999 ) );
+        IEnumResolver resolver = EnumResolvers<TestColor>.Resolver;
+        Assert.True( resolver.IsDefined( 1 ) );
+        Assert.True( resolver.IsDefined( 3 ) );
+        Assert.False( resolver.IsDefined( 4 ) );
+        Assert.False( resolver.IsDefined( 999 ) );
     }
 
     /// <summary>
@@ -28,10 +28,10 @@ public class EnumResolverMethodTest {
     /// </summary>
     [Fact]
     public void TestIsDefined_FlagsCombination() {
-        IEnumResolver meta = EnumResolver<TestFlags>.Meta;
-        Assert.True( meta.IsDefined( 1 ) );
-        Assert.True( meta.IsDefined( 3 ) );
-        Assert.False( meta.IsDefined( 8 ) );
+        IEnumResolver resolver = EnumResolvers<TestFlags>.Resolver;
+        Assert.True( resolver.IsDefined( 1 ) );
+        Assert.True( resolver.IsDefined( 3 ) );
+        Assert.False( resolver.IsDefined( 8 ) );
     }
 
     /// <summary>
@@ -39,9 +39,9 @@ public class EnumResolverMethodTest {
     /// </summary>
     [Fact]
     public void TestIsDefined_LongUnderlying() {
-        IEnumResolver meta = EnumResolver<TestLong>.Meta;
-        Assert.True( meta.IsDefined( long.MaxValue ) );
-        Assert.False( meta.IsDefined( long.MaxValue - 1 ) );
+        IEnumResolver resolver = EnumResolvers<TestLong>.Resolver;
+        Assert.True( resolver.IsDefined( long.MaxValue ) );
+        Assert.False( resolver.IsDefined( long.MaxValue - 1 ) );
     }
 
     #endregion
@@ -53,10 +53,10 @@ public class EnumResolverMethodTest {
     /// </summary>
     [Fact]
     public void TestTryGetName_MemberAndUndefined() {
-        IEnumResolver meta = EnumResolver<TestColor>.Meta;
-        Assert.True( meta.TryGetName( 2, out string name ) );
+        IEnumResolver resolver = EnumResolvers<TestColor>.Resolver;
+        Assert.True( resolver.TryGetName( 2, out string name ) );
         Assert.Equal( "Green", name );
-        Assert.False( meta.TryGetName( 999, out _ ) );
+        Assert.False( resolver.TryGetName( 999, out _ ) );
     }
 
     #endregion
@@ -68,12 +68,12 @@ public class EnumResolverMethodTest {
     /// </summary>
     [Fact]
     public void TestTryGetDescription_DescriptionAndFallback() {
-        IEnumResolver meta = EnumResolver<EnumSample>.Meta;
-        Assert.True( meta.TryGetDescription( 2, out string described ) );
+        IEnumResolver resolver = EnumResolvers<EnumSample>.Resolver;
+        Assert.True( resolver.TryGetDescription( 2, out string described ) );
         Assert.Equal( "B2", described );
-        Assert.True( meta.TryGetDescription( 1, out string fallback ) );
+        Assert.True( resolver.TryGetDescription( 1, out string fallback ) );
         Assert.Equal( "A", fallback );
-        Assert.False( meta.TryGetDescription( 999, out _ ) );
+        Assert.False( resolver.TryGetDescription( 999, out _ ) );
     }
 
     #endregion
@@ -85,7 +85,7 @@ public class EnumResolverMethodTest {
     /// </summary>
     [Fact]
     public void TestGeneratedResolver_HasNoDictionaryFields() {
-        Type resolverType = EnumResolver<TestColor>.Meta.GetType();
+        Type resolverType = EnumResolvers<TestColor>.Resolver.GetType();
         var fieldNames = resolverType.GetFields( BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance )
             .Select( item => item.Name ).ToArray();
         Assert.DoesNotContain( fieldNames, item =>
@@ -100,15 +100,15 @@ public class EnumResolverMethodTest {
     /// </summary>
     [Fact]
     public void TestMethods_AllocationFree() {
-        IEnumResolver meta = EnumResolver<EnumSample>.Meta;
-        meta.IsDefined( 2 );
-        meta.TryGetName( 2, out _ );
-        meta.TryGetDescription( 2, out _ );
+        IEnumResolver resolver = EnumResolvers<EnumSample>.Resolver;
+        resolver.IsDefined( 2 );
+        resolver.TryGetName( 2, out _ );
+        resolver.TryGetDescription( 2, out _ );
         long before = GC.GetAllocatedBytesForCurrentThread();
         for( int i = 0; i < 10000; i++ ) {
-            meta.IsDefined( 2 );
-            meta.TryGetName( 2, out _ );
-            meta.TryGetDescription( 2, out _ );
+            resolver.IsDefined( 2 );
+            resolver.TryGetName( 2, out _ );
+            resolver.TryGetDescription( 2, out _ );
         }
         Assert.Equal( 0, GC.GetAllocatedBytesForCurrentThread() - before );
     }
