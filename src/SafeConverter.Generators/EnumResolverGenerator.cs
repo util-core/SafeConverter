@@ -367,6 +367,8 @@ public sealed class EnumResolverGenerator : IIncrementalGenerator {
         builder.AppendLine();
         AppendTryGetDescription( builder, int128Ref, underlyingRef, byValue );
         builder.AppendLine();
+        AppendTryGetInstance( builder, int128Ref, underlyingRef, enumRef );
+        builder.AppendLine();
         AppendNameLookup( builder, enumRef, readOnlySpanRef, stringComparisonRef, lookupBuckets );
         builder.AppendLine();
         AppendUtf8NameLookup( builder, enumRef, readOnlySpanRef, utf8Buckets );
@@ -475,6 +477,31 @@ public sealed class EnumResolverGenerator : IIncrementalGenerator {
         builder.AppendLine( "            _ => null" );
         builder.AppendLine( "        };" );
         builder.AppendLine( "        return description != null;" );
+        builder.AppendLine( "    }" );
+    }
+
+    /// <summary>
+    /// 生成枚举值转实例方法:IsDefined 校验后按生成期已知底层类型直接转换
+    /// </summary>
+    private static void AppendTryGetInstance( StringBuilder builder, string int128Ref, string underlyingRef, string enumRef ) {
+        builder.AppendLine( "    /// <summary>" );
+        builder.AppendLine( "    /// 校验枚举值并转换为实例,未定义返回 false" );
+        builder.AppendLine( "    /// </summary>" );
+        builder.AppendLine( $"    public bool TryGetInstance( {int128Ref} value, out {enumRef} result ) {{" );
+        builder.AppendLine( "        result = default;" );
+        builder.AppendLine( "        if( IsDefined( value ) == false )" );
+        builder.AppendLine( "            return false;" );
+        builder.AppendLine( $"        result = ({enumRef})({underlyingRef})value;" );
+        builder.AppendLine( "        return true;" );
+        builder.AppendLine( "    }" );
+        builder.AppendLine();
+        builder.AppendLine( $"    public bool TryGetInstance( {int128Ref} value, out {enumRef}? result ) {{" );
+        builder.AppendLine( $"        if( TryGetInstance( value, out {enumRef} resolved ) ) {{" );
+        builder.AppendLine( "            result = resolved;" );
+        builder.AppendLine( "            return true;" );
+        builder.AppendLine( "        }" );
+        builder.AppendLine( "        result = default;" );
+        builder.AppendLine( "        return false;" );
         builder.AppendLine( "    }" );
     }
 

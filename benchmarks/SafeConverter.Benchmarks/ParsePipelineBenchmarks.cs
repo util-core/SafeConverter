@@ -42,7 +42,7 @@ public class ParsePipelineBenchmarks {
 
     #endregion
 
-    #region 值先行:TryParseValue → Int128 → TryParseRaw
+    #region 值先行:TryParseValue → Int128 → TryGetInstance
 
     [Benchmark]
     public bool B_Name_First() {
@@ -160,8 +160,8 @@ public class ParsePipelineBenchmarks {
     }
 
     [Benchmark]
-    public bool S4_TryParseRaw() {
-        return EnumParser.TryParseRaw<ProbeTwenty>( IntFirst, out _ );
+    public bool S4_TryGetInstance() {
+        return EnumResolvers<ProbeTwenty>.Resolver.TryGetInstance( IntFirst, out _ );
     }
 
     [Benchmark]
@@ -177,11 +177,11 @@ public class ParsePipelineBenchmarks {
     #endregion
 
     /// <summary>
-    /// 值先行管线:TryParseValue 转 Int128,TryParseRaw 校验并转实例
+    /// 值先行管线:TryParseValue 转 Int128,TryGetInstance 校验并转实例
     /// </summary>
     private static bool ValueFirstPipeline( ReadOnlySpan<char> value ) {
         var resolver = EnumResolvers<ProbeTwenty>.Resolver;
-        return resolver.TryParseValue( value, out Int128 raw ) && EnumParser.TryParseRaw<ProbeTwenty>( raw, out _ );
+        return resolver.TryParseValue( value, out Int128 raw ) && resolver.TryGetInstance( raw, out _ );
     }
 
     /// <summary>
@@ -192,7 +192,7 @@ public class ParsePipelineBenchmarks {
         char first = value[0];
         if( ( first >= '0' && first <= '9' ) || first == '-' ) {
             if( Int128.TryParse( value, out Int128 raw ) )
-                return EnumParser.TryParseRaw<ProbeTwenty>( raw, out _ );
+                return resolver.TryGetInstance( raw, out _ );
         }
         return resolver.TryParseByName( value, out _ );
     }

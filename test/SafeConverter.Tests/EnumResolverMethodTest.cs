@@ -78,6 +78,28 @@ public class EnumResolverMethodTest {
 
     #endregion
 
+    #region TryGetInstance
+
+    /// <summary>
+    /// 测试取实例 - 已定义值转实例,未定义与未注册拒绝
+    /// </summary>
+    [Fact]
+    public void TestTryGetInstance_DefinedAndUndefined() {
+        var resolver = EnumResolvers<TestColor>.Resolver;
+        Assert.True( resolver.TryGetInstance( 2, out TestColor defined ) );
+        Assert.Equal( TestColor.Green, defined );
+        Assert.False( resolver.TryGetInstance( 999, out _ ) );
+
+        var nullableResolver = EnumResolvers<TestColor?>.Resolver;
+        Assert.True( nullableResolver.TryGetInstance( 1, out TestColor? nullable ) );
+        Assert.Equal( TestColor.Red, nullable );
+        Assert.False( nullableResolver.TryGetInstance( 999, out _ ) );
+
+        Assert.Null( EnumResolvers<IgnoredColor>.Resolver );
+    }
+
+    #endregion
+
     #region 产物形态护栏
 
     /// <summary>

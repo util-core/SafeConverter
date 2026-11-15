@@ -44,7 +44,7 @@ public static class EnumParser {
             result = parsed;
             return true;
         }
-        if( TryParseNumericValue( input, out Int128 fastValue ) && TryParseRaw( fastValue, out result ) )
+        if( TryParseNumericValue( input, out Int128 fastValue ) && resolver.TryGetInstance( fastValue, out result ) )
             return true;
         int maxCharCount = input.Length;
         if( maxCharCount <= StackAllocThreshold ) {
@@ -83,7 +83,7 @@ public static class EnumParser {
         char first = value[0];
         if( ( first >= '0' && first <= '9' ) || first == '-' ) {
             if( Int128.TryParse( value, out Int128 numericValue ) )
-                return TryParseRaw( numericValue, out result );
+                return resolver.TryGetInstance( numericValue, out result );
         }
         if( resolver.TryParseByName( value, out TEnum named ) ) {
             result = named;
@@ -91,7 +91,7 @@ public static class EnumParser {
         }
         if( resolver.TryParseValue( value, out Int128 value128 ) == false )
             return false;
-        return TryParseRaw( value128, out result );
+        return resolver.TryGetInstance( value128, out result );
     }
 
     /// <summary>
@@ -102,7 +102,9 @@ public static class EnumParser {
     /// <param name="result">枚举实例</param>
     [EnumParse]
     public static bool TryParse<TEnum>( int value, out TEnum result ) {
-        return TryParseRaw<TEnum>( value, out result );
+        result = default;
+        var resolver = EnumResolvers<TEnum>.Resolver;
+        return resolver != null && resolver.TryGetInstance( value, out result );
     }
 
     /// <summary>
@@ -118,6 +120,7 @@ public static class EnumParser {
             return false;
         if( TypeMeta<TEnum>.IsEnum == false )
             return false;
+        var resolver = EnumResolvers<TEnum>.Resolver;
         if( typeof( TInput ) == typeof( TEnum ) ) {
             result = GenericTypeConverter.To<TInput, TEnum>( input );
             return true;
@@ -128,7 +131,7 @@ public static class EnumParser {
         }
         if( TypeMeta<TInput>.IsEnum ) {
             Int128? rawValue = GetRawValue( input );
-            return rawValue.HasValue && TryParseRaw<TEnum>( rawValue.Value, out result );
+            return rawValue.HasValue && resolver != null && resolver.TryGetInstance( rawValue.Value, out result );
         }
         if( typeof( TInput ) == typeof( int ) ) {
             int value = GenericTypeConverter.ToInt( input );
@@ -140,11 +143,46 @@ public static class EnumParser {
         }
         if( typeof( TInput ) == typeof( int? ) ) {
             int? value = GenericTypeConverter.ToNullableInt( input );
-            return value.HasValue && TryParseRaw<TEnum>( value.Value, out result );
+            return value.HasValue && resolver != null && resolver.TryGetInstance( value.Value, out result );
         }
         if( typeof( TInput ).IsValueType == false )
             return TryParseFromObject<TEnum>( input, out result );
-        return ParseRest<TInput, TEnum>( input, out result );
+        Int128 raw;
+        if( typeof( TInput ) == typeof( byte ) )
+            raw = GenericTypeConverter.ToByte( input );
+        else if( typeof( TInput ) == typeof( byte? ) )
+            raw = GenericTypeConverter.ToNullableByte( input ).Value;
+        else if( typeof( TInput ) == typeof( sbyte ) )
+            raw = GenericTypeConverter.ToSByte( input );
+        else if( typeof( TInput ) == typeof( sbyte? ) )
+            raw = GenericTypeConverter.ToNullableSByte( input ).Value;
+        else if( typeof( TInput ) == typeof( short ) )
+            raw = GenericTypeConverter.ToShort( input );
+        else if( typeof( TInput ) == typeof( short? ) )
+            raw = GenericTypeConverter.ToNullableShort( input ).Value;
+        else if( typeof( TInput ) == typeof( ushort ) )
+            raw = GenericTypeConverter.ToUShort( input );
+        else if( typeof( TInput ) == typeof( ushort? ) )
+            raw = GenericTypeConverter.ToNullableUShort( input ).Value;
+        else if( typeof( TInput ) == typeof( int ) )
+            raw = GenericTypeConverter.ToInt( input );
+        else if( typeof( TInput ) == typeof( int? ) )
+            raw = GenericTypeConverter.ToNullableInt( input ).Value;
+        else if( typeof( TInput ) == typeof( uint ) )
+            raw = GenericTypeConverter.ToUInt( input );
+        else if( typeof( TInput ) == typeof( uint? ) )
+            raw = GenericTypeConverter.ToNullableUInt( input ).Value;
+        else if( typeof( TInput ) == typeof( long ) )
+            raw = GenericTypeConverter.ToLong( input );
+        else if( typeof( TInput ) == typeof( long? ) )
+            raw = GenericTypeConverter.ToNullableLong( input ).Value;
+        else if( typeof( TInput ) == typeof( ulong ) )
+            raw = GenericTypeConverter.ToULong( input );
+        else if( typeof( TInput ) == typeof( ulong? ) )
+            raw = GenericTypeConverter.ToNullableULong( input ).Value;
+        else
+            return false;
+        return resolver != null && resolver.TryGetInstance( raw, out result );
     }
 
     /// <summary>
@@ -233,120 +271,6 @@ public static class EnumParser {
         return true;
     }
 
-    /// <summary>
-    /// 解析数值类型的枚举实例
-    /// </summary>
-    private static bool ParseRest<TInput, TEnum>( TInput input, out TEnum result ) {
-        result = default;
-        Int128 raw;
-        if( typeof( TInput ) == typeof( byte ) )
-            raw = GenericTypeConverter.ToByte( input );
-        else if( typeof( TInput ) == typeof( byte? ) )
-            raw = GenericTypeConverter.ToNullableByte( input ).Value;
-        else if( typeof( TInput ) == typeof( sbyte ) )
-            raw = GenericTypeConverter.ToSByte( input );
-        else if( typeof( TInput ) == typeof( sbyte? ) )
-            raw = GenericTypeConverter.ToNullableSByte( input ).Value;
-        else if( typeof( TInput ) == typeof( short ) )
-            raw = GenericTypeConverter.ToShort( input );
-        else if( typeof( TInput ) == typeof( short? ) )
-            raw = GenericTypeConverter.ToNullableShort( input ).Value;
-        else if( typeof( TInput ) == typeof( ushort ) )
-            raw = GenericTypeConverter.ToUShort( input );
-        else if( typeof( TInput ) == typeof( ushort? ) )
-            raw = GenericTypeConverter.ToNullableUShort( input ).Value;
-        else if( typeof( TInput ) == typeof( int ) )
-            raw = GenericTypeConverter.ToInt( input );
-        else if( typeof( TInput ) == typeof( int? ) )
-            raw = GenericTypeConverter.ToNullableInt( input ).Value;
-        else if( typeof( TInput ) == typeof( uint ) )
-            raw = GenericTypeConverter.ToUInt( input );
-        else if( typeof( TInput ) == typeof( uint? ) )
-            raw = GenericTypeConverter.ToNullableUInt( input ).Value;
-        else if( typeof( TInput ) == typeof( long ) )
-            raw = GenericTypeConverter.ToLong( input );
-        else if( typeof( TInput ) == typeof( long? ) )
-            raw = GenericTypeConverter.ToNullableLong( input ).Value;
-        else if( typeof( TInput ) == typeof( ulong ) )
-            raw = GenericTypeConverter.ToULong( input );
-        else if( typeof( TInput ) == typeof( ulong? ) )
-            raw = GenericTypeConverter.ToNullableULong( input ).Value;
-        else
-            return false;
-        return TryParseRaw<TEnum>( raw, out result );
-    }
-
-    /// <summary>
-    /// 将已校验的枚举值转换为枚举实例
-    /// </summary>
-    internal static bool TryParseRaw<TEnum>( Int128 value, out TEnum result ) {
-        result = default;
-        var resolver = EnumResolvers<TEnum>.Resolver;
-        if( resolver == null || IsDefinedValue( resolver, value ) == false )
-            return false;
-        bool isNullable = TypeMeta<TEnum>.IsNullable;
-        try {
-            switch( GetUnderlyingTypeCode<TEnum>() ) {
-                case TypeCode.Byte:
-                    if( value < byte.MinValue || value > byte.MaxValue )
-                        return false;
-                    result = isNullable ? GenericTypeConverter.To<byte?, TEnum>( (byte)value ) : GenericTypeConverter.To<byte, TEnum>( (byte)value );
-                    return true;
-                case TypeCode.SByte:
-                    if( value < sbyte.MinValue || value > sbyte.MaxValue )
-                        return false;
-                    result = isNullable ? GenericTypeConverter.To<sbyte?, TEnum>( (sbyte)value ) : GenericTypeConverter.To<sbyte, TEnum>( (sbyte)value );
-                    return true;
-                case TypeCode.Int16:
-                    if( value < short.MinValue || value > short.MaxValue )
-                        return false;
-                    result = isNullable ? GenericTypeConverter.To<short?, TEnum>( (short)value ) : GenericTypeConverter.To<short, TEnum>( (short)value );
-                    return true;
-                case TypeCode.UInt16:
-                    if( value < 0 || value > ushort.MaxValue )
-                        return false;
-                    result = isNullable ? GenericTypeConverter.To<ushort?, TEnum>( (ushort)value ) : GenericTypeConverter.To<ushort, TEnum>( (ushort)value );
-                    return true;
-                case TypeCode.Int32:
-                    if( value < int.MinValue || value > int.MaxValue )
-                        return false;
-                    result = isNullable ? GenericTypeConverter.To<int?, TEnum>( (int)value ) : GenericTypeConverter.To<int, TEnum>( (int)value );
-                    return true;
-                case TypeCode.UInt32:
-                    if( value < 0 || value > uint.MaxValue )
-                        return false;
-                    result = isNullable ? GenericTypeConverter.To<uint?, TEnum>( (uint)value ) : GenericTypeConverter.To<uint, TEnum>( (uint)value );
-                    return true;
-                case TypeCode.Int64:
-                    if( value < long.MinValue || value > long.MaxValue )
-                        return false;
-                    result = isNullable ? GenericTypeConverter.To<long?, TEnum>( (long)value ) : GenericTypeConverter.To<long, TEnum>( (long)value );
-                    return true;
-                case TypeCode.UInt64:
-                    if( value < 0 || value > ulong.MaxValue )
-                        return false;
-                    result = isNullable ? GenericTypeConverter.To<ulong?, TEnum>( (ulong)value ) : GenericTypeConverter.To<ulong, TEnum>( (ulong)value );
-                    return true;
-                default:
-                    return false;
-            }
-        }
-        catch( NotSupportedException ) {
-            return false;
-        }
-    }
-
-    /// <summary>
-    /// 获取枚举真实底层类型的 TypeCode
-    /// </summary>
-    private static TypeCode GetUnderlyingTypeCode<TEnum>() {
-        System.Type enumType = TypeMeta<TEnum>.UnderlyingType;
-        if( enumType == null )
-            return TypeCode.Empty;
-        enumType = Nullable.GetUnderlyingType( enumType ) ?? enumType;
-        return Type.GetTypeCode( enumType );
-    }
-
     #endregion
 
     #region TryParseFromObject
@@ -362,11 +286,14 @@ public static class EnumParser {
         result = default;
         if( input == null || TypeMeta<TEnum>.IsEnum == false )
             return false;
+        var resolver = EnumResolvers<TEnum>.Resolver;
+        if( resolver == null )
+            return false;
         if( input is string name )
             return TryParse<TEnum>( name, out result );
         Int128? raw = GetRawValueFromObject( input );
         if( raw.HasValue )
-            return TryParseRaw<TEnum>( raw.Value, out result );
+            return resolver.TryGetInstance( raw.Value, out result );
         int? value = GetValue<TEnum>( input );
         return value.HasValue && TryParse<TEnum>( value.Value, out result );
     }

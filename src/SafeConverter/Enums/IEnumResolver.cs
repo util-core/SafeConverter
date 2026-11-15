@@ -46,4 +46,10 @@ public interface IEnumResolver<TEnum> : IEnumResolver {
     /// <param name="input">输入值</param>
     /// <param name="value">枚举实例</param>
     bool TryParseByName( ReadOnlySpan<byte> input, out TEnum value );
+    /// <summary>
+    /// 校验枚举值并转换为实例,未定义返回 false
+    /// </summary>
+    /// <param name="value">枚举值</param>
+    /// <param name="result">枚举实例</param>
+    bool TryGetInstance( Int128 value, out TEnum result );
 }
