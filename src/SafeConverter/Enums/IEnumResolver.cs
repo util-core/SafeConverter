@@ -33,6 +33,10 @@ public interface IEnumResolver {
     /// <param name="value">枚举值</param>
     /// <param name="description">枚举描述</param>
     bool TryGetDescription( Int128 value, out string description );
+    /// <summary>
+    /// 获取枚举项列表
+    /// </summary>
+    ReadOnlySpan<EnumItem> GetItems();
 }
 
 /// <summary>
@@ -40,6 +44,10 @@ public interface IEnumResolver {
 /// </summary>
 /// <typeparam name="TEnum">枚举类型</typeparam>
 public interface IEnumResolver<TEnum> : IEnumResolver {
+    /// <summary>
+    /// 获取枚举值
+    /// </summary>
+    Int128? GetValue( TEnum input );
     /// <summary>
     /// 获取枚举实例
     /// </summary>

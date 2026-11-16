@@ -179,6 +179,35 @@ public enum DescEnum {
     }
 
     /// <summary>
+    /// 枚举项列表由源生成器写入静态数组,名称/值/描述不依赖运行期反射,别名同值按首成员去重
+    /// </summary>
+    [Fact]
+    public void GeneratedResolver_GetItems() {
+        const string source = @"
+using SafeConverter;
+using System.ComponentModel;
+public enum ItemEnum : long {
+    A = 1,
+    [Description( ""B2"" )]
+    B = 2,
+    Second = 2,
+    Big = long.MaxValue
+}";
+        var (generated, errors) = Run( source );
+        Assert.Empty( errors );
+        Assert.Contains( "#region GetItems", generated );
+        Assert.Contains( "/// 枚举项列表", generated );
+        Assert.Contains( "private static readonly EnumItem[] _items", generated );
+        Assert.Contains( "public ReadOnlySpan<EnumItem> GetItems()", generated );
+        Assert.Contains( "new EnumItem( \"A\", 1L, \"A\" )", generated );
+        Assert.Contains( "new EnumItem( \"B\", 2L, \"B2\" )", generated );
+        Assert.Contains( "new EnumItem( \"Big\", 9223372036854775807L, \"Big\" )", generated );
+        Assert.DoesNotContain( "new EnumItem( \"Second\"", generated );
+        Assert.DoesNotContain( "GetFields", generated );
+        Assert.DoesNotContain( "GetCustomAttribute", generated );
+    }
+
+    /// <summary>
     /// 显式调用点收集:方法参数/返回值中的外部枚举无 [EnumParse] 时,由程序集扫描兜底
     /// </summary>
     [Fact]
@@ -308,7 +337,7 @@ public enum AccentLookup { Café = 1 }";
     }
 
     /// <summary>
-    /// 测试生成枚举解析器 - 解析面只暴露 char/byte 两个 TryParseValue,实例转换使用 TryGetInstance
+    /// 测试生成枚举解析器 - 原值与实例互转使用 GetValue/TryGetInstance
     /// </summary>
     [Fact]
     public void TestGeneratedResolver_NameLookupContract() {
@@ -320,6 +349,8 @@ public enum ContractColor { Red = 1, Green = 2 }";
         Assert.Contains( "IEnumResolver<", generated );
         Assert.Contains( "public bool TryParseValue( ReadOnlySpan<char> input, out Int128 value )", generated );
         Assert.Contains( "public bool TryParseValue( ReadOnlySpan<byte> input, out Int128 value )", generated );
+        Assert.Contains( "public Int128? GetValue( ContractColor input )", generated );
+        Assert.Contains( "public Int128? GetValue( ContractColor? input )", generated );
         Assert.Contains( "public bool TryGetInstance( Int128 value, out ContractColor result )", generated );
         Assert.Contains( "result = (ContractColor)(int)value;", generated );
         Assert.DoesNotContain( "if( IsDefined( value ) == false )", generated );
@@ -341,8 +372,13 @@ public enum RegionColor { None = 0, Red = 1, Green = 2 }";
         Assert.Contains( "#region IsDefined", generated );
         Assert.Contains( "#region TryGetName", generated );
         Assert.Contains( "#region TryGetDescription", generated );
+        Assert.Contains( "#region GetItems", generated );
+        Assert.Contains( "#region GetValue", generated );
         Assert.Contains( "#region TryGetInstance", generated );
         Assert.Contains( "#region TryParseValue", generated );
+        int itemsRegion = generated.IndexOf( "#region GetItems" );
+        Assert.True( itemsRegion > generated.IndexOf( "#region TryGetDescription" ) );
+        Assert.True( itemsRegion < generated.IndexOf( "#region GetValue" ) );
         int regionStart = generated.IndexOf( "#region TryParseValue" );
         Assert.True( regionStart >= 0 );
         int charValueIndex = generated.IndexOf( "public bool TryParseValue( ReadOnlySpan<char> input", regionStart );
@@ -402,7 +438,7 @@ using SafeConverter;
 public enum DocColor { Red = 1, Green = 2 }";
         var ( generated, errors ) = Run( source );
         Assert.Empty( errors );
-        Assert.Equal( 7, generated.Split( "/// <inheritdoc />" ).Length - 1 );
+        Assert.Equal( 10, generated.Split( "/// <inheritdoc />" ).Length - 1 );
         Assert.DoesNotContain( "/// 判断枚举值是否已定义", generated );
         Assert.DoesNotContain( "/// 获取枚举名称", generated );
         Assert.DoesNotContain( "/// 获取枚举描述", generated );

@@ -25,6 +25,11 @@ public static class Program {
         Require( SafeConvert.TryTo( "123", out int value ) && value == 123, "try to" );
         Require( EnumParser.IsDefined<AotColor>( 2 ), "is defined" );
         Require( EnumParser.GetDescription( AotColor.Green ) == "Green", "description" );
+        Require( EnumParser.GetDescription<AotColor>( "green" ) == "Green", "description string" );
+        Require( EnumParser.GetDescription<AotColor>( 2 ) == "Green", "description int" );
+        Require( EnumParser.GetDescription( typeof( AotColor ), 2 ) == "Green", "description type" );
+        var items = EnumParser.GetItems<AotColor>();
+        Require( items.Count == 2 && items[0].Name == "Red" && items[0].Value == 1 && items[0].Description == "Red", "items" );
         return 0;
     }
 

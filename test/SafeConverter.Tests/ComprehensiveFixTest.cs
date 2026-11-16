@@ -47,8 +47,9 @@ public class ComprehensiveFixTest {
     [Fact]
     public void EnumParser_TrimsNames_AndRejectsUndefinedStringValue() {
         Assert.True( EnumParser.IsDefined<FixNonFlags>( " A " ) );
-        Assert.Null( EnumParser.GetValue( typeof( FixNonFlags ), "3" ) );
-        Assert.Equal( 1, EnumParser.GetValue( typeof( FixNonFlags ), " A " ) );
+        Assert.False( EnumParser.TryGetValue( typeof( FixNonFlags ), "3", out _ ) );
+        Assert.True( EnumParser.TryGetValue( typeof( FixNonFlags ), " A ", out int value ) );
+        Assert.Equal( 1, value );
     }
 
     #endregion

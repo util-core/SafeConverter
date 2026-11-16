@@ -239,10 +239,10 @@ public static partial class SafeConvert {
         result = default;
         if( input is string text )
             return EnumParser.TryParse<T>( text, out result );
-        Int128? raw = EnumParser.GetRawValueFromObject( input );
-        if( raw.HasValue == false )
+        Int128? value = EnumParser.GetNumericValueFromObject( input );
+        if( value.HasValue == false )
             return false;
-        return EnumParser.TryGetValidatedInstance( EnumResolvers<T>.Resolver, raw.Value, out result );
+        return EnumParser.TryGetValidatedInstance( value.Value, out result );
     }
 
     /// <summary>
@@ -869,7 +869,7 @@ public static partial class SafeConvert {
         if( typeof( T ) == typeof( decimal ) )
             return TryAssignInt32( ConvertToInt( GenericTypeConverter.ToDecimal( input ) ), out result );
         if( TypeMeta<T>.IsEnum )
-            return TryAssignInt32( EnumParser.GetValue( input ), out result );
+            return EnumParser.TryGetValue( input, out result );
         if( TypeMeta<T>.IsValueType == false )
             return TryToInt32( (object)input, out result );
         return false;
@@ -899,7 +899,7 @@ public static partial class SafeConvert {
         if( input is long longValue )
             return TryAssignInt32( ConvertToInt( longValue ), out result );
         if( input is System.Enum )
-            return TryAssignInt32( EnumParser.GetValue( input.GetType(), input ), out result );
+            return EnumParser.TryGetValue( input.GetType(), input, out result );
         Type type = input.GetType();
         if( type == typeof( bool ) )
             return TryAssignInt32( ConvertToInt( (bool)input ), out result );
@@ -1074,8 +1074,8 @@ public static partial class SafeConvert {
         if( typeof( T ) == typeof( char ) )
             return TryAssignValue( (bool?)(GenericTypeConverter.ToChar( input ) != 0), out result );
         if( TypeMeta<T>.IsEnum ) {
-            var raw = EnumParser.GetRawValue( input );
-            return TryAssignValue( (bool?)(raw.HasValue ? raw.Value != 0 : null), out result );
+            var value = EnumParser.GetNumericValue( input );
+            return TryAssignValue( (bool?)(value.HasValue ? value.Value != 0 : null), out result );
         }
         if( typeof( T ).IsValueType == false )
             return TryAssignValue( (bool?)(( TryToBool( (object)input, out bool parsedValue11 ) ? (bool?)parsedValue11 : null )), out result );
@@ -1099,7 +1099,7 @@ public static partial class SafeConvert {
         if( type == typeof( int ) )
             return TryAssignValue( (bool?)((int)input != 0), out result );
         if( type.IsEnum ) {
-            Int128? value = EnumParser.GetRawValueFromObject( input );
+            Int128? value = EnumParser.GetNumericValueFromObject( input );
             return TryAssignValue( (bool?)(value.HasValue ? value.Value != 0 : null), out result );
         }
         return TryAssignValue( (bool?)(ToBoolOrNullFromObjectRest( type, input )), out result );
@@ -1309,8 +1309,9 @@ public static partial class SafeConvert {
             return TryAssignValue( (byte?)(ConvertToByte( value )), out result );
         }
         if( TypeMeta<T>.IsEnum ) {
-            var value = EnumParser.GetValue( input );
-            return TryAssignValue( (byte?)(value.HasValue ? ConvertToByte( value.Value ) : null), out result );
+            if( EnumParser.TryGetValue( input, out int enumValue ) == false )
+                return false;
+            return TryAssignValue( ConvertToByte( enumValue ), out result );
         }
         if( typeof( T ).IsValueType == false )
             return TryAssignValue( (byte?)(( TryToByte( (object)input, out byte parsedValue13 ) ? (byte?)parsedValue13 : null )), out result );
@@ -1334,8 +1335,9 @@ public static partial class SafeConvert {
         if( type == typeof( int ) )
             return TryAssignValue( (byte?)(ConvertToByte( (int)input )), out result );
         if( type.IsEnum ) {
-            int? value = EnumParser.GetValue( type, input );
-            return TryAssignValue( (byte?)(value.HasValue ? ConvertToByte( value.Value ) : null), out result );
+            if( EnumParser.TryGetValue( type, input, out int enumValue ) == false )
+                return false;
+            return TryAssignValue( ConvertToByte( enumValue ), out result );
         }
         return TryAssignValue( (byte?)(ToByteOrNullFromObjectRest( type, input )), out result );
     }
@@ -1643,8 +1645,9 @@ public static partial class SafeConvert {
             return TryAssignValue( (sbyte?)(ConvertToSByte( value )), out result );
         }
         if( TypeMeta<T>.IsEnum ) {
-            var value = EnumParser.GetValue( input );
-            return TryAssignValue( (sbyte?)(value.HasValue ? ConvertToSByte( value.Value ) : null), out result );
+            if( EnumParser.TryGetValue( input, out int enumValue ) == false )
+                return false;
+            return TryAssignValue( ConvertToSByte( enumValue ), out result );
         }
         if( typeof( T ).IsValueType == false )
             return TryAssignValue( (sbyte?)(( TryToSByte( (object)input, out sbyte parsedValue14 ) ? (sbyte?)parsedValue14 : null )), out result );
@@ -1668,8 +1671,9 @@ public static partial class SafeConvert {
         if( type == typeof( int ) )
             return TryAssignValue( (sbyte?)(ConvertToSByte( (int)input )), out result );
         if( type.IsEnum ) {
-            int? value = EnumParser.GetValue( type, input );
-            return TryAssignValue( (sbyte?)(value.HasValue ? ConvertToSByte( value.Value ) : null), out result );
+            if( EnumParser.TryGetValue( type, input, out int enumValue ) == false )
+                return false;
+            return TryAssignValue( ConvertToSByte( enumValue ), out result );
         }
         return TryAssignValue( (sbyte?)(ToSByteOrNullFromObjectRest( type, input )), out result );
     }
@@ -1977,8 +1981,9 @@ public static partial class SafeConvert {
             return TryAssignValue( (short?)(ConvertToShort( value )), out result );
         }
         if( TypeMeta<T>.IsEnum ) {
-            var value = EnumParser.GetValue( input );
-            return TryAssignValue( (short?)(value.HasValue ? ConvertToShort( value.Value ) : null), out result );
+            if( EnumParser.TryGetValue( input, out int enumValue ) == false )
+                return false;
+            return TryAssignValue( ConvertToShort( enumValue ), out result );
         }
         if( typeof( T ).IsValueType == false )
             return TryAssignValue( (short?)(( TryToInt16( (object)input, out short parsedValue15 ) ? (short?)parsedValue15 : null )), out result );
@@ -2002,8 +2007,9 @@ public static partial class SafeConvert {
         if( type == typeof( int ) )
             return TryAssignValue( (short?)(ConvertToShort( (int)input )), out result );
         if( type.IsEnum ) {
-            int? value = EnumParser.GetValue( type, input );
-            return TryAssignValue( (short?)(value.HasValue ? ConvertToShort( value.Value ) : null), out result );
+            if( EnumParser.TryGetValue( type, input, out int enumValue ) == false )
+                return false;
+            return TryAssignValue( ConvertToShort( enumValue ), out result );
         }
         return TryAssignValue( (short?)(ToShortOrNullFromObjectRest( type, input )), out result );
     }
@@ -2286,8 +2292,9 @@ public static partial class SafeConvert {
             return TryAssignValue( (ushort?)(ConvertToUShort( value )), out result );
         }
         if( TypeMeta<T>.IsEnum ) {
-            var value = EnumParser.GetValue( input );
-            return TryAssignValue( (ushort?)(value.HasValue ? ConvertToUShort( value.Value ) : null), out result );
+            if( EnumParser.TryGetValue( input, out int enumValue ) == false )
+                return false;
+            return TryAssignValue( ConvertToUShort( enumValue ), out result );
         }
         if( typeof( T ).IsValueType == false )
             return TryAssignValue( (ushort?)(( TryToUInt16( (object)input, out ushort parsedValue16 ) ? (ushort?)parsedValue16 : null )), out result );
@@ -2311,8 +2318,9 @@ public static partial class SafeConvert {
         if( type == typeof( int ) )
             return TryAssignValue( (ushort?)(ConvertToUShort( (int)input )), out result );
         if( type.IsEnum ) {
-            int? value = EnumParser.GetValue( type, input );
-            return TryAssignValue( (ushort?)(value.HasValue ? ConvertToUShort( value.Value ) : null), out result );
+            if( EnumParser.TryGetValue( type, input, out int enumValue ) == false )
+                return false;
+            return TryAssignValue( ConvertToUShort( enumValue ), out result );
         }
         return TryAssignValue( (ushort?)(ToUShortOrNullFromObjectRest( type, input )), out result );
     }
@@ -3626,14 +3634,14 @@ public static partial class SafeConvert {
         } else if( typeof( T ) == typeof( float? ) ) {
             value = GenericTypeConverter.ToNullableFloat( input );
         } else if( typeof( T ) == typeof( string ) ) {
-            string raw = GenericTypeConverter.ToString( input );
-            value = CharSpanParser.Parse<float?>( raw );
+            string text = GenericTypeConverter.ToString( input );
+            value = CharSpanParser.Parse<float?>( text );
         } else if( typeof( T ) == typeof( double ) ) {
-            double raw = GenericTypeConverter.ToDouble( input );
-            value = ConvertToFloat( raw );
+            double number = GenericTypeConverter.ToDouble( input );
+            value = ConvertToFloat( number );
         } else if( typeof( T ) == typeof( double? ) ) {
-            double raw = GenericTypeConverter.ToNullableDouble( input ).Value;
-            value = ConvertToFloat( raw );
+            double number = GenericTypeConverter.ToNullableDouble( input ).Value;
+            value = ConvertToFloat( number );
         } else if( typeof( T ) == typeof( int ) ) {
             value = GenericTypeConverter.ToInt( input );
         } else if( typeof( T ) == typeof( int? ) ) {
@@ -3641,8 +3649,8 @@ public static partial class SafeConvert {
         } else if( typeof( T ) == typeof( char ) ) {
             value = ConvertToFloat( GenericTypeConverter.ToChar( input ) );
         } else if( TypeMeta<T>.IsEnum ) {
-            var raw = EnumParser.GetRawValue( input );
-            value = raw.HasValue ? (float)raw.Value : null;
+            var underlyingValue = EnumParser.GetNumericValue( input );
+            value = underlyingValue.HasValue ? (float)underlyingValue.Value : null;
         } else if( typeof( T ).IsValueType == false ) {
             value = ( TryToSingle( (object)input, null, out float parsedValue20 ) ? (float?)parsedValue20 : null );
         } else {
@@ -3672,8 +3680,8 @@ public static partial class SafeConvert {
         else if( type == typeof( int ) )
             value = (int)input;
         else if( type.IsEnum ) {
-            Int128? raw = EnumParser.GetRawValueFromObject( input );
-            value = raw.HasValue ? (float)raw.Value : null;
+            Int128? underlyingValue = EnumParser.GetNumericValueFromObject( input );
+            value = underlyingValue.HasValue ? (float)underlyingValue.Value : null;
         }
         else {
             value = ToFloatOrNullFromObjectRest( type, input );
@@ -3924,8 +3932,8 @@ public static partial class SafeConvert {
         } else if( typeof( T ) == typeof( char ) ) {
             value = ConvertToDouble( GenericTypeConverter.ToChar( input ) );
         } else if( TypeMeta<T>.IsEnum ) {
-            var raw = EnumParser.GetRawValue( input );
-            value = raw.HasValue ? (double)raw.Value : null;
+            var underlyingValue = EnumParser.GetNumericValue( input );
+            value = underlyingValue.HasValue ? (double)underlyingValue.Value : null;
         } else if( typeof( T ).IsValueType == false ) {
             value = ( TryToDouble( (object)input, null, out double parsedValue21 ) ? (double?)parsedValue21 : null );
         } else {
@@ -3955,8 +3963,8 @@ public static partial class SafeConvert {
         else if( type == typeof( float ) )
             value = (float)input;
         else if( type.IsEnum ) {
-            Int128? raw = EnumParser.GetRawValueFromObject( input );
-            value = raw.HasValue ? (double)raw.Value : null;
+            Int128? underlyingValue = EnumParser.GetNumericValueFromObject( input );
+            value = underlyingValue.HasValue ? (double)underlyingValue.Value : null;
         }
         else {
             value = ToDoubleOrNullFromObjectRest( type, input );
@@ -4128,7 +4136,7 @@ public static partial class SafeConvert {
     }
 
     /// <summary>
-    /// 将float转换为decimal?，超出decimal范围返回null
+    /// 将float转换为decimal?
     /// </summary>
     private static decimal? ConvertToDecimal( float value ) {
         if ( float.IsNaN( value ) || float.IsInfinity( value ) )
@@ -4142,7 +4150,7 @@ public static partial class SafeConvert {
     }
 
     /// <summary>
-    /// 将double转换为decimal?，超出decimal范围返回null
+    /// 将double转换为decimal?
     /// </summary>
     private static decimal? ConvertToDecimal( double value ) {
         if ( double.IsNaN( value ) || double.IsInfinity( value ) )
@@ -4223,14 +4231,14 @@ public static partial class SafeConvert {
         } else if( typeof( T ) == typeof( decimal? ) ) {
             value = GenericTypeConverter.ToNullableDecimal( input );
         } else if( typeof( T ) == typeof( double ) ) {
-            double raw = GenericTypeConverter.ToDouble( input );
-            value = ConvertToDecimal( raw );
+            double number = GenericTypeConverter.ToDouble( input );
+            value = ConvertToDecimal( number );
         } else if( typeof( T ) == typeof( double? ) ) {
-            double raw = GenericTypeConverter.ToNullableDouble( input ).Value;
-            value = ConvertToDecimal( raw );
+            double number = GenericTypeConverter.ToNullableDouble( input ).Value;
+            value = ConvertToDecimal( number );
         } else if( typeof( T ) == typeof( string ) ) {
-            string raw = GenericTypeConverter.ToString( input );
-            value = CharSpanParser.Parse<decimal?>( raw );
+            string text = GenericTypeConverter.ToString( input );
+            value = CharSpanParser.Parse<decimal?>( text );
         } else if( typeof( T ) == typeof( int ) ) {
             value = GenericTypeConverter.ToInt( input );
         } else if( typeof( T ) == typeof( int? ) ) {
@@ -4238,8 +4246,8 @@ public static partial class SafeConvert {
         } else if( typeof( T ) == typeof( char ) ) {
             value = ConvertToDecimal( GenericTypeConverter.ToChar( input ) );
         } else if( TypeMeta<T>.IsEnum ) {
-            var raw = EnumParser.GetRawValue( input );
-            value = raw.HasValue ? (decimal)raw.Value : null;
+            var underlyingValue = EnumParser.GetNumericValue( input );
+            value = underlyingValue.HasValue ? (decimal)underlyingValue.Value : null;
         } else if( typeof( T ).IsValueType == false ) {
             value = ( TryToDecimal( (object)input, null, out decimal parsedValue22 ) ? (decimal?)parsedValue22 : null );
         } else {
@@ -4271,8 +4279,8 @@ public static partial class SafeConvert {
         else if( type == typeof( double ) )
             value = ConvertToDecimal( (double)input );
         else if( type.IsEnum ) {
-            Int128? raw = EnumParser.GetRawValueFromObject( input );
-            value = raw.HasValue ? (decimal)raw.Value : null;
+            Int128? underlyingValue = EnumParser.GetNumericValueFromObject( input );
+            value = underlyingValue.HasValue ? (decimal)underlyingValue.Value : null;
         }
         else {
             value = ToDecimalOrNullFromObjectRest( type, input );
@@ -4508,10 +4516,10 @@ public static partial class SafeConvert {
             return TryAssignValue( (Guid?)(value == '\0' ? null : new Guid( value, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 )), out result );
         }
         if( TypeMeta<T>.IsEnum ) {
-            var raw = EnumParser.GetRawValue( input );
-            if( raw.HasValue == false )
+            var value = EnumParser.GetNumericValue( input );
+            if( value.HasValue == false )
                 return false;
-            return TryAssignValue( (Guid?)(new Guid( unchecked( (uint)raw.Value ), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 )), out result );
+            return TryAssignValue( (Guid?)(new Guid( unchecked( (uint)value.Value ), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 )), out result );
         }
         if( typeof( T ).IsValueType == false )
             return TryAssignValue( (Guid?)(( TryToGuid( (object)input, out Guid parsedValue25 ) ? (Guid?)parsedValue25 : null )), out result );
@@ -4533,7 +4541,7 @@ public static partial class SafeConvert {
         if( type == typeof( string ) )
             return TryAssignValue( (Guid?)(CharSpanParser.Parse<Guid?>( (string)input )), out result );
         if( type.IsEnum ) {
-            Int128? value = EnumParser.GetRawValueFromObject( input );
+            Int128? value = EnumParser.GetNumericValueFromObject( input );
             return TryAssignValue( (Guid?)(value.HasValue ? new Guid( unchecked( (uint)value.Value ), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ) : null), out result );
         }
         return TryAssignValue( (Guid?)(ToGuidOrNullFromObjectRest( type, input )), out result );
@@ -4645,7 +4653,7 @@ public static partial class SafeConvert {
         if( input is byte[] bytes )
             return TryAssignValue( (TimeSpan?)(BufferConvert.ReadTimeSpanOrNull( bytes )), out result );
         if( Validation.IsInteger( input ) ) {
-            Int128? ticks = EnumParser.GetRawValueFromObject( input );
+            Int128? ticks = EnumParser.GetNumericValueFromObject( input );
             if( ticks.HasValue && ticks.Value >= long.MinValue && ticks.Value <= long.MaxValue )
                 return TryAssignValue( (TimeSpan?)(new TimeSpan( (long)ticks.Value )), out result );
         }

@@ -16,7 +16,7 @@
 	</PropertyGroup>
 
 	<ItemGroup>
-		<PackageReference Include="TypeMetadata" Version="1.0.1" />
+		<PackageReference Include="TypeMetadata" Version="1.0.3" />
 	</ItemGroup>
 
 	<ItemGroup>

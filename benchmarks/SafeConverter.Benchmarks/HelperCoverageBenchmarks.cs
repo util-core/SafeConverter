@@ -219,20 +219,20 @@ public class HelperCoverageBenchmarks {
 
     [BenchmarkCategory( "enum-parser" )]
     [Benchmark]
-    public int GetValue_Instance() {
-        return EnumParser.GetValue( ProbeColor.Green ) ?? 0;
+    public int TryGetValue_Instance() {
+        return EnumParser.TryGetValue( ProbeColor.Green, out int value ) ? value : 0;
     }
 
     [BenchmarkCategory( "enum-parser" )]
     [Benchmark]
-    public int GetValue_Object() {
-        return EnumParser.GetValue<ProbeColor>( (object)ProbeColor.Green ) ?? 0;
+    public int TryGetValue_Object() {
+        return EnumParser.TryGetValue<ProbeColor>( (object)ProbeColor.Green, out int value ) ? value : 0;
     }
 
     [BenchmarkCategory( "enum-parser" )]
     [Benchmark]
-    public int GetValue_Type_Object() {
-        return EnumParser.GetValue( typeof( ProbeColor ), CoverageInputs.BoxedEnumText ) ?? 0;
+    public int TryGetValue_Type_Object() {
+        return EnumParser.TryGetValue( typeof( ProbeColor ), CoverageInputs.BoxedEnumText, out int value ) ? value : 0;
     }
 
     [BenchmarkCategory( "enum-parser" )]

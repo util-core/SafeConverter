@@ -157,6 +157,6 @@ public class ParsePipelineBenchmarks {
     /// </summary>
     private static bool ValueFirstPipeline( ReadOnlySpan<char> value ) {
         var resolver = EnumResolvers<ProbeTwenty>.Resolver;
-        return resolver.TryParseValue( value, out Int128 raw ) && resolver.TryGetInstance( raw, out _instance );
+        return resolver.TryParseValue( value, out Int128 parsed ) && resolver.TryGetInstance( parsed, out _instance );
     }
 }

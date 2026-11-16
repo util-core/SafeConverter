@@ -12,8 +12,9 @@ public static class EnumParserApiVerifier {
     /// </summary>
     public static void Verify() {
         VerifyIsDefined();
-        VerifyGetValue();
+        VerifyTryGetValue();
         VerifyGetDescription();
+        VerifyGetItems();
         VerifyParse();
         VerifyTryParseFromObject();
     }
@@ -53,34 +54,42 @@ public static class EnumParserApiVerifier {
 
 
 
-    #region GetValue
+    #region TryGetValue
 
     /// <summary>
-    /// 验证 GetValue 强类型、object 与 Type 重载
+    /// 验证 TryGetValue 强类型、object 与 Type 重载
     /// </summary>
-    private static void VerifyGetValue() {
-        Require( EnumParser.GetValue( SampleColor.Red ) == 1, "GetValue(枚举实例)" );
-        Require( EnumParser.GetValue( SampleSByteEnum.Negative ) == -2, "GetValue(sbyte 枚举实例)" );
-        Require( EnumParser.GetValue( SampleIntEnum.Min ) == int.MinValue, "GetValue(int 枚举实例) 下界" );
-        Require( EnumParser.GetValue<SampleColor>( (object)"green" ) == 2, "GetValue(object 名称)" );
-        Require( EnumParser.GetValue<SampleColor>( (object)2 ) == 2, "GetValue(object 数值)" );
-        Require( EnumParser.GetValue<SampleColor>( (object)(byte)2 ) == 2, "GetValue(object byte)" );
-        Require( EnumParser.GetValue<SampleColor>( (object)SampleColor.Green ) == 2, "GetValue(object 枚举实例)" );
-        Require( EnumParser.GetValue<SampleColor>( (object)SampleStatus.Running ) == null, "GetValue(object 其它枚举) 拒绝" );
-        Require( EnumParser.GetValue<SampleColor>( (object)"99" ) == null, "GetValue(object 未定义值)" );
-        Require( EnumParser.GetValue<SampleCaseConflictEnum>( (object)"Value" ) == 1, "GetValue(object 大小写冲突精确名)" );
-        Require( EnumParser.GetValue<SamplePermissions>( (SamplePermissions)3 ) == 3, "GetValue(Flags 合法组合)" );
-        Require( EnumParser.GetValue<SamplePermissions>( (SamplePermissions)8 ) == null, "GetValue(Flags 非法组合)" );
-        Require( EnumParser.GetValue<SampleBytePermissions>( (SampleBytePermissions)3 ) == 3, "GetValue(byte Flags 合法组合)" );
-        Require( EnumParser.GetValue<SampleColor>( (SampleColor)9 ) == null, "GetValue(未定义实例)" );
-        Require( EnumParser.GetValue<SampleULongEnum>( SampleULongEnum.Big ) == null, "GetValue(ulong 大值) 超出 int 范围" );
-        Require( EnumParser.GetValue( typeof( SampleColor ), "green" ) == 2, "GetValue(Type,string)" );
-        Require( EnumParser.GetValue( typeof( SampleColor ), SampleColor.Green ) == 2, "GetValue(Type,枚举实例)" );
-        Require( EnumParser.GetValue( typeof( SampleColor ), 2 ) == 2, "GetValue(Type,int)" );
-        Require( EnumParser.GetValue( typeof( SampleColor? ), 2 ) == 2, "GetValue(Type 可空,int)" );
-        Require( EnumParser.GetValue( typeof( SampleColor ), SampleStatus.Running ) == null, "GetValue(Type,其它枚举) 拒绝" );
-        Require( EnumParser.GetValue( typeof( int ), 2 ) == null, "GetValue(Type 非枚举) 返回 null" );
-        Require( EnumParser.GetValue( typeof( SampleColor ), null ) == null, "GetValue(Type,null) 返回 null" );
+    private static void VerifyTryGetValue() {
+        int value;
+        Int128 numeric;
+        Require( EnumParser.TryGetNumericValue( SampleColor.Red, out numeric ) && numeric == 1, "TryGetNumericValue(枚举实例)" );
+        Require( EnumParser.TryGetNumericValue<SampleColor>( "green", out numeric ) && numeric == 2, "TryGetNumericValue(string)" );
+        Require( EnumParser.TryGetNumericValue( SampleULongEnum.Big, out numeric ) && numeric == (Int128)( 1UL << 62 ), "TryGetNumericValue(ulong 大值) 不丢失" );
+        Require( EnumParser.TryGetNumericValue<SampleColor>( (object)(SampleColor)9, out numeric ) && numeric == 9, "TryGetNumericValue(装箱枚举实例) 直接取值" );
+        Require( EnumParser.TryGetValue( SampleColor.Red, out value ) && value == 1, "TryGetValue(枚举实例)" );
+        Require( EnumParser.TryGetValue( SampleSByteEnum.Negative, out value ) && value == -2, "TryGetValue(sbyte 枚举实例)" );
+        Require( EnumParser.TryGetValue( SampleIntEnum.Min, out value ) && value == int.MinValue, "TryGetValue(int 枚举实例) 下界" );
+        Require( EnumParser.TryGetValue<SampleColor>( " green ", out value ) && value == 2, "TryGetValue(string) 清理空白" );
+        Require( EnumParser.TryGetValue<SampleColor>( "2", out value ) && value == 2, "TryGetValue(string 数值)" );
+        Require( EnumParser.TryGetValue<SampleColor>( (object)"green", out value ) && value == 2, "TryGetValue(object 名称)" );
+        Require( EnumParser.TryGetValue<SampleColor>( (object)2, out value ) && value == 2, "TryGetValue(object 数值)" );
+        Require( EnumParser.TryGetValue<SampleColor>( (object)(byte)2, out value ) && value == 2, "TryGetValue(object byte)" );
+        Require( EnumParser.TryGetValue<SampleColor>( (object)SampleColor.Green, out value ) && value == 2, "TryGetValue(object 枚举实例)" );
+        Require( EnumParser.TryGetValue<SampleColor>( (object)SampleStatus.Running, out _ ) == false, "TryGetValue(object 其它枚举) 拒绝" );
+        Require( EnumParser.TryGetValue<SampleColor>( (object)"99", out _ ) == false, "TryGetValue(object 未定义值)" );
+        Require( EnumParser.TryGetValue<SampleCaseConflictEnum>( (object)"Value", out value ) && value == 1, "TryGetValue(object 大小写冲突精确名)" );
+        Require( EnumParser.TryGetValue<SamplePermissions>( (SamplePermissions)3, out value ) && value == 3, "TryGetValue(Flags 合法组合)" );
+        Require( EnumParser.TryGetValue<SamplePermissions>( (SamplePermissions)8, out value ) && value == 8, "TryGetValue(枚举实例未定义组合) 直接取值" );
+        Require( EnumParser.TryGetValue<SampleBytePermissions>( (SampleBytePermissions)3, out value ) && value == 3, "TryGetValue(byte Flags 合法组合)" );
+        Require( EnumParser.TryGetValue<SampleColor>( (SampleColor)9, out value ) && value == 9, "TryGetValue(枚举实例未定义值) 直接取值" );
+        Require( EnumParser.TryGetValue<SampleULongEnum>( SampleULongEnum.Big, out _ ) == false, "TryGetValue(ulong 大值) 超出 int 范围" );
+        Require( EnumParser.TryGetValue( typeof( SampleColor ), "green", out value ) && value == 2, "TryGetValue(Type,string)" );
+        Require( EnumParser.TryGetValue( typeof( SampleColor ), SampleColor.Green, out value ) && value == 2, "TryGetValue(Type,枚举实例)" );
+        Require( EnumParser.TryGetValue( typeof( SampleColor ), 2, out value ) && value == 2, "TryGetValue(Type,int)" );
+        Require( EnumParser.TryGetValue( typeof( SampleColor? ), 2, out value ) && value == 2, "TryGetValue(Type 可空,int)" );
+        Require( EnumParser.TryGetValue( typeof( SampleColor ), SampleStatus.Running, out _ ) == false, "TryGetValue(Type,其它枚举) 拒绝" );
+        Require( EnumParser.TryGetValue( typeof( int ), 2, out _ ) == false, "TryGetValue(Type 非枚举) 返回 false" );
+        Require( EnumParser.TryGetValue( typeof( SampleColor ), null, out _ ) == false, "TryGetValue(Type,null) 返回 false" );
     }
 
     #endregion
@@ -100,6 +109,33 @@ public static class EnumParserApiVerifier {
         Require( EnumParser.GetDescription( SampleProbeTwenty.New ) == "新建", "GetDescription 20 成员枚举首成员" );
         Require( EnumParser.GetDescription( SampleProbeTwenty.PartiallyRefunded ) == "部分退款", "GetDescription 20 成员枚举中间成员" );
         Require( EnumParser.GetDescription( SampleProbeTwenty.Closed ) == "已关闭", "GetDescription 20 成员枚举末成员" );
+        Require( EnumParser.GetDescription<SampleStatus>( "running" ) == "运行中", "GetDescription(string) 名称" );
+        Require( EnumParser.GetDescription<SampleStatus>( " 1 " ) == "运行中", "GetDescription(string) 清理空白与数值" );
+        Require( EnumParser.GetDescription<SampleStatus>( "99" ) == null, "GetDescription(string) 未定义值" );
+        Require( EnumParser.GetDescription<SampleStatus>( 1 ) == "运行中", "GetDescription(int)" );
+        Require( EnumParser.GetDescription<SampleStatus>( 99 ) == null, "GetDescription(int) 未定义值" );
+        Require( EnumParser.GetDescription<SampleStatus>( (object)SampleStatus.Failed ) == "失败", "GetDescription(object) 枚举实例" );
+        Require( EnumParser.GetDescription<SampleStatus>( (object)"failed" ) == "失败", "GetDescription(object) 名称" );
+        Require( EnumParser.GetDescription<SampleStatus>( (object)2 ) == "成功", "GetDescription(object) 数值" );
+        Require( EnumParser.GetDescription<SampleStatus>( (object)99 ) == null, "GetDescription(object) 未定义值" );
+        Require( EnumParser.GetDescription( typeof( SampleStatus ), "running" ) == "运行中", "GetDescription(Type,string)" );
+        Require( EnumParser.GetDescription( typeof( SampleStatus? ), 1 ) == "运行中", "GetDescription(Type 可空,int)" );
+        Require( EnumParser.GetDescription( typeof( int ), 2 ) == null, "GetDescription(Type 非枚举) 返回 null" );
+    }
+
+    #endregion
+
+    #region GetItems
+
+    /// <summary>
+    /// 验证 GetItems 名称、值、描述与宽底层类型
+    /// </summary>
+    private static void VerifyGetItems() {
+        var items = EnumParser.GetItems<SampleStatus>();
+        Require( items.Count == 4, "GetItems 数量" );
+        Require( items[1].Name == "Running" && items[1].Value == 1 && items[1].Description == "运行中", "GetItems 名称/值/描述" );
+        Require( EnumParser.GetItems<SampleColor>()[0].Description == "Red", "GetItems 无描述回退成员名" );
+        Require( EnumParser.GetItems<SampleULongEnum>()[1].Value == (Int128)( 1UL << 62 ), "GetItems ulong 大值不丢失" );
     }
 
     #endregion

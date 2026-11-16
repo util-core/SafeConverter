@@ -327,6 +327,7 @@ public sealed class EnumResolverGenerator : IIncrementalGenerator {
         var enumRef = scope.Reference( info.FullName );
         var underlyingRef = scope.Reference( info.UnderlyingType );
         var enumMetaRef = scope.Reference( "SafeConverter.Enums.IEnumResolver" );
+        var enumItemRef = scope.Reference( "SafeConverter.Enums.EnumItem" );
         var enumHelperRef = scope.Reference( "SafeConverter.Enums.EnumHelper" );
         var int128Ref = scope.Reference( "System.Int128" );
         var numberStylesRef = scope.Reference( "System.Globalization.NumberStyles" );
@@ -335,6 +336,8 @@ public sealed class EnumResolverGenerator : IIncrementalGenerator {
         var stringComparisonRef = scope.Reference( "System.StringComparison" );
         var utf8ParserRef = scope.Reference( "System.Buffers.Text.Utf8Parser" );
         var byValue = new Dictionary<decimal, EnumMember>();
+        var itemMembers = new List<EnumMember>();
+        var itemValues = new HashSet<decimal>();
         var mapMembers = new List<EnumMember>();
         var byName = new HashSet<string>( StringComparer.Ordinal );
         foreach( var member in info.Members ) {
@@ -342,6 +345,8 @@ public sealed class EnumResolverGenerator : IIncrementalGenerator {
                 continue;
             if( byValue.ContainsKey( key ) == false )
                 byValue[key] = member;
+            if( itemValues.Add( key ) )
+                itemMembers.Add( member );
             if( byName.Add( member.Name ) )
                 mapMembers.Add( member );
         }
@@ -374,6 +379,18 @@ public sealed class EnumResolverGenerator : IIncrementalGenerator {
         builder.AppendLine( "    #region TryGetDescription" );
         builder.AppendLine();
         AppendTryGetDescription( builder, int128Ref, underlyingRef, byValue );
+        builder.AppendLine();
+        builder.AppendLine( "    #endregion" );
+        builder.AppendLine();
+        builder.AppendLine( "    #region GetItems" );
+        builder.AppendLine();
+        AppendGetItems( builder, readOnlySpanRef, enumItemRef, itemMembers );
+        builder.AppendLine();
+        builder.AppendLine( "    #endregion" );
+        builder.AppendLine();
+        builder.AppendLine( "    #region GetValue" );
+        builder.AppendLine();
+        AppendGetValue( builder, int128Ref, underlyingRef, enumRef );
         builder.AppendLine();
         builder.AppendLine( "    #endregion" );
         builder.AppendLine();
@@ -485,6 +502,41 @@ public sealed class EnumResolverGenerator : IIncrementalGenerator {
         builder.AppendLine( "            _ => null" );
         builder.AppendLine( "        };" );
         builder.AppendLine( "        return description != null;" );
+        builder.AppendLine( "    }" );
+    }
+
+    /// <summary>
+    /// 生成枚举项列表:静态数组按声明顺序保存名称/值/描述,别名同值仅保留首成员
+    /// </summary>
+    private static void AppendGetItems( StringBuilder builder, string readOnlySpanRef, string enumItemRef, List<EnumMember> members ) {
+        builder.AppendLine( "    /// <summary>" );
+        builder.AppendLine( "    /// 枚举项列表" );
+        builder.AppendLine( "    /// </summary>" );
+        builder.AppendLine( $"    private static readonly {enumItemRef}[] _items = new {enumItemRef}[] {{" );
+        foreach( var member in members )
+            builder.AppendLine( $"        new {enumItemRef}( {DefaultValueFormatter.Quote( member.Name )}, {FormatValue( member.Value )}, {DefaultValueFormatter.Quote( member.Description ?? member.Name )} )," );
+        builder.AppendLine( "    };" );
+        builder.AppendLine();
+        builder.AppendLine( "    /// <inheritdoc />" );
+        builder.AppendLine( $"    public {readOnlySpanRef}<{enumItemRef}> GetItems() {{" );
+        builder.AppendLine( "        return _items;" );
+        builder.AppendLine( "    }" );
+    }
+
+    /// <summary>
+    /// 生成枚举实例转底层整数值方法
+    /// </summary>
+    private static void AppendGetValue( StringBuilder builder, string int128Ref, string underlyingRef, string enumRef ) {
+        builder.AppendLine( "    /// <inheritdoc />" );
+        builder.AppendLine( $"    public {int128Ref}? GetValue( {enumRef} input ) {{" );
+        builder.AppendLine( $"        return ({int128Ref})({underlyingRef})input;" );
+        builder.AppendLine( "    }" );
+        builder.AppendLine();
+        builder.AppendLine( "    /// <inheritdoc />" );
+        builder.AppendLine( $"    public {int128Ref}? GetValue( {enumRef}? input ) {{" );
+        builder.AppendLine( "        if( input.HasValue == false )" );
+        builder.AppendLine( "            return null;" );
+        builder.AppendLine( $"        return ({int128Ref})({underlyingRef})input.GetValueOrDefault();" );
         builder.AppendLine( "    }" );
     }
 

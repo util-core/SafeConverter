@@ -61,6 +61,22 @@ public class CoverageGapTest {
     }
 
     /// <summary>
+    /// 测试泛型入口的字符串与 null 输入
+    /// </summary>
+    [Fact]
+    public void EnumParser_TryParseGeneric_StringAndNull_Work() {
+        Assert.True( EnumParser.TryParse<string, TestColor>( "Green", out var name ) && name == TestColor.Green );
+        Assert.True( EnumParser.TryParse<string, TestColor>( "2", out var textValue ) && textValue == TestColor.Green );
+        Assert.False( EnumParser.TryParse<string, TestColor>( null, out _ ) );
+        Assert.False( EnumParser.TryParse<object, TestColor>( null, out _ ) );
+        Assert.False( EnumParser.TryParse<int?, TestColor>( null, out _ ) );
+        Assert.False( EnumParser.TryParse<byte?, TestColor>( null, out _ ) );
+        Assert.False( EnumParser.TryParse<TestColor?, TestColor>( null, out _ ) );
+        Assert.False( EnumParser.TryParse<TestColor?, TestColor?>( null, out _ ) );
+        Assert.True( EnumParser.TryParse<TestColor?, TestColor?>( (TestColor?)TestColor.Blue, out var identity ) && identity == TestColor.Blue );
+    }
+
+    /// <summary>
     /// 测试文本数值解析:宽值/负值/前导零命中,非纯数字拒绝,
     /// 名称与数值混合组合按位或后校验最终值
     /// </summary>

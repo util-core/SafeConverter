@@ -45,6 +45,15 @@ public enum TestULong : ulong {
 }
 
 /// <summary>
+/// 测试用别名枚举:First 与 Second 同值,枚举项按首成员去重
+/// </summary>
+public enum TestAlias {
+    First = 1,
+    Second = 1,
+    Third = 2
+}
+
+/// <summary>
 /// 测试用枚举:被程序集级忽略特性排除,用于验证无解析器路径
 /// </summary>
 public enum IgnoredColor {
@@ -138,11 +147,11 @@ public class EnumTests {
     }
 
     [Fact]
-    public void TestNoMetaGetValueRejectsUnregistered() {
-        // 必须校验是否定义:未注册枚举无法校验,一律返回 null
-        Assert.Null( EnumParser.GetValue( IgnoredColor.Yellow ) );
-        Assert.Null( EnumParser.GetValue<object>( IgnoredColor.Yellow ) );
-        Assert.Null( EnumParser.GetValue( typeof( IgnoredColor ), (object)IgnoredColor.Yellow ) );
+    public void TestNoMetaTryGetValueRejectsUnregistered() {
+        // 必须校验是否定义:未注册枚举无法校验,一律返回 false
+        Assert.False( EnumParser.TryGetValue( IgnoredColor.Yellow, out _ ) );
+        Assert.False( EnumParser.TryGetValue<object>( IgnoredColor.Yellow, out _ ) );
+        Assert.False( EnumParser.TryGetValue( typeof( IgnoredColor ), (object)IgnoredColor.Yellow, out _ ) );
     }
 
     [Fact]

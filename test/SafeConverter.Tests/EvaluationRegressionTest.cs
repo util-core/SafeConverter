@@ -37,9 +37,11 @@ public class EvaluationRegressionTest {
     /// P0:按名称取值不能再递归回自身
     /// </summary>
     [Fact]
-    public void P0_EnumParser_GetValue_ByName_DoesNotRecurse() {
-        Assert.Equal( 2, EnumParser.GetValue<TestColor>( (object)"Green" ) );
-        Assert.Equal( 2, EnumParser.GetValue<TestColor>( (object)"green" ) );
+    public void P0_EnumParser_TryGetValue_ByName_DoesNotRecurse() {
+        Assert.True( EnumParser.TryGetValue<TestColor>( (object)"Green", out int value ) );
+        Assert.Equal( 2, value );
+        Assert.True( EnumParser.TryGetValue<TestColor>( (object)"green", out value ) );
+        Assert.Equal( 2, value );
     }
 
     #endregion

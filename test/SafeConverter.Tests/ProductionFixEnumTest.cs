@@ -33,44 +33,54 @@ public enum R3FixOtherEnum {
 /// </summary>
 public class ProductionFixEnumTest {
 
-    #region P1-2 GetValue 校验
+    #region P1-2 TryGetValue 校验
 
     /// <summary>
-    /// GetValue 的数值/字符串/枚举实例路径必须一致校验定义
+    /// TryGetValue 的数值/字符串输入校验定义,枚举实例直接取其底层值
     /// </summary>
     [Fact]
-    public void P1_2_GetValue_RejectsUndefinedValuesOnEveryPath() {
-        Assert.Null( EnumParser.GetValue( typeof( R3FixNonFlags ), 4 ) );
-        Assert.Null( EnumParser.GetValue( typeof( R3FixNonFlags ), "4" ) );
-        Assert.Null( EnumParser.GetValue<R3FixNonFlags>( 4 ) );
-        Assert.Null( EnumParser.GetValue<R3FixNonFlags>( (object)4 ) );
-        Assert.Null( EnumParser.GetValue<R3FixNonFlags>( (R3FixNonFlags)4 ) );
+    public void P1_2_TryGetValue_RejectsUndefinedInputValues() {
+        Assert.False( EnumParser.TryGetValue( typeof( R3FixNonFlags ), 4, out _ ) );
+        Assert.False( EnumParser.TryGetValue( typeof( R3FixNonFlags ), "4", out _ ) );
+        Assert.False( EnumParser.TryGetValue<R3FixNonFlags>( 4, out _ ) );
+        Assert.False( EnumParser.TryGetValue<R3FixNonFlags>( (object)4, out _ ) );
+        Assert.False( EnumParser.TryGetValue<R3FixNonFlags>( "4", out _ ) );
 
-        Assert.Equal( 2, EnumParser.GetValue( typeof( R3FixNonFlags ), 2 ) );
-        Assert.Equal( 2, EnumParser.GetValue<R3FixNonFlags>( (object)R3FixNonFlags.B ) );
-        Assert.Equal( 2, EnumParser.GetValue<R3FixNonFlags>( R3FixNonFlags.B ) );
+        Assert.True( EnumParser.TryGetValue<R3FixNonFlags>( " B ", out int value ) );
+        Assert.Equal( 2, value );
+        Assert.True( EnumParser.TryGetValue<R3FixNonFlags>( (R3FixNonFlags)4, out value ) );
+        Assert.Equal( 4, value );
+        Assert.True( EnumParser.TryGetValue( typeof( R3FixNonFlags ), 2, out value ) );
+        Assert.Equal( 2, value );
+        Assert.True( EnumParser.TryGetValue<R3FixNonFlags>( (object)R3FixNonFlags.B, out value ) );
+        Assert.Equal( 2, value );
+        Assert.True( EnumParser.TryGetValue<R3FixNonFlags>( R3FixNonFlags.B, out value ) );
+        Assert.Equal( 2, value );
     }
 
     /// <summary>
-    /// GetValue 必须拒绝另一个枚举类型的实例
+    /// TryGetValue 必须拒绝另一个枚举类型的实例
     /// </summary>
     [Fact]
-    public void P1_2_GetValue_RejectsForeignEnumType() {
-        Assert.Null( EnumParser.GetValue<R3FixNonFlags>( R3FixOtherEnum.Z ) );
-        Assert.Null( EnumParser.GetValue<R3FixNonFlags>( (object)R3FixOtherEnum.Z ) );
-        Assert.Null( EnumParser.GetValue( typeof( R3FixNonFlags ), (object)R3FixOtherEnum.Z ) );
-        Assert.Null( EnumParser.GetValue( typeof( R3FixNonFlags ), R3FixOtherEnum.Z ) );
+    public void P1_2_TryGetValue_RejectsForeignEnumType() {
+        Assert.False( EnumParser.TryGetValue<R3FixNonFlags>( R3FixOtherEnum.Z, out _ ) );
+        Assert.False( EnumParser.TryGetValue<R3FixNonFlags>( (object)R3FixOtherEnum.Z, out _ ) );
+        Assert.False( EnumParser.TryGetValue( typeof( R3FixNonFlags ), (object)R3FixOtherEnum.Z, out _ ) );
+        Assert.False( EnumParser.TryGetValue( typeof( R3FixNonFlags ), R3FixOtherEnum.Z, out _ ) );
     }
 
     /// <summary>
-    /// GetValue 对合法 Flags 组合仍返回枚举值
+    /// TryGetValue 对合法 Flags 组合仍返回枚举值
     /// </summary>
     [Fact]
-    public void P1_2_GetValue_AcceptsValidFlagsCombination() {
-        Assert.Equal( 3, EnumParser.GetValue<R3FixFlagsNoComposite>( 3 ) );
-        Assert.Equal( 3, EnumParser.GetValue<R3FixFlagsNoComposite>( (object)3 ) );
-        Assert.Equal( 3, EnumParser.GetValue<R3FixFlagsNoComposite>( R3FixFlagsNoComposite.A | R3FixFlagsNoComposite.B ) );
-        Assert.Null( EnumParser.GetValue<R3FixFlagsNoComposite>( 8 ) );
+    public void P1_2_TryGetValue_AcceptsValidFlagsCombination() {
+        Assert.True( EnumParser.TryGetValue<R3FixFlagsNoComposite>( 3, out int value ) );
+        Assert.Equal( 3, value );
+        Assert.True( EnumParser.TryGetValue<R3FixFlagsNoComposite>( (object)3, out value ) );
+        Assert.Equal( 3, value );
+        Assert.True( EnumParser.TryGetValue<R3FixFlagsNoComposite>( R3FixFlagsNoComposite.A | R3FixFlagsNoComposite.B, out value ) );
+        Assert.Equal( 3, value );
+        Assert.False( EnumParser.TryGetValue<R3FixFlagsNoComposite>( 8, out _ ) );
     }
 
     #endregion

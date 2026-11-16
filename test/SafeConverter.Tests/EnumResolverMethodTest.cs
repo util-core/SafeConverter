@@ -46,6 +46,33 @@ public class EnumResolverMethodTest {
 
     #endregion
 
+    #region GetValue
+
+    /// <summary>
+    /// 测试取原值 - 不校验定义,可空实例返回 null
+    /// </summary>
+    [Fact]
+    public void TestGetValue_MemberUndefinedAndNullable() {
+        var resolver = EnumResolvers<TestColor>.Resolver;
+        Assert.Equal( (Int128)2, resolver.GetValue( TestColor.Green ) );
+        Assert.Equal( (Int128)999, resolver.GetValue( (TestColor)999 ) );
+
+        var nullableResolver = EnumResolvers<TestColor?>.Resolver;
+        Assert.Equal( (Int128)1, nullableResolver.GetValue( TestColor.Red ) );
+        Assert.Null( nullableResolver.GetValue( null ) );
+    }
+
+    /// <summary>
+    /// 测试取原值 - long/ulong 大值不截断
+    /// </summary>
+    [Fact]
+    public void TestGetValue_LargeUnderlying() {
+        Assert.Equal( (Int128)long.MaxValue, EnumResolvers<TestLong>.Resolver.GetValue( TestLong.Big ) );
+        Assert.Equal( (Int128)ulong.MaxValue, EnumResolvers<TestULong>.Resolver.GetValue( TestULong.Big ) );
+    }
+
+    #endregion
+
     #region TryGetName
 
     /// <summary>

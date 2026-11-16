@@ -58,18 +58,18 @@ public static class EnumParser {
     [EnumParse]
     public static bool TryParse<TEnum>( int value, out TEnum result ) {
         result = default;
-        return TryGetValidatedInstance( EnumResolvers<TEnum>.Resolver, value, out result );
+        return TryGetValidatedInstance( value, out result );
     }
 
     /// <summary>
     /// 校验枚举值并转换为实例
     /// </summary>
-    internal static bool TryGetValidatedInstance<TEnum>( IEnumResolver<TEnum> resolver, Int128 value, out TEnum result ) {
-        if( resolver == null || resolver.IsDefined( value ) == false ) {
+    internal static bool TryGetValidatedInstance<TEnum>( Int128 value, out TEnum result ) {
+        if( IsDefinedValue<TEnum>( value ) == false ) {
             result = default;
             return false;
         }
-        return resolver.TryGetInstance( value, out result );
+        return EnumResolvers<TEnum>.Resolver.TryGetInstance( value, out result );
     }
 
     /// <summary>
@@ -85,123 +85,81 @@ public static class EnumParser {
             return false;
         if( TypeMeta<TEnum>.IsEnum == false )
             return false;
-        var resolver = EnumResolvers<TEnum>.Resolver;
         if( typeof( TInput ) == typeof( TEnum ) ) {
             result = GenericTypeConverter.To<TInput, TEnum>( input );
             return true;
         }
+        if( typeof( TInput ) == typeof( int ) )
+            return TryParse( GenericTypeConverter.ToInt( input ), out result );
+        if( typeof( TInput ) == typeof( int? ) )
+            return TryParse( GenericTypeConverter.ToNullableInt( input ).Value, out result );
+        if( typeof( TInput ) == typeof( string ) )
+            return TryParse<TEnum>( GenericTypeConverter.ToString( input ), out result );        
+        if( TypeMeta<TInput>.IsValueType == false )
+            return TryParseFromObject( input, out result );
         if( TypeMeta<TInput>.IsEnum ) {
-            Int128? rawValue = GetRawValue( input );
-            return rawValue.HasValue && TryGetValidatedInstance( resolver, rawValue.Value, out result );
+            Int128? numericValue = GetNumericValue( input );
+            return numericValue.HasValue && TryGetValidatedInstance( numericValue.Value, out result );
         }
-        if( typeof( TInput ) == typeof( int ) ) {
-            int value = GenericTypeConverter.ToInt( input );
-            return TryParse<TEnum>( value, out result );
-        }
-        if( typeof( TInput ) == typeof( string ) ) {
-            string value = GenericTypeConverter.ToString( input );
-            return TryParse<TEnum>( value, out result );
-        }
-        if( typeof( TInput ) == typeof( int? ) ) {
-            int? value = GenericTypeConverter.ToNullableInt( input );
-            return value.HasValue && TryGetValidatedInstance( resolver, value.Value, out result );
-        }
-        if( typeof( TInput ).IsValueType == false )
-            return TryParseFromObject<TEnum>( input, out result );
-        Int128 raw;
+        Int128 value;
         if( typeof( TInput ) == typeof( byte ) )
-            raw = GenericTypeConverter.ToByte( input );
+            value = GenericTypeConverter.ToByte( input );
         else if( typeof( TInput ) == typeof( byte? ) )
-            raw = GenericTypeConverter.ToNullableByte( input ).Value;
+            value = GenericTypeConverter.ToNullableByte( input ).Value;
         else if( typeof( TInput ) == typeof( sbyte ) )
-            raw = GenericTypeConverter.ToSByte( input );
+            value = GenericTypeConverter.ToSByte( input );
         else if( typeof( TInput ) == typeof( sbyte? ) )
-            raw = GenericTypeConverter.ToNullableSByte( input ).Value;
+            value = GenericTypeConverter.ToNullableSByte( input ).Value;
         else if( typeof( TInput ) == typeof( short ) )
-            raw = GenericTypeConverter.ToShort( input );
+            value = GenericTypeConverter.ToShort( input );
         else if( typeof( TInput ) == typeof( short? ) )
-            raw = GenericTypeConverter.ToNullableShort( input ).Value;
+            value = GenericTypeConverter.ToNullableShort( input ).Value;
         else if( typeof( TInput ) == typeof( ushort ) )
-            raw = GenericTypeConverter.ToUShort( input );
+            value = GenericTypeConverter.ToUShort( input );
         else if( typeof( TInput ) == typeof( ushort? ) )
-            raw = GenericTypeConverter.ToNullableUShort( input ).Value;
+            value = GenericTypeConverter.ToNullableUShort( input ).Value;
         else if( typeof( TInput ) == typeof( uint ) )
-            raw = GenericTypeConverter.ToUInt( input );
+            value = GenericTypeConverter.ToUInt( input );
         else if( typeof( TInput ) == typeof( uint? ) )
-            raw = GenericTypeConverter.ToNullableUInt( input ).Value;
+            value = GenericTypeConverter.ToNullableUInt( input ).Value;
         else if( typeof( TInput ) == typeof( long ) )
-            raw = GenericTypeConverter.ToLong( input );
+            value = GenericTypeConverter.ToLong( input );
         else if( typeof( TInput ) == typeof( long? ) )
-            raw = GenericTypeConverter.ToNullableLong( input ).Value;
+            value = GenericTypeConverter.ToNullableLong( input ).Value;
         else if( typeof( TInput ) == typeof( ulong ) )
-            raw = GenericTypeConverter.ToULong( input );
+            value = GenericTypeConverter.ToULong( input );
         else if( typeof( TInput ) == typeof( ulong? ) )
-            raw = GenericTypeConverter.ToNullableULong( input ).Value;
+            value = GenericTypeConverter.ToNullableULong( input ).Value;
         else
             return false;
-        return TryGetValidatedInstance( resolver, raw, out result );
+        return TryGetValidatedInstance( value, out result );
     }
 
     /// <summary>
-    /// 获取枚举实例的整数值,未注册返回 null
+    /// 获取枚举值
     /// </summary>
-    internal static Int128? GetRawValue<TEnum>( TEnum input ) {
-        if( EnumResolvers<TEnum>.Resolver == null )
-            return null;
-        System.Type enumType = TypeMeta<TEnum>.UnderlyingType;
-        if( enumType == null )
-            return null;
-        enumType = Nullable.GetUnderlyingType( enumType ) ?? enumType;
-        TypeCode typeCode = Type.GetTypeCode( enumType );
-        try {
-            if( TypeMeta<TEnum>.IsNullable == false ) {
-                return typeCode switch {
-                    TypeCode.Byte => GenericTypeConverter.To<TEnum, byte>( input ),
-                    TypeCode.SByte => GenericTypeConverter.To<TEnum, sbyte>( input ),
-                    TypeCode.Int16 => GenericTypeConverter.To<TEnum, short>( input ),
-                    TypeCode.UInt16 => GenericTypeConverter.To<TEnum, ushort>( input ),
-                    TypeCode.Int32 => GenericTypeConverter.To<TEnum, int>( input ),
-                    TypeCode.UInt32 => GenericTypeConverter.To<TEnum, uint>( input ),
-                    TypeCode.Int64 => GenericTypeConverter.To<TEnum, long>( input ),
-                    TypeCode.UInt64 => GenericTypeConverter.To<TEnum, ulong>( input ),
-                    _ => null
-                };
-            }
-            return typeCode switch {
-                TypeCode.Byte => GenericTypeConverter.To<TEnum, byte?>( input ),
-                TypeCode.SByte => GenericTypeConverter.To<TEnum, sbyte?>( input ),
-                TypeCode.Int16 => GenericTypeConverter.To<TEnum, short?>( input ),
-                TypeCode.UInt16 => GenericTypeConverter.To<TEnum, ushort?>( input ),
-                TypeCode.Int32 => GenericTypeConverter.To<TEnum, int?>( input ),
-                TypeCode.UInt32 => GenericTypeConverter.To<TEnum, uint?>( input ),
-                TypeCode.Int64 => GenericTypeConverter.To<TEnum, long?>( input ),
-                TypeCode.UInt64 => GenericTypeConverter.To<TEnum, ulong?>( input ),
-                _ => null
-            };
-        }
-        catch( NotSupportedException ) {
-            return null;
-        }
+    internal static Int128? GetNumericValue<TEnum>( TEnum input ) {
+        return EnumResolvers<TEnum>.Resolver?.GetValue( input );
     }
 
     /// <summary>
-    /// 获取枚举的 long 值,超出范围返回 null
+    /// 获取枚举的 long 值
     /// </summary>
     internal static long? GetLongValue<TEnum>( TEnum input ) {
-        Int128? raw = GetRawValue( input );
-        if( raw.HasValue == false || raw.Value < long.MinValue || raw.Value > long.MaxValue )
+        Int128? value = GetNumericValue( input );
+        if( value.HasValue == false || value.Value < long.MinValue || value.Value > long.MaxValue )
             return null;
-        return (long)raw.Value;
+        return (long)value.Value;
     }
 
     /// <summary>
-    /// 获取枚举的 ulong 值,负值或超出范围返回 null
+    /// 获取枚举的 ulong 值
     /// </summary>
     internal static ulong? GetULongValue<TEnum>( TEnum input ) {
-        Int128? raw = GetRawValue( input );
-        if( raw.HasValue == false || raw.Value < 0 || raw.Value > ulong.MaxValue )
+        Int128? value = GetNumericValue( input );
+        if( value.HasValue == false || value.Value < 0 || value.Value > ulong.MaxValue )
             return null;
-        return (ulong)raw.Value;
+        return (ulong)value.Value;
     }
 
     #endregion
@@ -219,33 +177,27 @@ public static class EnumParser {
         result = default;
         if( input == null )
             return false;
-        var resolver = EnumResolvers<TEnum>.Resolver;
-        if( resolver == null )
-            return false;
         if( input is string name )
             return TryParse<TEnum>( name, out result );
-        Int128? raw = GetRawValueFromObject( input );
-        if( raw.HasValue )
-            return TryGetValidatedInstance( resolver, raw.Value, out result );
-        int? value = GetValue<TEnum>( input );
-        return value.HasValue && TryParse<TEnum>( value.Value, out result );
+        Int128? value = GetNumericValueFromObject( input );
+        return value.HasValue && TryGetValidatedInstance( value.Value, out result );
     }
 
     /// <summary>
     /// 获取装箱枚举的整数值
     /// </summary>
-    internal static Int128? GetRawValueFromObject( object input ) {
-        if( input is System.Enum ) {
+    internal static Int128? GetNumericValueFromObject( object input ) {
+        if( input is Enum ) {
             try {
                 return Type.GetTypeCode( input.GetType() ) switch {
-                    TypeCode.Byte => (byte)(object)input,
-                    TypeCode.SByte => (sbyte)(object)input,
-                    TypeCode.Int16 => (short)(object)input,
-                    TypeCode.UInt16 => (ushort)(object)input,
-                    TypeCode.Int32 => (int)(object)input,
-                    TypeCode.UInt32 => (uint)(object)input,
-                    TypeCode.Int64 => (long)(object)input,
-                    TypeCode.UInt64 => (ulong)(object)input,
+                    TypeCode.Byte => (byte)input,
+                    TypeCode.SByte => (sbyte)input,
+                    TypeCode.Int16 => (short)input,
+                    TypeCode.UInt16 => (ushort)input,
+                    TypeCode.Int32 => (int)input,
+                    TypeCode.UInt32 => (uint)input,
+                    TypeCode.Int64 => (long)input,
+                    TypeCode.UInt64 => (ulong)input,
                     _ => null
                 };
             }
@@ -273,23 +225,23 @@ public static class EnumParser {
     }
 
     /// <summary>
-    /// 获取装箱枚举的 long 值,超出范围返回 null
+    /// 获取装箱枚举的 long 值
     /// </summary>
     internal static long? GetLongValueFromObject( object input ) {
-        Int128? raw = GetRawValueFromObject( input );
-        if( raw.HasValue == false || raw.Value < long.MinValue || raw.Value > long.MaxValue )
+        Int128? value = GetNumericValueFromObject( input );
+        if( value.HasValue == false || value.Value < long.MinValue || value.Value > long.MaxValue )
             return null;
-        return (long)raw.Value;
+        return (long)value.Value;
     }
 
     /// <summary>
-    /// 获取装箱枚举的 ulong 值,负值或超出范围返回 null
+    /// 获取装箱枚举的 ulong 值
     /// </summary>
     internal static ulong? GetULongValueFromObject( object input ) {
-        Int128? raw = GetRawValueFromObject( input );
-        if( raw.HasValue == false || raw.Value < 0 || raw.Value > ulong.MaxValue )
+        Int128? value = GetNumericValueFromObject( input );
+        if( value.HasValue == false || value.Value < 0 || value.Value > ulong.MaxValue )
             return null;
-        return (ulong)raw.Value;
+        return (ulong)value.Value;
     }
 
     #endregion
@@ -303,8 +255,14 @@ public static class EnumParser {
     /// <param name="input">枚举值</param>
     [EnumParse]
     public static bool IsDefined<TEnum>( int input ) {
-        var resolver = EnumResolvers<TEnum>.Resolver;
-        return resolver != null && IsDefinedValue( resolver, input );
+        return IsDefinedValue<TEnum>( input );
+    }
+
+    /// <summary>
+    /// 判断枚举值是否已定义
+    /// </summary>
+    internal static bool IsDefinedValue<TEnum>( Int128 value ) {
+        return IsDefinedValue( EnumResolvers<TEnum>.Resolver, value );
     }
 
     /// <summary>
@@ -320,25 +278,23 @@ public static class EnumParser {
     /// 判断枚举成员是否存在
     /// </summary>
     /// <typeparam name="TEnum">枚举类型</typeparam>
-    /// <param name="input">枚举成员名</param>
+    /// <param name="input">枚举名称或值</param>
     [EnumParse]
-    public static bool IsDefined<TEnum>( string input ) {
-        if( string.IsNullOrEmpty( input ) )
+    public static bool IsDefined<TEnum>( ReadOnlySpan<char> input ) {
+        input = SpanCleaner.Clean( input );
+        if( input.IsEmpty )
             return false;
         var resolver = EnumResolvers<TEnum>.Resolver;
         if( resolver == null )
             return false;
-        ReadOnlySpan<char> value = SpanCleaner.Clean( input.AsSpan() );
-        if( value.IsEmpty )
-            return false;
-        return resolver.TryParseValue( value, out _ );
+        return resolver.TryParseValue( input, out _ );
     }
 
     /// <summary>
     /// 判断枚举成员是否存在
     /// </summary>
     /// <typeparam name="TEnum">枚举类型</typeparam>
-    /// <param name="input">UTF-8 编码的枚举名称或值</param>
+    /// <param name="input">枚举名称或值</param>
     [EnumParse]
     public static bool IsDefined<TEnum>( ReadOnlySpan<byte> input ) {
         if( input.Length > EnumHelper.MaxInputBytes )
@@ -354,19 +310,37 @@ public static class EnumParser {
 
     #endregion
 
-    #region GetValue
+    #region TryGetNumericValue
 
     /// <summary>
     /// 获取枚举成员值
     /// </summary>
     /// <typeparam name="TEnum">枚举类型</typeparam>
     /// <param name="input">枚举实例</param>
+    /// <param name="value">成员值</param>
     [EnumParse]
-    public static int? GetValue<TEnum>( TEnum input ) {
-        Int128? raw = GetRawValue( input );
-        if( raw.HasValue == false )
-            return null;
-        return GetValidatedIntValue( EnumResolvers<TEnum>.Resolver, raw.Value );
+    public static bool TryGetNumericValue<TEnum>( TEnum input, out Int128 value ) {
+        Int128? underlyingValue = GetNumericValue( input );
+        value = underlyingValue.GetValueOrDefault();
+        return underlyingValue.HasValue;
+    }
+
+    /// <summary>
+    /// 获取枚举成员值
+    /// </summary>
+    /// <typeparam name="TEnum">枚举类型</typeparam>
+    /// <param name="input">枚举成员名或值</param>
+    /// <param name="value">成员值</param>
+    [EnumParse]
+    public static bool TryGetNumericValue<TEnum>( string input, out Int128 value ) {
+        value = default;
+        if( string.IsNullOrEmpty( input ) )
+            return false;
+        var resolver = EnumResolvers<TEnum>.Resolver;
+        if( resolver == null )
+            return false;
+        ReadOnlySpan<char> span = SpanCleaner.Clean( input.AsSpan() );
+        return span.IsEmpty == false && resolver.TryParseValue( span, out value );
     }
 
     /// <summary>
@@ -374,25 +348,24 @@ public static class EnumParser {
     /// </summary>
     /// <typeparam name="TEnum">枚举类型</typeparam>
     /// <param name="input">枚举成员名、值或实例</param>
+    /// <param name="value">成员值</param>
     [EnumParse]
-    public static int? GetValue<TEnum>( object input ) {
-        if( input == null )
-            return null;
-        if( input is string )
-            return GetValue( typeof( TEnum ), input );
-        System.Type targetEnumType = TypeMeta<TEnum>.UnderlyingType;
-        if( targetEnumType == null )
-            return null;
-        targetEnumType = Nullable.GetUnderlyingType( targetEnumType ) ?? targetEnumType;
-        if( input is System.Enum ) {
-            if( input.GetType() != targetEnumType )
-                return null;
+    public static bool TryGetNumericValue<TEnum>( object input, out Int128 value ) {
+        value = default;
+        if( input is string text )
+            return TryGetNumericValue<TEnum>( text, out value );
+        if( input is Enum ) {
+            if( input.GetType() != TypeMeta<TEnum>.UnderlyingType )
+                return false;
+            Int128? enumValue = GetNumericValueFromObject( input );
+            value = enumValue.GetValueOrDefault();
+            return enumValue.HasValue;
         }
-        else if( Validation.IsInteger( input ) == false ) {
-            return null;
-        }
-        Int128? raw = GetRawValueFromObject( input );
-        return raw.HasValue ? GetValidatedIntValue( EnumResolvers<TEnum>.Resolver, raw.Value ) : null;
+        Int128? underlyingValue = GetNumericValueFromObject( input );
+        if( underlyingValue.HasValue == false || IsDefinedValue<TEnum>( underlyingValue.Value ) == false )
+            return false;
+        value = underlyingValue.Value;
+        return true;
     }
 
     /// <summary>
@@ -400,41 +373,102 @@ public static class EnumParser {
     /// </summary>
     /// <param name="enumType">枚举类型</param>
     /// <param name="input">枚举成员名、值或实例</param>
-    public static int? GetValue( System.Type enumType, object input ) {
-        if( input == null || enumType == null )
-            return null;
-        System.Type realEnumType = Nullable.GetUnderlyingType( enumType ) ?? enumType;
-        if( realEnumType.IsEnum == false )
-            return null;
-        if( input is string value ) {
-            var textResolver = EnumResolverCatalog.GetResolver( realEnumType );
-            ReadOnlySpan<char> text = SpanCleaner.Clean( value.AsSpan() );
-            if( textResolver != null && text.IsEmpty == false
-                && textResolver.TryParseValue( text, out Int128 parsed )
-                && parsed >= int.MinValue && parsed <= int.MaxValue )
-                return (int)parsed;
-            return null;
+    /// <param name="value">成员值</param>
+    public static bool TryGetNumericValue( Type enumType, object input, out Int128 value ) {
+        value = default;
+        if( enumType == null )
+            return false;
+        Type realEnumType = UnderlyingTypeCache.Get( enumType );
+        var resolver = EnumResolverCatalog.GetResolver( realEnumType );
+        if( resolver == null )
+            return false;
+        if( input is string textValue ) {
+            ReadOnlySpan<char> text = SpanCleaner.Clean( textValue.AsSpan() );
+            return text.IsEmpty == false && resolver.TryParseValue( text, out value );
         }
-        if( input is System.Enum ) {
+        if( input is Enum ) {
             if( input.GetType() != realEnumType )
-                return null;
+                return false;
+            Int128? enumValue = GetNumericValueFromObject( input );
+            value = enumValue.GetValueOrDefault();
+            return enumValue.HasValue;
         }
-        else if( Validation.IsInteger( input ) == false ) {
-            return null;
+        Int128? underlyingValue = GetNumericValueFromObject( input );
+        if( underlyingValue.HasValue == false || resolver.IsDefined( underlyingValue.Value ) == false )
+            return false;
+        value = underlyingValue.Value;
+        return true;
+    }
+
+    #endregion
+
+    #region TryGetValue
+
+    /// <summary>
+    /// 获取枚举成员值
+    /// </summary>
+    /// <typeparam name="TEnum">枚举类型</typeparam>
+    /// <param name="input">枚举实例</param>
+    /// <param name="value">成员值</param>
+    [EnumParse]
+    public static bool TryGetValue<TEnum>( TEnum input, out int value ) {
+        if( TryGetNumericValue( input, out Int128 numeric ) == false
+            || numeric < int.MinValue || numeric > int.MaxValue ) {
+            value = default;
+            return false;
         }
-        Int128? raw = GetRawValueFromObject( input );
-        return raw.HasValue ? GetValidatedIntValue( EnumResolverCatalog.GetResolver( realEnumType ), raw.Value ) : null;
+        value = (int)numeric;
+        return true;
     }
 
     /// <summary>
-    /// 校验枚举值并转换为 int,未注册或未定义返回 null
+    /// 获取枚举成员值
     /// </summary>
-    private static int? GetValidatedIntValue( IEnumResolver resolver, Int128 raw ) {
-        if( raw < int.MinValue || raw > int.MaxValue )
-            return null;
-        if( resolver == null || IsDefinedValue( resolver, raw ) == false )
-            return null;
-        return (int)raw;
+    /// <typeparam name="TEnum">枚举类型</typeparam>
+    /// <param name="input">枚举成员名或值</param>
+    /// <param name="value">成员值</param>
+    [EnumParse]
+    public static bool TryGetValue<TEnum>( string input, out int value ) {
+        if( TryGetNumericValue<TEnum>( input, out Int128 numeric ) == false
+            || numeric < int.MinValue || numeric > int.MaxValue ) {
+            value = default;
+            return false;
+        }
+        value = (int)numeric;
+        return true;
+    }
+
+    /// <summary>
+    /// 获取枚举成员值
+    /// </summary>
+    /// <typeparam name="TEnum">枚举类型</typeparam>
+    /// <param name="input">枚举成员名、值或实例</param>
+    /// <param name="value">成员值</param>
+    [EnumParse]
+    public static bool TryGetValue<TEnum>( object input, out int value ) {
+        if( TryGetNumericValue<TEnum>( input, out Int128 numeric ) == false
+            || numeric < int.MinValue || numeric > int.MaxValue ) {
+            value = default;
+            return false;
+        }
+        value = (int)numeric;
+        return true;
+    }
+
+    /// <summary>
+    /// 获取枚举成员值
+    /// </summary>
+    /// <param name="enumType">枚举类型</param>
+    /// <param name="input">枚举成员名、值或实例</param>
+    /// <param name="value">成员值</param>
+    public static bool TryGetValue( Type enumType, object input, out int value ) {
+        if( TryGetNumericValue( enumType, input, out Int128 numeric ) == false
+            || numeric < int.MinValue || numeric > int.MaxValue ) {
+            value = default;
+            return false;
+        }
+        value = (int)numeric;
+        return true;
     }
 
     #endregion
@@ -442,7 +476,7 @@ public static class EnumParser {
     #region GetDescription
 
     /// <summary>
-    /// 获取枚举描述,未注册或值未定义时返回 null
+    /// 获取枚举描述
     /// </summary>
     /// <typeparam name="TEnum">枚举类型</typeparam>
     /// <param name="input">枚举实例</param>
@@ -450,10 +484,78 @@ public static class EnumParser {
         var resolver = EnumResolvers<TEnum>.Resolver;
         if( resolver == null )
             return null;
-        Int128? raw = GetRawValue( input );
-        if( raw.HasValue == false )
+        Int128? value = GetNumericValue( input );
+        if( value.HasValue == false )
             return null;
-        return resolver.TryGetDescription( raw.Value, out string description ) ? description : null;
+        return resolver.TryGetDescription( value.Value, out string description ) ? description : null;
+    }
+
+    /// <summary>
+    /// 获取枚举描述
+    /// </summary>
+    /// <typeparam name="TEnum">枚举类型</typeparam>
+    /// <param name="value">枚举值</param>
+    public static string GetDescription<TEnum>( int value ) {
+        var resolver = EnumResolvers<TEnum>.Resolver;
+        if( resolver == null )
+            return null;
+        return resolver.TryGetDescription( value, out string description ) ? description : null;
+    }
+
+    /// <summary>
+    /// 获取枚举描述
+    /// </summary>
+    /// <typeparam name="TEnum">枚举类型</typeparam>
+    /// <param name="input">枚举成员名或值</param>
+    public static string GetDescription<TEnum>( string input ) {
+        var resolver = EnumResolvers<TEnum>.Resolver;
+        if( resolver == null || TryGetNumericValue<TEnum>( input, out Int128 value ) == false )
+            return null;
+        return resolver.TryGetDescription( value, out string description ) ? description : null;
+    }
+
+    /// <summary>
+    /// 获取枚举描述
+    /// </summary>
+    /// <typeparam name="TEnum">枚举类型</typeparam>
+    /// <param name="input">枚举成员名、值或实例</param>
+    public static string GetDescription<TEnum>( object input ) {
+        var resolver = EnumResolvers<TEnum>.Resolver;
+        if( resolver == null || TryGetNumericValue<TEnum>( input, out Int128 value ) == false )
+            return null;
+        return resolver.TryGetDescription( value, out string description ) ? description : null;
+    }
+
+    /// <summary>
+    /// 获取枚举描述
+    /// </summary>
+    /// <param name="enumType">枚举类型</param>
+    /// <param name="input">枚举成员名、值或实例</param>
+    public static string GetDescription( Type enumType, object input ) {
+        var resolver = EnumResolverCatalog.GetResolver( enumType );
+        if( resolver == null || TryGetNumericValue( enumType, input, out Int128 value ) == false )
+            return null;
+        return resolver.TryGetDescription( value, out string description ) ? description : null;
+    }
+
+    #endregion
+
+    #region GetItems
+
+    /// <summary>
+    /// 获取枚举项列表
+    /// </summary>
+    /// <typeparam name="TEnum">枚举类型</typeparam>
+    [EnumParse]
+    public static List<EnumItem> GetItems<TEnum>() {
+        var resolver = EnumResolvers<TEnum>.Resolver;
+        if( resolver == null )
+            return new List<EnumItem>();
+        ReadOnlySpan<EnumItem> source = resolver.GetItems();
+        var items = new List<EnumItem>( source.Length );
+        for( int i = 0; i < source.Length; i++ )
+            items.Add( source[i] );
+        return items;
     }
 
     #endregion
