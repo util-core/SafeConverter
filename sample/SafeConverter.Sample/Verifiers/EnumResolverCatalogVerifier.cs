@@ -30,11 +30,13 @@ public static class EnumResolverCatalogVerifier {
         Require( EnumResolverCatalog.GetResolver( typeof( SampleSByteEnum ) ) != null, "SampleSByteEnum 解析器已注册" );
         Require( EnumResolverCatalog.GetResolver( typeof( SampleShortEnum ) ) != null, "SampleShortEnum 解析器已注册" );
         Require( EnumResolverCatalog.GetResolver( typeof( SampleUShortEnum ) ) != null, "SampleUShortEnum 解析器已注册" );
+        Require( EnumResolverCatalog.GetResolver( typeof( SampleIntEnum ) ) != null, "SampleIntEnum 解析器已注册" );
         Require( EnumResolverCatalog.GetResolver( typeof( SampleUIntEnum ) ) != null, "SampleUIntEnum 解析器已注册" );
         Require( EnumResolverCatalog.GetResolver( typeof( SampleLongEnum ) ) != null, "SampleLongEnum 解析器已注册" );
         Require( EnumResolverCatalog.GetResolver( typeof( SampleULongEnum ) ) != null, "SampleULongEnum 解析器已注册" );
         Require( EnumResolverCatalog.GetResolver( typeof( SampleStatus ) ) != null, "SampleStatus 解析器已注册" );
         Require( EnumResolverCatalog.GetResolver( typeof( SamplePermissions ) ) != null, "SamplePermissions 解析器已注册" );
+        Require( EnumResolverCatalog.GetResolver( typeof( SampleBytePermissions ) ) != null, "SampleBytePermissions 解析器已注册" );
         Require( EnumResolverCatalog.GetResolver( typeof( SampleAliasEnum ) ) != null, "SampleAliasEnum 解析器已注册" );
         Require( EnumResolverCatalog.GetResolver( typeof( SampleCaseConflictEnum ) ) != null, "SampleCaseConflictEnum 解析器已注册" );
         Require( EnumResolverCatalog.GetResolver( typeof( SampleLanguageEnum ) ) != null, "SampleLanguageEnum 解析器已注册" );

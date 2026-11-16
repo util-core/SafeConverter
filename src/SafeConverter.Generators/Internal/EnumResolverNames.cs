@@ -37,7 +37,9 @@ internal static class EnumResolverNames {
     /// </summary>
     internal static readonly string[] ImportNamespaces = new[] {
         "System",
+        "System.Buffers.Text",
         "System.Collections.Generic",
+        "System.Globalization",
         "System.Runtime.CompilerServices",
         "SafeConverter.Enums",
     };

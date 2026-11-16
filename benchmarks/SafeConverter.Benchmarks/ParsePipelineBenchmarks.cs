@@ -6,7 +6,7 @@ using SafeConverter.Enums;
 namespace SafeConverterBenchmarks;
 
 /// <summary>
-/// 解析管线对比:现状(名称先行)、值先行(先转 Int128 再转实例)、首字符分派
+/// 解析管线对比:公开入口、值先行(TryParseValue 校验 + TryGetInstance)、BCL 基线
 /// 20 成员业务状态枚举,名称长度不一,首尾成员与名称/值文本全组合
 /// </summary>
 [MemoryDiagnoser]
@@ -17,8 +17,9 @@ public class ParsePipelineBenchmarks {
     private static string ValueFirst = "1";
     private static string ValueLast = "20";
     private static int IntFirst = 1;
+    private static ProbeTwenty _instance;
 
-    #region 现状:名称先行
+    #region 公开入口:EnumParser.TryParse
 
     [Benchmark]
     public bool A_Name_First() {
@@ -62,30 +63,6 @@ public class ParsePipelineBenchmarks {
     [Benchmark]
     public bool B_Value_Last() {
         return ValueFirstPipeline( ValueLast.AsSpan() );
-    }
-
-    #endregion
-
-    #region 首字符分派:数字/负号走值,其余走名称表
-
-    [Benchmark]
-    public bool C_Name_First() {
-        return DispatchPipeline( NameFirst.AsSpan() );
-    }
-
-    [Benchmark]
-    public bool C_Name_Last() {
-        return DispatchPipeline( NameLast.AsSpan() );
-    }
-
-    [Benchmark]
-    public bool C_Value_First() {
-        return DispatchPipeline( ValueFirst.AsSpan() );
-    }
-
-    [Benchmark]
-    public bool C_Value_Last() {
-        return DispatchPipeline( ValueLast.AsSpan() );
     }
 
     #endregion
@@ -142,9 +119,8 @@ public class ParsePipelineBenchmarks {
     }
 
     [Benchmark]
-    public bool S1_NameProbe_Waste() {
-        var resolver = EnumResolvers<ProbeTwenty>.Resolver;
-        return resolver.TryParseByName( ValueFirst.AsSpan(), out _ );
+    public bool S1_TryParseValue_Name() {
+        return EnumResolvers<ProbeTwenty>.Resolver.TryParseValue( NameFirst.AsSpan(), out Int128 _ );
     }
 
     [Benchmark]
@@ -161,7 +137,7 @@ public class ParsePipelineBenchmarks {
 
     [Benchmark]
     public bool S4_TryGetInstance() {
-        return EnumResolvers<ProbeTwenty>.Resolver.TryGetInstance( IntFirst, out _ );
+        return EnumResolvers<ProbeTwenty>.Resolver.TryGetInstance( IntFirst, out _instance );
     }
 
     [Benchmark]
@@ -177,23 +153,10 @@ public class ParsePipelineBenchmarks {
     #endregion
 
     /// <summary>
-    /// 值先行管线:TryParseValue 转 Int128,TryGetInstance 校验并转实例
+    /// 值先行管线:TryParseValue 解析,TryGetInstance 校验并转换
     /// </summary>
     private static bool ValueFirstPipeline( ReadOnlySpan<char> value ) {
         var resolver = EnumResolvers<ProbeTwenty>.Resolver;
-        return resolver.TryParseValue( value, out Int128 raw ) && resolver.TryGetInstance( raw, out _ );
-    }
-
-    /// <summary>
-    /// 分派管线:首字符为数字或负号走 Int128 直解,其余走名称表直达实例
-    /// </summary>
-    private static bool DispatchPipeline( ReadOnlySpan<char> value ) {
-        var resolver = EnumResolvers<ProbeTwenty>.Resolver;
-        char first = value[0];
-        if( ( first >= '0' && first <= '9' ) || first == '-' ) {
-            if( Int128.TryParse( value, out Int128 raw ) )
-                return resolver.TryGetInstance( raw, out _ );
-        }
-        return resolver.TryParseByName( value, out _ );
+        return resolver.TryParseValue( value, out Int128 raw ) && resolver.TryGetInstance( raw, out _instance );
     }
 }

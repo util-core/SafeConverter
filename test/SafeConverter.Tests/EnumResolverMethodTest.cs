@@ -86,14 +86,20 @@ public class EnumResolverMethodTest {
     [Fact]
     public void TestTryGetInstance_DefinedAndUndefined() {
         var resolver = EnumResolvers<TestColor>.Resolver;
+        Assert.True( resolver.IsDefined( 2 ) );
         Assert.True( resolver.TryGetInstance( 2, out TestColor defined ) );
         Assert.Equal( TestColor.Green, defined );
-        Assert.False( resolver.TryGetInstance( 999, out _ ) );
+        Assert.False( resolver.IsDefined( 999 ) );
+        Assert.True( resolver.TryGetInstance( 999, out TestColor undefined ) );
+        Assert.Equal( (TestColor)999, undefined );
 
         var nullableResolver = EnumResolvers<TestColor?>.Resolver;
+        Assert.True( nullableResolver.IsDefined( 1 ) );
         Assert.True( nullableResolver.TryGetInstance( 1, out TestColor? nullable ) );
         Assert.Equal( TestColor.Red, nullable );
-        Assert.False( nullableResolver.TryGetInstance( 999, out _ ) );
+        Assert.False( nullableResolver.IsDefined( 999 ) );
+        Assert.True( nullableResolver.TryGetInstance( 999, out TestColor? undefinedNullable ) );
+        Assert.Equal( (TestColor?)999, undefinedNullable );
 
         Assert.Null( EnumResolvers<IgnoredColor>.Resolver );
     }

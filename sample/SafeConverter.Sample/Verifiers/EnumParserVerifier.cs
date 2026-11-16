@@ -43,9 +43,12 @@ public static class EnumParserVerifier {
         Require( EnumParser.TryParse<SampleSByteEnum>( "-2".AsSpan(), out var sbyteParsed ) && sbyteParsed == SampleSByteEnum.Negative, "EnumParser.TryParse sbyte 负值" );
         Require( EnumParser.TryParse<SampleShortEnum>( "-300".AsSpan(), out var shortParsed ) && shortParsed == SampleShortEnum.Negative, "EnumParser.TryParse short 负值" );
         Require( EnumParser.TryParse<SampleUShortEnum>( "65535".AsSpan(), out var ushortParsed ) && ushortParsed == SampleUShortEnum.Max, "EnumParser.TryParse ushort 上界" );
+        Require( EnumParser.TryParse<SampleIntEnum>( "-2147483648".AsSpan(), out var intParsed ) && intParsed == SampleIntEnum.Min, "EnumParser.TryParse int 下界" );
+        Require( EnumParser.TryParse<SampleIntEnum>( "2147483647".AsSpan(), out var intMaxParsed ) && intMaxParsed == SampleIntEnum.Max, "EnumParser.TryParse int 上界" );
         Require( EnumParser.TryParse<SampleLongEnum>( "1099511627776".AsSpan(), out var longParsed ) && longParsed == SampleLongEnum.Big, "EnumParser.TryParse long 大值" );
         Require( EnumParser.TryParse<SampleULongEnum>( "4611686018427387904".AsSpan(), out var ulongParsed ) && ulongParsed == SampleULongEnum.Big, "EnumParser.TryParse ulong 大值" );
         Require( EnumParser.TryParse<SamplePermissions>( "Read, Write".AsSpan(), out var flagsParsed ) && flagsParsed == (SamplePermissions)( SamplePermissions.Read | SamplePermissions.Write ), "EnumParser.TryParse Flags 组合" );
+        Require( EnumParser.TryParse<SampleBytePermissions>( "Read, Write".AsSpan(), out var byteFlagsParsed ) && byteFlagsParsed == ( SampleBytePermissions.Read | SampleBytePermissions.Write ), "EnumParser.TryParse byte Flags 组合" );
         Require( EnumParser.TryParse<SampleAliasEnum>( "Second".AsSpan(), out var aliasParsed ) && aliasParsed == SampleAliasEnum.Second, "EnumParser.TryParse 同值多名成员" );
         Require( EnumParser.TryParse<SampleLanguageEnum>( "中文".AsSpan(), out var chineseParsed ) && chineseParsed == SampleLanguageEnum.中文, "EnumParser.TryParse 非 ASCII 名称" );
         Require( EnumParser.TryParse<SampleStatus>( "   ".AsSpan(), out _ ) == false, "EnumParser.TryParse 空白输入" );
@@ -66,6 +69,8 @@ public static class EnumParserVerifier {
         Require( EnumParser.TryParse<SampleByteEnum>( Encoding.UTF8.GetBytes( "Max" ), out var byteParsed ) && byteParsed == SampleByteEnum.Max, "EnumParser.TryParse(bytes) byte 枚举" );
         Require( EnumParser.TryParse<SampleSByteEnum>( Encoding.UTF8.GetBytes( "-2" ), out var sbyteParsed ) && sbyteParsed == SampleSByteEnum.Negative, "EnumParser.TryParse(bytes) 负值文本" );
         Require( EnumParser.TryParse<SampleLongEnum>( Encoding.UTF8.GetBytes( "1099511627776" ), out var longParsed ) && longParsed == SampleLongEnum.Big, "EnumParser.TryParse(bytes) long 大值文本" );
+        Require( EnumParser.TryParse<SampleIntEnum>( Encoding.UTF8.GetBytes( "-2147483648" ), out var intParsed ) && intParsed == SampleIntEnum.Min, "EnumParser.TryParse(bytes) int 下界文本" );
+        Require( EnumParser.TryParse<SampleBytePermissions>( Encoding.UTF8.GetBytes( "Read, Write" ), out var byteFlagsParsed ) && byteFlagsParsed == ( SampleBytePermissions.Read | SampleBytePermissions.Write ), "EnumParser.TryParse(bytes) byte Flags 组合" );
         Require( EnumParser.TryParse<SampleLanguageEnum>( Encoding.UTF8.GetBytes( "中文" ), out var chineseParsed ) && chineseParsed == SampleLanguageEnum.中文, "EnumParser.TryParse(bytes) 非 ASCII 回退解码" );
         Require( EnumParser.TryParse<SampleStatus>( Array.Empty<byte>(), out _ ) == false, "EnumParser.TryParse(bytes) 空缓冲区" );
         Require( EnumParser.TryParse<SampleStatus>( Encoding.UTF8.GetBytes( "Nope" ), out _ ) == false, "EnumParser.TryParse(bytes) 未知名称" );

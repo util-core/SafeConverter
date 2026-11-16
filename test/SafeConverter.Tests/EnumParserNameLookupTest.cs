@@ -20,11 +20,11 @@ public class EnumParserNameLookupTest {
         Assert.True( EnumParser.TryParse<TestColor>( "gReEn", out TestColor mixed ) );
         Assert.Equal( TestColor.Green, mixed );
 
-        // 大小写冲突:BCL ignoreCase 返回先声明者
+        // 大小写冲突:按底层无符号值升序先命中,与 BCL ignoreCase 一致
         Assert.True( EnumParser.TryParse<CaseConflictEnum>( "a", out CaseConflictEnum conflict ) );
         Assert.Equal( CaseConflictEnum.A, conflict );
 
-        // 冲突方向反转:BCL 按值取最小者,冲突组不进名称查找
+        // 冲突方向反转:声明顺序不影响,仍按无符号值升序先命中值较小者
         Assert.True( EnumParser.TryParse<LowerFirstConflictEnum>( "A", out LowerFirstConflictEnum reversed ) );
         Assert.Equal( LowerFirstConflictEnum.A, reversed );
 
@@ -78,7 +78,7 @@ public class EnumParserNameLookupTest {
     /// </summary>
     [Fact]
     public void TestTryParse_DefinitionCheckFallback() {
-        // 非 Flags 逗号组合会产生未定义值,回退路径必须拒绝
+        // 非 Flags 逗号组合会产生未定义值,组合解析后必须拒绝
         Assert.False( EnumParser.TryParse<FixNonFlags>( "A,B", out _ ) );
         Assert.False( EnumParser.TryParse<FixNonFlags>( "A,C", out _ ) );
         Assert.True( EnumParser.TryParse<FixNonFlags>( "A", out FixNonFlags single ) );

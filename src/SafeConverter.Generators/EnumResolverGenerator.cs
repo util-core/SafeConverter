@@ -327,33 +327,30 @@ public sealed class EnumResolverGenerator : IIncrementalGenerator {
         var enumRef = scope.Reference( info.FullName );
         var underlyingRef = scope.Reference( info.UnderlyingType );
         var enumMetaRef = scope.Reference( "SafeConverter.Enums.IEnumResolver" );
+        var enumHelperRef = scope.Reference( "SafeConverter.Enums.EnumHelper" );
         var int128Ref = scope.Reference( "System.Int128" );
-        var systemEnumRef = scope.Reference( "System.Enum" );
+        var numberStylesRef = scope.Reference( "System.Globalization.NumberStyles" );
+        var cultureInfoRef = scope.Reference( "System.Globalization.CultureInfo" );
         var readOnlySpanRef = scope.Reference( "System.ReadOnlySpan" );
         var stringComparisonRef = scope.Reference( "System.StringComparison" );
+        var utf8ParserRef = scope.Reference( "System.Buffers.Text.Utf8Parser" );
         var byValue = new Dictionary<decimal, EnumMember>();
-        var groupCount = new Dictionary<string, int>( StringComparer.OrdinalIgnoreCase );
         var mapMembers = new List<EnumMember>();
-        var byName = new HashSet<string>( StringComparer.OrdinalIgnoreCase );
+        var byName = new HashSet<string>( StringComparer.Ordinal );
         foreach( var member in info.Members ) {
             if( TryToDecimal( member.Value, out decimal key ) == false )
                 continue;
             if( byValue.ContainsKey( key ) == false )
                 byValue[key] = member;
-            groupCount.TryGetValue( member.Name, out int count );
-            groupCount[member.Name] = count + 1;
             if( byName.Add( member.Name ) )
                 mapMembers.Add( member );
         }
         var lookupBuckets = mapMembers
-            .Where( member => groupCount[member.Name] == 1 )
             .GroupBy( member => member.Name.Length )
             .OrderBy( group => group.Key )
             .ToArray();
-        var utf8Buckets = lookupBuckets
-            .SelectMany( group => group )
-            .Where( member => IsAsciiName( member.Name ) )
-            .GroupBy( member => member.Name.Length )
+        var utf8Buckets = mapMembers
+            .GroupBy( member => Encoding.UTF8.GetByteCount( member.Name ) )
             .OrderBy( group => group.Key )
             .ToArray();
         var builder = new StringBuilder();
@@ -361,33 +358,50 @@ public sealed class EnumResolverGenerator : IIncrementalGenerator {
         builder.AppendLine( $"/// {TypeNameText.StripGlobal( info.FullName )} 枚举解析器" );
         builder.AppendLine( "/// </summary>" );
         builder.AppendLine( $"internal sealed class {className} : {enumMetaRef}<{enumRef}>, {enumMetaRef}<{enumRef}?> {{" );
+        builder.AppendLine();
+        builder.AppendLine( "    #region IsDefined" );
+        builder.AppendLine();
         AppendIsDefined( builder, int128Ref, underlyingRef, byValue, info.IsFlags );
+        builder.AppendLine();
+        builder.AppendLine( "    #endregion" );
+        builder.AppendLine();
+        builder.AppendLine( "    #region TryGetName" );
         builder.AppendLine();
         AppendTryGetName( builder, int128Ref, underlyingRef, byValue );
         builder.AppendLine();
+        builder.AppendLine( "    #endregion" );
+        builder.AppendLine();
+        builder.AppendLine( "    #region TryGetDescription" );
+        builder.AppendLine();
         AppendTryGetDescription( builder, int128Ref, underlyingRef, byValue );
+        builder.AppendLine();
+        builder.AppendLine( "    #endregion" );
+        builder.AppendLine();
+        builder.AppendLine( "    #region TryGetInstance" );
         builder.AppendLine();
         AppendTryGetInstance( builder, int128Ref, underlyingRef, enumRef );
         builder.AppendLine();
-        AppendNameLookup( builder, enumRef, readOnlySpanRef, stringComparisonRef, lookupBuckets );
+        builder.AppendLine( "    #endregion" );
         builder.AppendLine();
-        AppendUtf8NameLookup( builder, enumRef, readOnlySpanRef, utf8Buckets );
+        builder.AppendLine( "    #region TryParseValue" );
         builder.AppendLine();
-        builder.AppendLine( "    /// <summary>" );
-        builder.AppendLine( "    /// 解析枚举值" );
-        builder.AppendLine( "    /// </summary>" );
-        builder.AppendLine( $"    public bool TryParseValue( {readOnlySpanRef}<char> input, out {int128Ref} value ) {{" );
-        builder.AppendLine( $"        if( TryParseByName( input, out {enumRef} resolved ) ) {{" );
-        builder.AppendLine( $"            value = ({underlyingRef})resolved;" );
-        builder.AppendLine( "            return true;" );
-        builder.AppendLine( "        }" );
-        builder.AppendLine( $"        if( {systemEnumRef}.TryParse<{enumRef}>( input, true, out var result ) ) {{" );
-        builder.AppendLine( $"            value = ({underlyingRef})result;" );
-        builder.AppendLine( "            return true;" );
-        builder.AppendLine( "        }" );
-        builder.AppendLine( "        value = default;" );
-        builder.AppendLine( "        return false;" );
-        builder.AppendLine( "    }" );
+        AppendTryParseValueChar( builder, int128Ref, readOnlySpanRef, numberStylesRef, cultureInfoRef, enumHelperRef, info.IsFlags );
+        builder.AppendLine();
+        AppendTryParseNumericChar( builder, underlyingRef, int128Ref, readOnlySpanRef, numberStylesRef, cultureInfoRef );
+        builder.AppendLine();
+        AppendTryParseNameChar( builder, enumRef, underlyingRef, int128Ref, readOnlySpanRef, stringComparisonRef, lookupBuckets );
+        builder.AppendLine();
+        if( info.IsFlags ) {
+            AppendTryParseCombinationChar( builder, int128Ref, readOnlySpanRef );
+            builder.AppendLine();
+        }
+        AppendTryParseValueUtf8( builder, int128Ref, readOnlySpanRef, enumHelperRef );
+        builder.AppendLine();
+        AppendTryParseNumericUtf8( builder, underlyingRef, int128Ref, readOnlySpanRef, utf8ParserRef );
+        builder.AppendLine();
+        AppendTryParseNameUtf8( builder, enumRef, underlyingRef, int128Ref, readOnlySpanRef, enumHelperRef, utf8Buckets );
+        builder.AppendLine();
+        builder.AppendLine( "    #endregion" );
         builder.AppendLine( "}" );
         builder.AppendLine();
         return builder.ToString();
@@ -414,9 +428,7 @@ public sealed class EnumResolverGenerator : IIncrementalGenerator {
     /// Flags 枚举未命中成员时按内联掩码校验合法组合,非 Flags 直接拒绝
     /// </summary>
     private static void AppendIsDefined( StringBuilder builder, string int128Ref, string underlyingRef, Dictionary<decimal, EnumMember> byValue, bool isFlags ) {
-        builder.AppendLine( "    /// <summary>" );
-        builder.AppendLine( "    /// 判断枚举值是否已定义" );
-        builder.AppendLine( "    /// </summary>" );
+        builder.AppendLine( "    /// <inheritdoc />" );
         builder.AppendLine( $"    public bool IsDefined( {int128Ref} value ) {{" );
         builder.AppendLine( BuildRangeGuard( underlyingRef ) );
         builder.AppendLine( "            return false;" );
@@ -442,9 +454,7 @@ public sealed class EnumResolverGenerator : IIncrementalGenerator {
     /// 生成枚举值取名称方法:范围守卫后按底层类型 switch
     /// </summary>
     private static void AppendTryGetName( StringBuilder builder, string int128Ref, string underlyingRef, Dictionary<decimal, EnumMember> byValue ) {
-        builder.AppendLine( "    /// <summary>" );
-        builder.AppendLine( "    /// 获取枚举名称" );
-        builder.AppendLine( "    /// </summary>" );
+        builder.AppendLine( "    /// <inheritdoc />" );
         builder.AppendLine( $"    public bool TryGetName( {int128Ref} value, out string name ) {{" );
         builder.AppendLine( BuildRangeGuard( underlyingRef ) );
         builder.AppendLine( "            name = null;" );
@@ -463,9 +473,7 @@ public sealed class EnumResolverGenerator : IIncrementalGenerator {
     /// 生成枚举值取描述方法:范围守卫后按底层类型 switch,未声明描述回退枚举名
     /// </summary>
     private static void AppendTryGetDescription( StringBuilder builder, string int128Ref, string underlyingRef, Dictionary<decimal, EnumMember> byValue ) {
-        builder.AppendLine( "    /// <summary>" );
-        builder.AppendLine( "    /// 获取枚举描述" );
-        builder.AppendLine( "    /// </summary>" );
+        builder.AppendLine( "    /// <inheritdoc />" );
         builder.AppendLine( $"    public bool TryGetDescription( {int128Ref} value, out string description ) {{" );
         builder.AppendLine( BuildRangeGuard( underlyingRef ) );
         builder.AppendLine( "            description = null;" );
@@ -481,45 +489,38 @@ public sealed class EnumResolverGenerator : IIncrementalGenerator {
     }
 
     /// <summary>
-    /// 生成枚举值转实例方法:IsDefined 校验后按生成期已知底层类型直接转换
+    /// 生成枚举值转实例方法:按生成期已知底层类型直接转换,不校验定义
     /// </summary>
     private static void AppendTryGetInstance( StringBuilder builder, string int128Ref, string underlyingRef, string enumRef ) {
-        builder.AppendLine( "    /// <summary>" );
-        builder.AppendLine( "    /// 校验枚举值并转换为实例,未定义返回 false" );
-        builder.AppendLine( "    /// </summary>" );
+        builder.AppendLine( "    /// <inheritdoc />" );
         builder.AppendLine( $"    public bool TryGetInstance( {int128Ref} value, out {enumRef} result ) {{" );
-        builder.AppendLine( "        result = default;" );
-        builder.AppendLine( "        if( IsDefined( value ) == false )" );
-        builder.AppendLine( "            return false;" );
         builder.AppendLine( $"        result = ({enumRef})({underlyingRef})value;" );
         builder.AppendLine( "        return true;" );
         builder.AppendLine( "    }" );
         builder.AppendLine();
+        builder.AppendLine( "    /// <inheritdoc />" );
         builder.AppendLine( $"    public bool TryGetInstance( {int128Ref} value, out {enumRef}? result ) {{" );
-        builder.AppendLine( $"        if( TryGetInstance( value, out {enumRef} resolved ) ) {{" );
-        builder.AppendLine( "            result = resolved;" );
-        builder.AppendLine( "            return true;" );
-        builder.AppendLine( "        }" );
-        builder.AppendLine( "        result = default;" );
-        builder.AppendLine( "        return false;" );
+        builder.AppendLine( $"        result = ({enumRef})({underlyingRef})value;" );
+        builder.AppendLine( "        return true;" );
         builder.AppendLine( "    }" );
     }
 
     /// <summary>
-    /// 生成按长度分桶的枚举名称查找方法
+    /// 生成按长度分桶的枚举名称查找方法,名称命中即返回底层值
     /// </summary>
-    private static void AppendNameLookup( StringBuilder builder, string enumRef, string readOnlySpanRef, string stringComparisonRef, IGrouping<int, EnumMember>[] buckets ) {
+    private static void AppendTryParseNameChar( StringBuilder builder, string enumRef, string underlyingRef, string int128Ref,
+            string readOnlySpanRef, string stringComparisonRef, IGrouping<int, EnumMember>[] buckets ) {
         builder.AppendLine( "    /// <summary>" );
-        builder.AppendLine( "    /// 按名称解析枚举" );
+        builder.AppendLine( "    /// 按名称解析枚举值" );
         builder.AppendLine( "    /// </summary>" );
-        builder.AppendLine( $"    public bool TryParseByName( {readOnlySpanRef}<char> input, out {enumRef} value ) {{" );
+        builder.AppendLine( $"    private bool TryParseName( {readOnlySpanRef}<char> input, out {int128Ref} value ) {{" );
         if( buckets.Length > 0 ) {
             builder.AppendLine( "        switch( input.Length ) {" );
             foreach( var bucket in buckets ) {
                 builder.AppendLine( $"        case {bucket.Key}:" );
-                foreach( var member in bucket ) {
-                    builder.AppendLine( $"            if( input.Equals( {DefaultValueFormatter.Quote( member.Name )}.AsSpan(), {stringComparisonRef}.OrdinalIgnoreCase ) ) {{" );
-                    builder.AppendLine( $"                value = {enumRef}.{MemberReference( member.Name )};" );
+                foreach( var member in bucket.OrderBy( member => ToUnsignedSortKey( member.Value ) ) ) {
+                    builder.AppendLine( $"            if( input.Equals( {DefaultValueFormatter.Quote( member.Name )}, {stringComparisonRef}.OrdinalIgnoreCase ) ) {{" );
+                    builder.AppendLine( $"                value = ({int128Ref})({underlyingRef}){enumRef}.{MemberReference( member.Name )};" );
                     builder.AppendLine( "                return true;" );
                     builder.AppendLine( "            }" );
                 }
@@ -530,89 +531,203 @@ public sealed class EnumResolverGenerator : IIncrementalGenerator {
         builder.AppendLine( "        value = default;" );
         builder.AppendLine( "        return false;" );
         builder.AppendLine( "    }" );
-        builder.AppendLine();
+    }
+
+    /// <summary>
+    /// 生成按长度分桶的 UTF-8 名称查找方法,非 ASCII 名称按字节精确匹配
+    /// </summary>
+    private static void AppendTryParseNameUtf8( StringBuilder builder, string enumRef, string underlyingRef, string int128Ref,
+            string readOnlySpanRef, string enumHelperRef, IGrouping<int, EnumMember>[] buckets ) {
         builder.AppendLine( "    /// <summary>" );
-        builder.AppendLine( "    /// 按名称解析枚举,可空返回" );
+        builder.AppendLine( "    /// 按 UTF-8 名称解析枚举值" );
         builder.AppendLine( "    /// </summary>" );
-        builder.AppendLine( $"    public bool TryParseByName( {readOnlySpanRef}<char> input, out {enumRef}? value ) {{" );
-        builder.AppendLine( $"        if( TryParseByName( input, out {enumRef} resolved ) ) {{" );
-        builder.AppendLine( "            value = resolved;" );
-        builder.AppendLine( "            return true;" );
-        builder.AppendLine( "        }" );
-        builder.AppendLine( "        value = null;" );
+        builder.AppendLine( $"    private bool TryParseName( {readOnlySpanRef}<byte> input, out {int128Ref} value ) {{" );
+        if( buckets.Length > 0 ) {
+            builder.AppendLine( "        switch( input.Length ) {" );
+            foreach( var bucket in buckets ) {
+                builder.AppendLine( $"        case {bucket.Key}:" );
+                foreach( var member in bucket.OrderBy( member => ToUnsignedSortKey( member.Value ) ) ) {
+                    builder.AppendLine( $"            if( {enumHelperRef}.EqualsAsciiIgnoreCase( input, {DefaultValueFormatter.Quote( member.Name )}u8 ) ) {{" );
+                    builder.AppendLine( $"                value = ({int128Ref})({underlyingRef}){enumRef}.{MemberReference( member.Name )};" );
+                    builder.AppendLine( "                return true;" );
+                    builder.AppendLine( "            }" );
+                }
+                builder.AppendLine( "            break;" );
+            }
+            builder.AppendLine( "        }" );
+        }
+        builder.AppendLine( "        value = default;" );
         builder.AppendLine( "        return false;" );
         builder.AppendLine( "    }" );
     }
 
     /// <summary>
-    /// 生成 UTF-8 字节查找方法与两份强类型实现
+    /// 生成 char 枚举值解析方法:首字符分流数值与名称,数值转换后按定义校验;
+    /// 仅 Flags 枚举额外尝试逗号分隔的名称/数值组合
     /// </summary>
-    private static void AppendUtf8NameLookup( StringBuilder builder, string enumRef, string readOnlySpanRef, IGrouping<int, EnumMember>[] buckets ) {
-        builder.AppendLine( "    /// <summary>" );
-        builder.AppendLine( "    /// 逐字节进行 ASCII 大小写不敏感比较" );
-        builder.AppendLine( "    /// </summary>" );
-        builder.AppendLine( $"    private static bool EqualsAsciiIgnoreCase( {readOnlySpanRef}<byte> input, {readOnlySpanRef}<byte> name ) {{" );
-        builder.AppendLine( "        if( input.Length != name.Length )" );
+    private static void AppendTryParseValueChar( StringBuilder builder, string int128Ref, string readOnlySpanRef,
+            string numberStylesRef, string cultureInfoRef, string enumHelperRef, bool isFlags ) {
+        builder.AppendLine( "    /// <inheritdoc />" );
+        builder.AppendLine( $"    public bool TryParseValue( {readOnlySpanRef}<char> input, out {int128Ref} value ) {{" );
+        builder.AppendLine( "        value = default;" );
+        builder.AppendLine( "        if( input.IsEmpty )" );
         builder.AppendLine( "            return false;" );
-        builder.AppendLine( "        for( int i = 0; i < input.Length; i++ ) {" );
-        builder.AppendLine( "            byte left = input[i];" );
-        builder.AppendLine( "            byte right = name[i];" );
-        builder.AppendLine( "            if( left == right )" );
-        builder.AppendLine( "                continue;" );
-        builder.AppendLine( "            if( left >= 65 && left <= 90 )" );
-        builder.AppendLine( "                left = (byte)( left + 32 );" );
-        builder.AppendLine( "            if( right >= 65 && right <= 90 )" );
-        builder.AppendLine( "                right = (byte)( right + 32 );" );
-        builder.AppendLine( "            if( left != right )" );
+        builder.AppendLine( $"        bool numericStart = {enumHelperRef}.IsNumericStart( input[0] );" );
+        builder.AppendLine( "        if( numericStart ) {" );
+        builder.AppendLine( "            if( TryParseNumeric( input, out value ) ) {" );
+        builder.AppendLine( "                if( IsDefined( value ) )" );
+        builder.AppendLine( "                    return true;" );
+        builder.AppendLine( "                value = default;" );
         builder.AppendLine( "                return false;" );
+        builder.AppendLine( "            }" );
+        builder.AppendLine( "        }" );
+        builder.AppendLine( "        if( TryParseName( input, out value ) )" );
+        builder.AppendLine( "            return true;" );
+        if( isFlags ) {
+            builder.AppendLine( "        if( input.IndexOf( ',' ) >= 0 ) {" );
+            builder.AppendLine( "            if( TryParseCombination( input, out value ) && IsDefined( value ) )" );
+            builder.AppendLine( "                return true;" );
+            builder.AppendLine( "            value = default;" );
+            builder.AppendLine( "            return false;" );
+            builder.AppendLine( "        }" );
+        }
+        builder.AppendLine( "        value = default;" );
+        builder.AppendLine( "        return false;" );
+        builder.AppendLine( "    }" );
+    }
+
+    /// <summary>
+    /// 生成 UTF-8 枚举值解析方法:ASCII 名称/数值直接解析,逗号组合与非 ASCII 输入统一回退 char 解析器
+    /// </summary>
+    private static void AppendTryParseValueUtf8( StringBuilder builder, string int128Ref, string readOnlySpanRef, string enumHelperRef ) {
+        builder.AppendLine( "    /// <inheritdoc />" );
+        builder.AppendLine( $"    public bool TryParseValue( {readOnlySpanRef}<byte> input, out {int128Ref} value ) {{" );
+        builder.AppendLine( "        value = default;" );
+        builder.AppendLine( "        if( input.IsEmpty )" );
+        builder.AppendLine( "            return false;" );
+        builder.AppendLine( $"        bool numericStart = {enumHelperRef}.IsNumericStart( input[0] );" );
+        builder.AppendLine( "        if( numericStart ) {" );
+        builder.AppendLine( "            if( TryParseNumeric( input, out value ) ) {" );
+        builder.AppendLine( "                if( IsDefined( value ) )" );
+        builder.AppendLine( "                    return true;" );
+        builder.AppendLine( "                value = default;" );
+        builder.AppendLine( "                return false;" );
+        builder.AppendLine( "            }" );
+        builder.AppendLine( "        }" );
+        builder.AppendLine( "        if( TryParseName( input, out value ) )" );
+        builder.AppendLine( "            return true;" );
+        builder.AppendLine( "        if( input.IndexOf( (byte)',' ) >= 0 )" );
+        builder.AppendLine( $"            return {enumHelperRef}.TryParseUtf8Fallback( this, input, out value );" );
+        builder.AppendLine( $"        if( numericStart || {enumHelperRef}.ContainsNonAscii( input ) )" );
+        builder.AppendLine( $"            return {enumHelperRef}.TryParseUtf8Fallback( this, input, out value );" );
+        builder.AppendLine( "        value = default;" );
+        builder.AppendLine( "        return false;" );
+        builder.AppendLine( "    }" );
+    }
+
+    /// <summary>
+    /// 生成 char 底层类型数值解析方法
+    /// </summary>
+    private static void AppendTryParseNumericChar( StringBuilder builder, string underlyingRef, string int128Ref,
+            string readOnlySpanRef, string numberStylesRef, string cultureInfoRef ) {
+        builder.AppendLine( "    /// <summary>" );
+        builder.AppendLine( "    /// 解析底层类型数值" );
+        builder.AppendLine( "    /// </summary>" );
+        builder.AppendLine( $"    private bool TryParseNumeric( {readOnlySpanRef}<char> input, out {int128Ref} value ) {{" );
+        builder.AppendLine( $"        if( {underlyingRef}.TryParse( input, {numberStylesRef}.Integer, {cultureInfoRef}.InvariantCulture, out {underlyingRef} numeric ) ) {{" );
+        builder.AppendLine( "            value = numeric;" );
+        builder.AppendLine( "            return true;" );
+        builder.AppendLine( "        }" );
+        builder.AppendLine( "        value = default;" );
+        builder.AppendLine( "        return false;" );
+        builder.AppendLine( "    }" );
+    }
+
+    /// <summary>
+    /// 生成 UTF-8 底层类型数值解析方法
+    /// </summary>
+    private static void AppendTryParseNumericUtf8( StringBuilder builder, string underlyingRef, string int128Ref,
+            string readOnlySpanRef, string utf8ParserRef ) {
+        builder.AppendLine( "    /// <summary>" );
+        builder.AppendLine( "    /// 解析底层类型数值" );
+        builder.AppendLine( "    /// </summary>" );
+        builder.AppendLine( $"    private bool TryParseNumeric( {readOnlySpanRef}<byte> input, out {int128Ref} value ) {{" );
+        builder.AppendLine( $"        if( {utf8ParserRef}.TryParse( input, out {underlyingRef} numeric, out int consumed ) && consumed == input.Length ) {{" );
+        builder.AppendLine( "            value = numeric;" );
+        builder.AppendLine( "            return true;" );
+        builder.AppendLine( "        }" );
+        builder.AppendLine( "        value = default;" );
+        builder.AppendLine( "        return false;" );
+        builder.AppendLine( "    }" );
+    }
+
+    /// <summary>
+    /// 生成 char 逗号分隔名称/数值组合解析方法:逐段去除空白后按名称或数值解析并位或,
+    /// 末位分隔符与空段视为非法,最终值由调用方统一做定义校验
+    /// </summary>
+    private static void AppendTryParseCombinationChar( StringBuilder builder, string int128Ref, string readOnlySpanRef ) {
+        builder.AppendLine( "    /// <summary>" );
+        builder.AppendLine( "    /// 解析逗号分隔的名称/数值组合" );
+        builder.AppendLine( "    /// </summary>" );
+        builder.AppendLine( $"    private bool TryParseCombination( {readOnlySpanRef}<char> input, out {int128Ref} value ) {{" );
+        builder.AppendLine( "        value = default;" );
+        builder.AppendLine( "        bool parsed = false;" );
+        builder.AppendLine( "        while( input.IsEmpty == false ) {" );
+        builder.AppendLine( "            int separator = input.IndexOf( ',' );" );
+        builder.AppendLine( "            if( separator == input.Length - 1 ) {" );
+        builder.AppendLine( "                value = default;" );
+        builder.AppendLine( "                return false;" );
+        builder.AppendLine( "            }" );
+        builder.AppendLine( $"            {readOnlySpanRef}<char> segment;" );
+        builder.AppendLine( "            if( separator < 0 ) {" );
+        builder.AppendLine( "                segment = input;" );
+        builder.AppendLine( "                input = default;" );
+        builder.AppendLine( "            }" );
+        builder.AppendLine( "            else {" );
+        builder.AppendLine( "                segment = input.Slice( 0, separator );" );
+        builder.AppendLine( "                input = input.Slice( separator + 1 );" );
+        builder.AppendLine( "            }" );
+        builder.AppendLine( "            segment = segment.Trim();" );
+        builder.AppendLine( "            if( segment.IsEmpty ) {" );
+        builder.AppendLine( "                value = default;" );
+        builder.AppendLine( "                return false;" );
+        builder.AppendLine( "            }" );
+        builder.AppendLine( $"            if( TryParseName( segment, out {int128Ref} named ) ) {{" );
+        builder.AppendLine( "                value |= named;" );
+        builder.AppendLine( "            }" );
+        builder.AppendLine( $"            else if( TryParseNumeric( segment, out {int128Ref} numeric ) ) {{" );
+        builder.AppendLine( "                value |= numeric;" );
+        builder.AppendLine( "            }" );
+        builder.AppendLine( "            else {" );
+        builder.AppendLine( "                value = default;" );
+        builder.AppendLine( "                return false;" );
+        builder.AppendLine( "            }" );
+        builder.AppendLine( "            parsed = true;" );
+        builder.AppendLine( "        }" );
+        builder.AppendLine( "        if( parsed == false ) {" );
+        builder.AppendLine( "            value = default;" );
+        builder.AppendLine( "            return false;" );
         builder.AppendLine( "        }" );
         builder.AppendLine( "        return true;" );
         builder.AppendLine( "    }" );
-        builder.AppendLine();
-        builder.AppendLine( "    /// <summary>" );
-        builder.AppendLine( "    /// 按名称解析枚举" );
-        builder.AppendLine( "    /// </summary>" );
-        builder.AppendLine( $"    public bool TryParseByName( {readOnlySpanRef}<byte> input, out {enumRef} value ) {{" );
-        if( buckets.Length > 0 ) {
-            builder.AppendLine( "        switch( input.Length ) {" );
-            foreach( var bucket in buckets ) {
-                builder.AppendLine( $"        case {bucket.Key}:" );
-                foreach( var member in bucket ) {
-                    builder.AppendLine( $"            if( EqualsAsciiIgnoreCase( input, {DefaultValueFormatter.Quote( member.Name )}u8 ) ) {{" );
-                    builder.AppendLine( $"                value = {enumRef}.{MemberReference( member.Name )};" );
-                    builder.AppendLine( "                return true;" );
-                    builder.AppendLine( "            }" );
-                }
-                builder.AppendLine( "            break;" );
-            }
-            builder.AppendLine( "        }" );
-        }
-        builder.AppendLine( "        value = default;" );
-        builder.AppendLine( "        return false;" );
-        builder.AppendLine( "    }" );
-        builder.AppendLine();
-        builder.AppendLine( "    /// <summary>" );
-        builder.AppendLine( "    /// 按名称解析枚举,可空返回" );
-        builder.AppendLine( "    /// </summary>" );
-        builder.AppendLine( $"    public bool TryParseByName( {readOnlySpanRef}<byte> input, out {enumRef}? value ) {{" );
-        builder.AppendLine( $"        if( TryParseByName( input, out {enumRef} resolved ) ) {{" );
-        builder.AppendLine( "            value = resolved;" );
-        builder.AppendLine( "            return true;" );
-        builder.AppendLine( "        }" );
-        builder.AppendLine( "        value = null;" );
-        builder.AppendLine( "        return false;" );
-        builder.AppendLine( "    }" );
     }
 
     /// <summary>
-    /// 成员名是否全为 ASCII 字符
+    /// 取底层值的无符号位模式作为排序键,复现 BCL Enum.GetNames 按无符号值升序的顺序,
+    /// 大小写冲突的成员按该顺序先命中,从而与 BCL 忽略大小写解析结果一致
     /// </summary>
-    private static bool IsAsciiName( string name ) {
-        foreach( char c in name ) {
-            if( c > 0x7F )
-                return false;
-        }
-        return true;
+    private static ulong ToUnsignedSortKey( object value ) {
+        return value switch {
+            sbyte v => unchecked( (ulong)(long)v ),
+            short v => unchecked( (ulong)(long)v ),
+            int v => unchecked( (ulong)(long)v ),
+            long v => unchecked( (ulong)v ),
+            byte v => v,
+            ushort v => v,
+            uint v => v,
+            ulong v => v,
+            _ => unchecked( (ulong)Convert.ToInt64( value, CultureInfo.InvariantCulture ) )
+        };
     }
 
     /// <summary>

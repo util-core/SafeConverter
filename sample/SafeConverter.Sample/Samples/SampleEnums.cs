@@ -71,6 +71,24 @@ public enum SampleUShortEnum : ushort {
 }
 
 /// <summary>
+/// 示例整型枚举,覆盖 int 底层类型与正负边界
+/// </summary>
+public enum SampleIntEnum : int {
+    /// <summary>
+    /// 最小值
+    /// </summary>
+    Min = int.MinValue,
+    /// <summary>
+    /// 零
+    /// </summary>
+    Zero = 0,
+    /// <summary>
+    /// 最大值
+    /// </summary>
+    Max = int.MaxValue
+}
+
+/// <summary>
 /// 示例无符号整型枚举,覆盖 uint 底层类型,最大值超出 int 范围
 /// </summary>
 public enum SampleUIntEnum : uint {
@@ -143,10 +161,37 @@ public enum SampleStatus {
 }
 
 /// <summary>
-/// 示例 Flags 权限枚举,组合值需按掩码校验
+/// 示例 Flags 权限枚举,覆盖 int 底层类型,组合值需按掩码校验
 /// </summary>
 [Flags]
-public enum SamplePermissions {
+public enum SamplePermissions : int {
+    /// <summary>
+    /// 无权限
+    /// </summary>
+    None = 0,
+    /// <summary>
+    /// 读取
+    /// </summary>
+    Read = 1,
+    /// <summary>
+    /// 写入
+    /// </summary>
+    Write = 2,
+    /// <summary>
+    /// 执行
+    /// </summary>
+    Execute = 4,
+    /// <summary>
+    /// 全部权限
+    /// </summary>
+    All = Read | Write | Execute
+}
+
+/// <summary>
+/// 示例字节 Flags 权限枚举,覆盖 byte 底层类型与窄类型掩码组合校验
+/// </summary>
+[Flags]
+public enum SampleBytePermissions : byte {
     /// <summary>
     /// 无权限
     /// </summary>
@@ -188,7 +233,7 @@ public enum SampleAliasEnum {
 }
 
 /// <summary>
-/// 示例大小写冲突枚举,同名不同大小写,名称查找跳过冲突成员,解析走 BCL 忽略大小写语义
+/// 示例大小写冲突枚举,同名不同大小写,名称查找按底层无符号值升序先命中,与 BCL 忽略大小写语义一致
 /// </summary>
 public enum SampleCaseConflictEnum {
     /// <summary>

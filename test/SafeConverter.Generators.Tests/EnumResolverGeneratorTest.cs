@@ -209,7 +209,7 @@ public enum Visible { B = 2 }";
     }
 
     /// <summary>
-    /// 忽略大小写后同名的成员只保留先声明者进入名称查找,值名称映射保持全部成员
+    /// 忽略大小写后同名的成员按底层无符号值升序进入名称查找,匹配结果与 BCL 一致
     /// </summary>
     [Fact]
     public void TestCaseInsensitiveNameConflict_KeepsFirstMember() {
@@ -220,8 +220,9 @@ public enum CaseEnum { A = 1, a = 2 }";
         Assert.Empty( errors );
         Assert.Contains( "1 => \"A\"", generated );
         Assert.Contains( "2 => \"a\"", generated );
-        // 冲突名称组不进入长度分桶名称查找,由 BCL 回退解析
-        Assert.DoesNotContain( "case 1:", generated );
+        // 冲突组进入名称查找,按无符号值升序先命中值较小者,与 BCL Enum.TryParse 一致
+        Assert.Contains( "case 1:", generated );
+        Assert.DoesNotContain( "Enum.TryParse", generated );
     }
 
     /// <summary>
@@ -229,7 +230,7 @@ public enum CaseEnum { A = 1, a = 2 }";
     /// </summary>
     [Fact]
     public void TestGeneratedResolver_NameLookup() {
-        // 常规枚举:按长度分桶与忽略大小写比较,数值与组合输入仍回退 BCL
+        // 常规枚举:按长度分桶与忽略大小写比较,数值输入由生成代码解析,非 Flags 不生成组合解析
         const string color = @"
 using SafeConverter;
 public enum LookupColor {
@@ -239,22 +240,39 @@ public enum LookupColor {
 }";
         var ( generated, errors ) = Run( color );
         Assert.Empty( errors );
-        Assert.Contains( "TryParseByName", generated );
+        Assert.Contains( "private bool TryParseName", generated );
         Assert.Contains( "switch( input.Length )", generated );
         Assert.Contains( "OrdinalIgnoreCase", generated );
-        Assert.Contains( "Enum.TryParse", generated );
+        Assert.DoesNotContain( "TryParseCombination", generated );
+        Assert.DoesNotContain( "input.IndexOf( ',' )", generated );
+        Assert.Contains( "EnumHelper.", generated );
+        Assert.DoesNotContain( "TryParseByName", generated );
+        Assert.DoesNotContain( "Enum.TryParse", generated );
+        Assert.DoesNotContain( "System.Enum", generated );
 
-        // 大小写冲突:名称查找保留先声明者,值名称映射保持全部成员
+        // Flags 枚举才生成 char 组合解析,byte 入口遇到逗号统一回退 char
+        const string flags = @"
+using SafeConverter;
+[System.Flags]
+public enum LookupFlags { None = 0, A = 1, B = 2 }";
+        var ( flagsText, flagsErrors ) = Run( flags );
+        Assert.Empty( flagsErrors );
+        Assert.Contains( "TryParseCombination", flagsText );
+        Assert.Contains( "input.IndexOf( (byte)',' )", flagsText );
+        Assert.DoesNotContain( "private bool TryParseCombination( ReadOnlySpan<byte>", flagsText );
+
+        // 大小写冲突:名称查找包含全部成员,值名称映射保持全部成员
         const string conflict = @"
 using SafeConverter;
 public enum LookupConflict { A = 1, a = 2 }";
         var ( conflictText, conflictErrors ) = Run( conflict );
         Assert.Empty( conflictErrors );
-        Assert.Contains( "TryParseByName", conflictText );
+        Assert.Contains( "private bool TryParseName", conflictText );
+        Assert.DoesNotContain( "TryParseByName", conflictText );
         Assert.Contains( "1 => \"A\"", conflictText );
         Assert.Contains( "2 => \"a\"", conflictText );
-        // 冲突名称组不进入长度分桶名称查找,由 BCL 回退解析
-        Assert.DoesNotContain( "case 1:", conflictText );
+        // 冲突组进入长度分桶名称查找,按无符号值升序比较
+        Assert.Contains( "case 1:", conflictText );
     }
 
     /// <summary>
@@ -268,13 +286,29 @@ public enum Utf8LookupColor { Red = 1, Green = 2 }";
         var ( generated, errors ) = Run( source );
         Assert.Empty( errors );
         Assert.Contains( "IEnumResolver<", generated );
-        Assert.Contains( "TryParseByName", generated );
+        Assert.Contains( "public bool TryParseValue( ReadOnlySpan<byte> input, out Int128 value )", generated );
+        Assert.DoesNotContain( "TryParseByName", generated );
         Assert.Contains( "\"Green\"u8", generated );
-        Assert.Contains( "EqualsAsciiIgnoreCase", generated );
+        Assert.Contains( "EnumHelper.EqualsAsciiIgnoreCase", generated );
     }
 
     /// <summary>
-    /// 测试生成枚举解析器 - char 名称查找对外暴露独立接口
+    /// 测试生成枚举解析器 - 非 ASCII 名称按 UTF-8 字节长度分桶
+    /// </summary>
+    [Fact]
+    public void TestGeneratedResolver_Utf8NonAsciiBucketUsesByteLength() {
+        const string source = @"
+using SafeConverter;
+public enum AccentLookup { Café = 1 }";
+        var ( generated, errors ) = Run( source );
+        Assert.Empty( errors );
+        Assert.Contains( "\"Café\"u8", generated );
+        // Café 为 4 个 UTF-16 字符、5 个 UTF-8 字节,字节查找必须按字节长度分桶
+        Assert.Contains( "case 5:", generated );
+    }
+
+    /// <summary>
+    /// 测试生成枚举解析器 - 解析面只暴露 char/byte 两个 TryParseValue,实例转换使用 TryGetInstance
     /// </summary>
     [Fact]
     public void TestGeneratedResolver_NameLookupContract() {
@@ -284,6 +318,114 @@ public enum ContractColor { Red = 1, Green = 2 }";
         var ( generated, errors ) = Run( source );
         Assert.Empty( errors );
         Assert.Contains( "IEnumResolver<", generated );
-        Assert.Contains( "public bool TryParseByName", generated );
+        Assert.Contains( "public bool TryParseValue( ReadOnlySpan<char> input, out Int128 value )", generated );
+        Assert.Contains( "public bool TryParseValue( ReadOnlySpan<byte> input, out Int128 value )", generated );
+        Assert.Contains( "public bool TryGetInstance( Int128 value, out ContractColor result )", generated );
+        Assert.Contains( "result = (ContractColor)(int)value;", generated );
+        Assert.DoesNotContain( "if( IsDefined( value ) == false )", generated );
+        Assert.DoesNotContain( "TryParseByName", generated );
+        Assert.DoesNotContain( "public ContractColor GetInstance", generated );
+    }
+
+    /// <summary>
+    /// 测试生成枚举解析器 - 按正式代码 region 包裹,私有方法进入 TryParseValue 区域并按调用顺序排列
+    /// </summary>
+    [Fact]
+    public void TestGeneratedResolver_RegionLayout() {
+        const string source = @"
+using SafeConverter;
+[System.Flags]
+public enum RegionColor { None = 0, Red = 1, Green = 2 }";
+        var ( generated, errors ) = Run( source );
+        Assert.Empty( errors );
+        Assert.Contains( "#region IsDefined", generated );
+        Assert.Contains( "#region TryGetName", generated );
+        Assert.Contains( "#region TryGetDescription", generated );
+        Assert.Contains( "#region TryGetInstance", generated );
+        Assert.Contains( "#region TryParseValue", generated );
+        int regionStart = generated.IndexOf( "#region TryParseValue" );
+        Assert.True( regionStart >= 0 );
+        int charValueIndex = generated.IndexOf( "public bool TryParseValue( ReadOnlySpan<char> input", regionStart );
+        int charNameIndex = generated.IndexOf( "private bool TryParseName( ReadOnlySpan<char> input", regionStart );
+        int charNumericIndex = generated.IndexOf( "private bool TryParseNumeric( ReadOnlySpan<char> input", regionStart );
+        int charCombinationIndex = generated.IndexOf( "private bool TryParseCombination( ReadOnlySpan<char> input", regionStart );
+        int utf8ValueIndex = generated.IndexOf( "public bool TryParseValue( ReadOnlySpan<byte> input", regionStart );
+        int utf8NameIndex = generated.IndexOf( "private bool TryParseName( ReadOnlySpan<byte> input", regionStart );
+        int utf8NumericIndex = generated.IndexOf( "private bool TryParseNumeric( ReadOnlySpan<byte> input", regionStart );
+        int utf8CombinationIndex = generated.IndexOf( "private bool TryParseCombination( ReadOnlySpan<byte> input", regionStart );
+        int regionEnd = generated.IndexOf( "#endregion", regionStart );
+        Assert.True( charValueIndex > regionStart );
+        Assert.True( charNumericIndex > charValueIndex );
+        Assert.True( charNameIndex > charNumericIndex );
+        Assert.True( charCombinationIndex > charNameIndex );
+        Assert.True( utf8ValueIndex > charCombinationIndex );
+        Assert.True( utf8NumericIndex > utf8ValueIndex );
+        Assert.True( utf8NameIndex > utf8NumericIndex );
+        Assert.True( utf8NameIndex < regionEnd );
+        Assert.Equal( -1, utf8CombinationIndex );
+    }
+
+    /// <summary>
+    /// 测试生成枚举解析器 - 全部底层类型均生成范围守卫
+    /// </summary>
+    [Fact]
+    public void TestGeneratedResolver_RangeGuard_CoversAllUnderlyingTypes() {
+        const string source = @"
+using SafeConverter;
+public enum SByteRange : sbyte { A = 1 }
+public enum ByteRange : byte { A = 1 }
+public enum ShortRange : short { A = 1 }
+public enum UShortRange : ushort { A = 1 }
+public enum IntRange : int { A = 1 }
+public enum UIntRange : uint { A = 1 }
+public enum LongRange : long { A = 1 }
+public enum ULongRange : ulong { A = 1 }";
+        var ( generated, errors ) = Run( source );
+        Assert.Empty( errors );
+        Assert.Contains( "if( value < sbyte.MinValue || value > sbyte.MaxValue )", generated );
+        Assert.Contains( "if( value < 0 || value > byte.MaxValue )", generated );
+        Assert.Contains( "if( value < short.MinValue || value > short.MaxValue )", generated );
+        Assert.Contains( "if( value < 0 || value > ushort.MaxValue )", generated );
+        Assert.Contains( "if( value < int.MinValue || value > int.MaxValue )", generated );
+        Assert.Contains( "if( value < 0 || value > uint.MaxValue )", generated );
+        Assert.Contains( "if( value < long.MinValue || value > long.MaxValue )", generated );
+        Assert.Contains( "if( value < 0 || value > ulong.MaxValue )", generated );
+    }
+
+    /// <summary>
+    /// 测试生成枚举解析器 - 接口方法注释使用 inheritdoc,不复制接口摘要
+    /// </summary>
+    [Fact]
+    public void TestGeneratedResolver_InheritsInterfaceDocs() {
+        const string source = @"
+using SafeConverter;
+public enum DocColor { Red = 1, Green = 2 }";
+        var ( generated, errors ) = Run( source );
+        Assert.Empty( errors );
+        Assert.Equal( 7, generated.Split( "/// <inheritdoc />" ).Length - 1 );
+        Assert.DoesNotContain( "/// 判断枚举值是否已定义", generated );
+        Assert.DoesNotContain( "/// 获取枚举名称", generated );
+        Assert.DoesNotContain( "/// 获取枚举描述", generated );
+        Assert.DoesNotContain( "/// 解析枚举值", generated );
+        Assert.DoesNotContain( "/// 将枚举值转换为", generated );
+    }
+
+    /// <summary>
+    /// 测试生成枚举解析器 - NumberStyles/CultureInfo/Utf8Parser 命名空间已提取
+    /// </summary>
+    [Fact]
+    public void TestGeneratedResolver_ImportsParsingNamespaces() {
+        const string source = @"
+using SafeConverter;
+public enum ImportColor { Red = 1, Green = 2 }";
+        var ( generated, errors ) = Run( source );
+        Assert.Empty( errors );
+        Assert.Contains( "using System.Buffers.Text;", generated );
+        Assert.Contains( "using System.Globalization;", generated );
+        Assert.Contains( "NumberStyles.Integer", generated );
+        Assert.Contains( "CultureInfo.InvariantCulture", generated );
+        Assert.Contains( "Utf8Parser.TryParse", generated );
+        Assert.DoesNotContain( "global::System.Buffers.Text", generated );
+        Assert.DoesNotContain( "global::System.Globalization", generated );
     }
 }

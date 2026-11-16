@@ -242,8 +242,7 @@ public static partial class SafeConvert {
         Int128? raw = EnumParser.GetRawValueFromObject( input );
         if( raw.HasValue == false )
             return false;
-        var resolver = EnumResolvers<T>.Resolver;
-        return resolver != null && resolver.TryGetInstance( raw.Value, out result );
+        return EnumParser.TryGetValidatedInstance( EnumResolvers<T>.Resolver, raw.Value, out result );
     }
 
     /// <summary>

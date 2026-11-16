@@ -56,10 +56,13 @@ public class CoverageGapTest {
         Assert.True( EnumParser.TryParse<object, FixLongEnum>( long.MaxValue, out var objectValue ) && objectValue == FixLongEnum.Big );
         Assert.True( EnumParser.TryParse<ulong, FixULongEnum>( ulong.MaxValue, out var ulongValue ) && ulongValue == FixULongEnum.Big );
         Assert.True( EnumParser.TryParse<uint, FixUIntEnum>( 4_000_000_000U, out var uintValue ) && uintValue == FixUIntEnum.Big );
+        Assert.True( EnumParser.TryParse<TestColor?, TestColor>( (TestColor?)TestColor.Red, out var nullableDefined ) && nullableDefined == TestColor.Red );
+        Assert.False( EnumParser.TryParse<TestColor?, TestColor>( (TestColor?)999, out _ ) );
     }
 
     /// <summary>
-    /// 测试文本数值解析:宽值/负值/前导零命中,非纯数字与混合组合保持 BCL 组合语义
+    /// 测试文本数值解析:宽值/负值/前导零命中,非纯数字拒绝,
+    /// 名称与数值混合组合按位或后校验最终值
     /// </summary>
     [Fact]
     public void EnumParser_TryParse_TextNumeric_Work() {
@@ -67,8 +70,8 @@ public class CoverageGapTest {
         Assert.True( EnumParser.TryParse<TestSigned>( "-3", out var negative ) && negative == TestSigned.Negative );
         Assert.True( EnumParser.TryParse<TestColor>( "003", out var zeros ) && zeros == TestColor.Blue );
         Assert.False( EnumParser.TryParse<TestColor>( "2abc", out _ ) );
-        // BCL 组合解析只支持纯名称列表,数字出现在逗号列表一律拒绝(探针实测),行为保持一致
-        Assert.False( EnumParser.TryParse<TestFlags>( "1, B", out _ ) );
+        // 混合组合是相对 BCL 的扩展:名称与数值都可参与位或,最终值仍由定义校验把关
+        Assert.True( EnumParser.TryParse<TestFlags>( "1, B", out var mixed ) && mixed == ( TestFlags.A | TestFlags.B ) );
         Assert.False( EnumParser.TryParse<TestColor>( "99", out _ ) );
     }
 

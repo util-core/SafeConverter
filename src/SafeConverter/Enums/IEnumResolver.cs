@@ -11,7 +11,13 @@ public interface IEnumResolver {
     /// <param name="value">枚举值</param>
     bool TryParseValue( ReadOnlySpan<char> input, out Int128 value );
     /// <summary>
-    /// 判断枚举值是否已定义
+    /// 解析枚举值
+    /// </summary>
+    /// <param name="input">UTF-8 输入值</param>
+    /// <param name="value">枚举值</param>
+    bool TryParseValue( ReadOnlySpan<byte> input, out Int128 value );
+    /// <summary>
+    /// 判断枚举值是否定义
     /// </summary>
     /// <param name="value">枚举值</param>
     bool IsDefined( Int128 value );
@@ -35,19 +41,7 @@ public interface IEnumResolver {
 /// <typeparam name="TEnum">枚举类型</typeparam>
 public interface IEnumResolver<TEnum> : IEnumResolver {
     /// <summary>
-    /// 按名称解析枚举
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="value">枚举实例</param>
-    bool TryParseByName( ReadOnlySpan<char> input, out TEnum value );
-    /// <summary>
-    /// 按名称解析枚举
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="value">枚举实例</param>
-    bool TryParseByName( ReadOnlySpan<byte> input, out TEnum value );
-    /// <summary>
-    /// 校验枚举值并转换为实例,未定义返回 false
+    /// 获取枚举实例
     /// </summary>
     /// <param name="value">枚举值</param>
     /// <param name="result">枚举实例</param>

@@ -5,20 +5,6 @@ namespace SafeConverter;
 /// </summary>
 public static class EnumParser {
 
-    #region 字段
-
-    /// <summary>
-    /// UTF-8 名称输入的硬上限,超过该长度直接拒绝,避免内存放大
-    /// </summary>
-    private const int MaxInputBytes = 64 * 1024;
-
-    /// <summary>
-    /// 栈上字符缓冲区上限,超过后使用 ArrayPool
-    /// </summary>
-    private const int StackAllocThreshold = 256;
-
-    #endregion
-
     #region TryParse
 
     /// <summary>
@@ -30,7 +16,7 @@ public static class EnumParser {
     [EnumParse]
     public static bool TryParse<TEnum>( ReadOnlySpan<byte> input, out TEnum result ) {
         result = default;
-        if( input.Length > MaxInputBytes )
+        if( input.Length > EnumHelper.MaxInputBytes )
             return false;
         input = SpanCleaner.Clean( input );
         if( input.IsEmpty )
@@ -38,27 +24,9 @@ public static class EnumParser {
         var resolver = EnumResolvers<TEnum>.Resolver;
         if( resolver == null )
             return false;
-        if( resolver.TryParseByName( input, out TEnum parsed ) ) {
-            result = parsed;
-            return true;
-        }
-        if( TryParseNumericValue( input, out Int128 fastValue ) && resolver.TryGetInstance( fastValue, out result ) )
-            return true;
-        int maxCharCount = input.Length;
-        if( maxCharCount <= StackAllocThreshold ) {
-            Span<char> charBuffer = stackalloc char[maxCharCount];
-            int written = Encoding.UTF8.GetChars( input, charBuffer );
-            return TryParse( charBuffer.Slice( 0, written ), out result );
-        }
-        char[] poolBuffer = ArrayPool<char>.Shared.Rent( maxCharCount );
-        try {
-            Span<char> charBuffer = poolBuffer.AsSpan();
-            int written = Encoding.UTF8.GetChars( input, charBuffer );
-            return TryParse( charBuffer.Slice( 0, written ), out result );
-        }
-        finally {
-            ArrayPool<char>.Shared.Return( poolBuffer );
-        }
+        if( resolver.TryParseValue( input, out Int128 value ) == false )
+            return false;
+        return resolver.TryGetInstance( value, out result );
     }
 
     /// <summary>
@@ -76,20 +44,9 @@ public static class EnumParser {
         var resolver = EnumResolvers<TEnum>.Resolver;
         if( resolver == null )
             return false;
-        char first = value[0];
-        if( (uint)( first - '0' ) <= 9 || first == '-' || first == '+' ) {
-            if( int.TryParse( value, out int intValue ) )
-                return resolver.TryGetInstance( intValue, out result );
-            if( Int128.TryParse( value, out Int128 wideValue ) )
-                return resolver.TryGetInstance( wideValue, out result );
-        }
-        if( resolver.TryParseByName( value, out TEnum named ) ) {
-            result = named;
-            return true;
-        }
-        if( resolver.TryParseValue( value, out Int128 value128 ) == false )
+        if( resolver.TryParseValue( value, out Int128 parsed ) == false )
             return false;
-        return resolver.TryGetInstance( value128, out result );
+        return resolver.TryGetInstance( parsed, out result );
     }
 
     /// <summary>
@@ -101,8 +58,18 @@ public static class EnumParser {
     [EnumParse]
     public static bool TryParse<TEnum>( int value, out TEnum result ) {
         result = default;
-        var resolver = EnumResolvers<TEnum>.Resolver;
-        return resolver != null && resolver.TryGetInstance( value, out result );
+        return TryGetValidatedInstance( EnumResolvers<TEnum>.Resolver, value, out result );
+    }
+
+    /// <summary>
+    /// 校验枚举值并转换为实例
+    /// </summary>
+    internal static bool TryGetValidatedInstance<TEnum>( IEnumResolver<TEnum> resolver, Int128 value, out TEnum result ) {
+        if( resolver == null || resolver.IsDefined( value ) == false ) {
+            result = default;
+            return false;
+        }
+        return resolver.TryGetInstance( value, out result );
     }
 
     /// <summary>
@@ -123,13 +90,9 @@ public static class EnumParser {
             result = GenericTypeConverter.To<TInput, TEnum>( input );
             return true;
         }
-        if( TypeMeta<TEnum>.UnderlyingType == TypeMeta<TInput>.UnderlyingType ) {
-            result = (TEnum)(object)input;
-            return true;
-        }
         if( TypeMeta<TInput>.IsEnum ) {
             Int128? rawValue = GetRawValue( input );
-            return rawValue.HasValue && resolver != null && resolver.TryGetInstance( rawValue.Value, out result );
+            return rawValue.HasValue && TryGetValidatedInstance( resolver, rawValue.Value, out result );
         }
         if( typeof( TInput ) == typeof( int ) ) {
             int value = GenericTypeConverter.ToInt( input );
@@ -141,7 +104,7 @@ public static class EnumParser {
         }
         if( typeof( TInput ) == typeof( int? ) ) {
             int? value = GenericTypeConverter.ToNullableInt( input );
-            return value.HasValue && resolver != null && resolver.TryGetInstance( value.Value, out result );
+            return value.HasValue && TryGetValidatedInstance( resolver, value.Value, out result );
         }
         if( typeof( TInput ).IsValueType == false )
             return TryParseFromObject<TEnum>( input, out result );
@@ -162,10 +125,6 @@ public static class EnumParser {
             raw = GenericTypeConverter.ToUShort( input );
         else if( typeof( TInput ) == typeof( ushort? ) )
             raw = GenericTypeConverter.ToNullableUShort( input ).Value;
-        else if( typeof( TInput ) == typeof( int ) )
-            raw = GenericTypeConverter.ToInt( input );
-        else if( typeof( TInput ) == typeof( int? ) )
-            raw = GenericTypeConverter.ToNullableInt( input ).Value;
         else if( typeof( TInput ) == typeof( uint ) )
             raw = GenericTypeConverter.ToUInt( input );
         else if( typeof( TInput ) == typeof( uint? ) )
@@ -180,7 +139,7 @@ public static class EnumParser {
             raw = GenericTypeConverter.ToNullableULong( input ).Value;
         else
             return false;
-        return resolver != null && resolver.TryGetInstance( raw, out result );
+        return TryGetValidatedInstance( resolver, raw, out result );
     }
 
     /// <summary>
@@ -245,28 +204,6 @@ public static class EnumParser {
         return (ulong)raw.Value;
     }
 
-    /// <summary>
-    /// 解析纯十进制整数,非纯整数返回 false
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="value">枚举值</param>
-    private static bool TryParseNumericValue( ReadOnlySpan<byte> input, out Int128 value ) {
-        if( input[0] == (byte)'-' ) {
-            if( Utf8Parser.TryParse( input, out long signed, out int consumedSigned ) == false || consumedSigned != input.Length ) {
-                value = default;
-                return false;
-            }
-            value = signed;
-            return true;
-        }
-        if( Utf8Parser.TryParse( input, out ulong unsigned, out int consumedUnsigned ) == false || consumedUnsigned != input.Length ) {
-            value = default;
-            return false;
-        }
-        value = unsigned;
-        return true;
-    }
-
     #endregion
 
     #region TryParseFromObject
@@ -289,7 +226,7 @@ public static class EnumParser {
             return TryParse<TEnum>( name, out result );
         Int128? raw = GetRawValueFromObject( input );
         if( raw.HasValue )
-            return resolver.TryGetInstance( raw.Value, out result );
+            return TryGetValidatedInstance( resolver, raw.Value, out result );
         int? value = GetValue<TEnum>( input );
         return value.HasValue && TryParse<TEnum>( value.Value, out result );
     }
@@ -360,7 +297,7 @@ public static class EnumParser {
     #region IsDefined
 
     /// <summary>
-    /// 判断枚举成员是否存在
+    /// 判断枚举值是否存在
     /// </summary>
     /// <typeparam name="TEnum">枚举类型</typeparam>
     /// <param name="input">枚举值</param>
@@ -368,6 +305,15 @@ public static class EnumParser {
     public static bool IsDefined<TEnum>( int input ) {
         var resolver = EnumResolvers<TEnum>.Resolver;
         return resolver != null && IsDefinedValue( resolver, input );
+    }
+
+    /// <summary>
+    /// 判断枚举值是否已定义
+    /// </summary>
+    internal static bool IsDefinedValue( IEnumResolver resolver, Int128 value ) {
+        if( resolver == null )
+            return false;
+        return resolver.IsDefined( value );
     }
 
     /// <summary>
@@ -385,9 +331,7 @@ public static class EnumParser {
         ReadOnlySpan<char> value = SpanCleaner.Clean( input.AsSpan() );
         if( value.IsEmpty )
             return false;
-        if( resolver.TryParseValue( value, out Int128 parsed ) == false )
-            return false;
-        return IsDefinedValue( resolver, parsed );
+        return resolver.TryParseValue( value, out _ );
     }
 
     /// <summary>
@@ -397,28 +341,15 @@ public static class EnumParser {
     /// <param name="input">UTF-8 编码的枚举名称或值</param>
     [EnumParse]
     public static bool IsDefined<TEnum>( ReadOnlySpan<byte> input ) {
+        if( input.Length > EnumHelper.MaxInputBytes )
+            return false;
+        input = SpanCleaner.Clean( input );
+        if( input.IsEmpty )
+            return false;
         var resolver = EnumResolvers<TEnum>.Resolver;
         if( resolver == null )
             return false;
-        if( input.Length > MaxInputBytes )
-            return false;
-        ReadOnlySpan<byte> value = SpanCleaner.Clean( input );
-        if( value.IsEmpty )
-            return false;
-        if( resolver.TryParseByName( value, out _ ) )
-            return true;
-        if( TryParseNumericValue( value, out Int128 fastValue ) )
-            return IsDefinedValue( resolver, fastValue );
-        return TryParse( input, out TEnum _ );
-    }
-
-    /// <summary>
-    /// 判断枚举值是否已定义
-    /// </summary>
-    internal static bool IsDefinedValue( IEnumResolver resolver, Int128 value ) {
-        if( resolver == null )
-            return false;
-        return resolver.IsDefined( value );
+        return resolver.TryParseValue( input, out _ );
     }
 
     #endregion
@@ -480,8 +411,7 @@ public static class EnumParser {
             ReadOnlySpan<char> text = SpanCleaner.Clean( value.AsSpan() );
             if( textResolver != null && text.IsEmpty == false
                 && textResolver.TryParseValue( text, out Int128 parsed )
-                && parsed >= int.MinValue && parsed <= int.MaxValue
-                && IsDefinedValue( textResolver, parsed ) )
+                && parsed >= int.MinValue && parsed <= int.MaxValue )
                 return (int)parsed;
             return null;
         }
