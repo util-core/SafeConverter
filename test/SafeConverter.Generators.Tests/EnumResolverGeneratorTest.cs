@@ -198,7 +198,7 @@ public enum ItemEnum : long {
         Assert.Contains( "#region GetItems", generated );
         Assert.Contains( "/// 枚举项列表", generated );
         Assert.Contains( "private static readonly EnumItem[] _items", generated );
-        Assert.Contains( "public ReadOnlySpan<EnumItem> GetItems()", generated );
+        Assert.Contains( "public IReadOnlyList<EnumItem> GetItems()", generated );
         Assert.Contains( "new EnumItem( \"A\", 1L, \"A\" )", generated );
         Assert.Contains( "new EnumItem( \"B\", 2L, \"B2\" )", generated );
         Assert.Contains( "new EnumItem( \"Big\", 9223372036854775807L, \"Big\" )", generated );

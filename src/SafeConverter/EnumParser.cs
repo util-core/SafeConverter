@@ -473,21 +473,26 @@ public static class EnumParser {
 
     #endregion
 
-    #region GetDescription
+    #region TryGetDescription
 
     /// <summary>
     /// 获取枚举描述
     /// </summary>
     /// <typeparam name="TEnum">枚举类型</typeparam>
     /// <param name="input">枚举实例</param>
-    public static string GetDescription<TEnum>( TEnum input ) {
+    /// <param name="description">枚举描述</param>
+    public static bool TryGetDescription<TEnum>( TEnum input, out string description ) {
         var resolver = EnumResolvers<TEnum>.Resolver;
-        if( resolver == null )
-            return null;
+        if( resolver == null ) {
+            description = null;
+            return false;
+        }
         Int128? value = GetNumericValue( input );
-        if( value.HasValue == false )
-            return null;
-        return resolver.TryGetDescription( value.Value, out string description ) ? description : null;
+        if( value.HasValue == false ) {
+            description = null;
+            return false;
+        }
+        return resolver.TryGetDescription( value.Value, out description );
     }
 
     /// <summary>
@@ -495,11 +500,14 @@ public static class EnumParser {
     /// </summary>
     /// <typeparam name="TEnum">枚举类型</typeparam>
     /// <param name="value">枚举值</param>
-    public static string GetDescription<TEnum>( int value ) {
+    /// <param name="description">枚举描述</param>
+    public static bool TryGetDescription<TEnum>( int value, out string description ) {
         var resolver = EnumResolvers<TEnum>.Resolver;
-        if( resolver == null )
-            return null;
-        return resolver.TryGetDescription( value, out string description ) ? description : null;
+        if( resolver == null ) {
+            description = null;
+            return false;
+        }
+        return resolver.TryGetDescription( value, out description );
     }
 
     /// <summary>
@@ -507,11 +515,14 @@ public static class EnumParser {
     /// </summary>
     /// <typeparam name="TEnum">枚举类型</typeparam>
     /// <param name="input">枚举成员名或值</param>
-    public static string GetDescription<TEnum>( string input ) {
+    /// <param name="description">枚举描述</param>
+    public static bool TryGetDescription<TEnum>( string input, out string description ) {
         var resolver = EnumResolvers<TEnum>.Resolver;
-        if( resolver == null || TryGetNumericValue<TEnum>( input, out Int128 value ) == false )
-            return null;
-        return resolver.TryGetDescription( value, out string description ) ? description : null;
+        if( resolver == null || TryGetNumericValue<TEnum>( input, out Int128 value ) == false ) {
+            description = null;
+            return false;
+        }
+        return resolver.TryGetDescription( value, out description );
     }
 
     /// <summary>
@@ -519,11 +530,14 @@ public static class EnumParser {
     /// </summary>
     /// <typeparam name="TEnum">枚举类型</typeparam>
     /// <param name="input">枚举成员名、值或实例</param>
-    public static string GetDescription<TEnum>( object input ) {
+    /// <param name="description">枚举描述</param>
+    public static bool TryGetDescription<TEnum>( object input, out string description ) {
         var resolver = EnumResolvers<TEnum>.Resolver;
-        if( resolver == null || TryGetNumericValue<TEnum>( input, out Int128 value ) == false )
-            return null;
-        return resolver.TryGetDescription( value, out string description ) ? description : null;
+        if( resolver == null || TryGetNumericValue<TEnum>( input, out Int128 value ) == false ) {
+            description = null;
+            return false;
+        }
+        return resolver.TryGetDescription( value, out description );
     }
 
     /// <summary>
@@ -531,11 +545,14 @@ public static class EnumParser {
     /// </summary>
     /// <param name="enumType">枚举类型</param>
     /// <param name="input">枚举成员名、值或实例</param>
-    public static string GetDescription( Type enumType, object input ) {
+    /// <param name="description">枚举描述</param>
+    public static bool TryGetDescription( Type enumType, object input, out string description ) {
         var resolver = EnumResolverCatalog.GetResolver( enumType );
-        if( resolver == null || TryGetNumericValue( enumType, input, out Int128 value ) == false )
-            return null;
-        return resolver.TryGetDescription( value, out string description ) ? description : null;
+        if( resolver == null || TryGetNumericValue( enumType, input, out Int128 value ) == false ) {
+            description = null;
+            return false;
+        }
+        return resolver.TryGetDescription( value, out description );
     }
 
     #endregion
@@ -547,15 +564,11 @@ public static class EnumParser {
     /// </summary>
     /// <typeparam name="TEnum">枚举类型</typeparam>
     [EnumParse]
-    public static List<EnumItem> GetItems<TEnum>() {
+    public static IReadOnlyList<EnumItem> GetItems<TEnum>() {
         var resolver = EnumResolvers<TEnum>.Resolver;
         if( resolver == null )
-            return new List<EnumItem>();
-        ReadOnlySpan<EnumItem> source = resolver.GetItems();
-        var items = new List<EnumItem>( source.Length );
-        for( int i = 0; i < source.Length; i++ )
-            items.Add( source[i] );
-        return items;
+            return Array.Empty<EnumItem>();
+        return resolver.GetItems();
     }
 
     #endregion

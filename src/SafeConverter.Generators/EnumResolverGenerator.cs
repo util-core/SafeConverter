@@ -333,6 +333,7 @@ public sealed class EnumResolverGenerator : IIncrementalGenerator {
         var numberStylesRef = scope.Reference( "System.Globalization.NumberStyles" );
         var cultureInfoRef = scope.Reference( "System.Globalization.CultureInfo" );
         var readOnlySpanRef = scope.Reference( "System.ReadOnlySpan" );
+        var iReadOnlyListRef = scope.Reference( "System.Collections.Generic.IReadOnlyList" );
         var stringComparisonRef = scope.Reference( "System.StringComparison" );
         var utf8ParserRef = scope.Reference( "System.Buffers.Text.Utf8Parser" );
         var byValue = new Dictionary<decimal, EnumMember>();
@@ -384,7 +385,7 @@ public sealed class EnumResolverGenerator : IIncrementalGenerator {
         builder.AppendLine();
         builder.AppendLine( "    #region GetItems" );
         builder.AppendLine();
-        AppendGetItems( builder, readOnlySpanRef, enumItemRef, itemMembers );
+        AppendGetItems( builder, iReadOnlyListRef, enumItemRef, itemMembers );
         builder.AppendLine();
         builder.AppendLine( "    #endregion" );
         builder.AppendLine();
@@ -506,9 +507,9 @@ public sealed class EnumResolverGenerator : IIncrementalGenerator {
     }
 
     /// <summary>
-    /// 生成枚举项列表:静态数组按声明顺序保存名称/值/描述,别名同值仅保留首成员
+    /// 生成枚举项列表:静态数组按声明顺序保存名称/值/描述,别名同值仅保留首成员,GetItems 直接复用共享数组零分配
     /// </summary>
-    private static void AppendGetItems( StringBuilder builder, string readOnlySpanRef, string enumItemRef, List<EnumMember> members ) {
+    private static void AppendGetItems( StringBuilder builder, string iReadOnlyListRef, string enumItemRef, List<EnumMember> members ) {
         builder.AppendLine( "    /// <summary>" );
         builder.AppendLine( "    /// 枚举项列表" );
         builder.AppendLine( "    /// </summary>" );
@@ -518,7 +519,7 @@ public sealed class EnumResolverGenerator : IIncrementalGenerator {
         builder.AppendLine( "    };" );
         builder.AppendLine();
         builder.AppendLine( "    /// <inheritdoc />" );
-        builder.AppendLine( $"    public {readOnlySpanRef}<{enumItemRef}> GetItems() {{" );
+        builder.AppendLine( $"    public {iReadOnlyListRef}<{enumItemRef}> GetItems() {{" );
         builder.AppendLine( "        return _items;" );
         builder.AppendLine( "    }" );
     }

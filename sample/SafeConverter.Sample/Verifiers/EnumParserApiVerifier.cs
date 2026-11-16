@@ -13,7 +13,7 @@ public static class EnumParserApiVerifier {
     public static void Verify() {
         VerifyIsDefined();
         VerifyTryGetValue();
-        VerifyGetDescription();
+        VerifyTryGetDescription();
         VerifyGetItems();
         VerifyParse();
         VerifyTryParseFromObject();
@@ -94,33 +94,33 @@ public static class EnumParserApiVerifier {
 
     #endregion
 
-    #region GetDescription
+    #region TryGetDescription
 
     /// <summary>
-    /// 验证 GetDescription 描述与回退名称
+    /// 验证 TryGetDescription 描述与回退名称
     /// </summary>
-    private static void VerifyGetDescription() {
-        Require( EnumParser.GetDescription( SampleStatus.Running ) == "运行中", "GetDescription 描述" );
-        Require( EnumParser.GetDescription<SampleStatus>( SampleStatus.Failed ) == "失败", "GetDescription 描述2" );
-        Require( EnumParser.GetDescription( SampleColor.Red ) == "Red", "GetDescription 无描述回退成员名" );
-        Require( EnumParser.GetDescription<SampleByteEnum>( SampleByteEnum.Max ) == "Max", "GetDescription byte 枚举" );
-        Require( EnumParser.GetDescription<SampleStatus>( (SampleStatus)99 ) == null, "GetDescription 未定义值" );
-        Require( EnumParser.GetDescription<SampleStatus?>( SampleStatus.Running ) == "运行中", "GetDescription 可空枚举" );
-        Require( EnumParser.GetDescription( SampleProbeTwenty.New ) == "新建", "GetDescription 20 成员枚举首成员" );
-        Require( EnumParser.GetDescription( SampleProbeTwenty.PartiallyRefunded ) == "部分退款", "GetDescription 20 成员枚举中间成员" );
-        Require( EnumParser.GetDescription( SampleProbeTwenty.Closed ) == "已关闭", "GetDescription 20 成员枚举末成员" );
-        Require( EnumParser.GetDescription<SampleStatus>( "running" ) == "运行中", "GetDescription(string) 名称" );
-        Require( EnumParser.GetDescription<SampleStatus>( " 1 " ) == "运行中", "GetDescription(string) 清理空白与数值" );
-        Require( EnumParser.GetDescription<SampleStatus>( "99" ) == null, "GetDescription(string) 未定义值" );
-        Require( EnumParser.GetDescription<SampleStatus>( 1 ) == "运行中", "GetDescription(int)" );
-        Require( EnumParser.GetDescription<SampleStatus>( 99 ) == null, "GetDescription(int) 未定义值" );
-        Require( EnumParser.GetDescription<SampleStatus>( (object)SampleStatus.Failed ) == "失败", "GetDescription(object) 枚举实例" );
-        Require( EnumParser.GetDescription<SampleStatus>( (object)"failed" ) == "失败", "GetDescription(object) 名称" );
-        Require( EnumParser.GetDescription<SampleStatus>( (object)2 ) == "成功", "GetDescription(object) 数值" );
-        Require( EnumParser.GetDescription<SampleStatus>( (object)99 ) == null, "GetDescription(object) 未定义值" );
-        Require( EnumParser.GetDescription( typeof( SampleStatus ), "running" ) == "运行中", "GetDescription(Type,string)" );
-        Require( EnumParser.GetDescription( typeof( SampleStatus? ), 1 ) == "运行中", "GetDescription(Type 可空,int)" );
-        Require( EnumParser.GetDescription( typeof( int ), 2 ) == null, "GetDescription(Type 非枚举) 返回 null" );
+    private static void VerifyTryGetDescription() {
+        Require( EnumParser.TryGetDescription( SampleStatus.Running, out var description ) && description == "运行中", "TryGetDescription 描述" );
+        Require( EnumParser.TryGetDescription<SampleStatus>( SampleStatus.Failed, out description ) && description == "失败", "TryGetDescription 描述2" );
+        Require( EnumParser.TryGetDescription( SampleColor.Red, out description ) && description == "Red", "TryGetDescription 无描述回退成员名" );
+        Require( EnumParser.TryGetDescription<SampleByteEnum>( SampleByteEnum.Max, out description ) && description == "Max", "TryGetDescription byte 枚举" );
+        Require( EnumParser.TryGetDescription<SampleStatus>( (SampleStatus)99, out _ ) == false, "TryGetDescription 未定义值" );
+        Require( EnumParser.TryGetDescription<SampleStatus?>( SampleStatus.Running, out description ) && description == "运行中", "TryGetDescription 可空枚举" );
+        Require( EnumParser.TryGetDescription( SampleProbeTwenty.New, out description ) && description == "新建", "TryGetDescription 20 成员枚举首成员" );
+        Require( EnumParser.TryGetDescription( SampleProbeTwenty.PartiallyRefunded, out description ) && description == "部分退款", "TryGetDescription 20 成员枚举中间成员" );
+        Require( EnumParser.TryGetDescription( SampleProbeTwenty.Closed, out description ) && description == "已关闭", "TryGetDescription 20 成员枚举末成员" );
+        Require( EnumParser.TryGetDescription<SampleStatus>( "running", out description ) && description == "运行中", "TryGetDescription(string) 名称" );
+        Require( EnumParser.TryGetDescription<SampleStatus>( " 1 ", out description ) && description == "运行中", "TryGetDescription(string) 清理空白与数值" );
+        Require( EnumParser.TryGetDescription<SampleStatus>( "99", out _ ) == false, "TryGetDescription(string) 未定义值" );
+        Require( EnumParser.TryGetDescription<SampleStatus>( 1, out description ) && description == "运行中", "TryGetDescription(int)" );
+        Require( EnumParser.TryGetDescription<SampleStatus>( 99, out _ ) == false, "TryGetDescription(int) 未定义值" );
+        Require( EnumParser.TryGetDescription<SampleStatus>( (object)SampleStatus.Failed, out description ) && description == "失败", "TryGetDescription(object) 枚举实例" );
+        Require( EnumParser.TryGetDescription<SampleStatus>( (object)"failed", out description ) && description == "失败", "TryGetDescription(object) 名称" );
+        Require( EnumParser.TryGetDescription<SampleStatus>( (object)2, out description ) && description == "成功", "TryGetDescription(object) 数值" );
+        Require( EnumParser.TryGetDescription<SampleStatus>( (object)99, out _ ) == false, "TryGetDescription(object) 未定义值" );
+        Require( EnumParser.TryGetDescription( typeof( SampleStatus ), "running", out description ) && description == "运行中", "TryGetDescription(Type,string)" );
+        Require( EnumParser.TryGetDescription( typeof( SampleStatus? ), 1, out description ) && description == "运行中", "TryGetDescription(Type 可空,int)" );
+        Require( EnumParser.TryGetDescription( typeof( int ), 2, out _ ) == false, "TryGetDescription(Type 非枚举) 返回 false" );
     }
 
     #endregion

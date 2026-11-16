@@ -36,7 +36,7 @@ public interface IEnumResolver {
     /// <summary>
     /// 获取枚举项列表
     /// </summary>
-    ReadOnlySpan<EnumItem> GetItems();
+    IReadOnlyList<EnumItem> GetItems();
 }
 
 /// <summary>

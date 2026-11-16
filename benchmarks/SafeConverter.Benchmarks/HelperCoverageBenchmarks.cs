@@ -237,8 +237,9 @@ public class HelperCoverageBenchmarks {
 
     [BenchmarkCategory( "enum-parser" )]
     [Benchmark]
-    public string GetDescription() {
-        return EnumParser.GetDescription( ProbeDescribedColor.Green );
+    public string TryGetDescription() {
+        EnumParser.TryGetDescription( ProbeDescribedColor.Green, out string description );
+        return description;
     }
 
     [BenchmarkCategory( "enum-parser" )]

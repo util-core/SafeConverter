@@ -24,10 +24,10 @@ public static class Program {
         Require( BufferConvert.ToBytesFromHex( "DE-AD" ).AsSpan().SequenceEqual( new byte[] { 0xDE, 0xAD } ), "hex bytes" );
         Require( SafeConvert.TryTo( "123", out int value ) && value == 123, "try to" );
         Require( EnumParser.IsDefined<AotColor>( 2 ), "is defined" );
-        Require( EnumParser.GetDescription( AotColor.Green ) == "Green", "description" );
-        Require( EnumParser.GetDescription<AotColor>( "green" ) == "Green", "description string" );
-        Require( EnumParser.GetDescription<AotColor>( 2 ) == "Green", "description int" );
-        Require( EnumParser.GetDescription( typeof( AotColor ), 2 ) == "Green", "description type" );
+        Require( EnumParser.TryGetDescription( AotColor.Green, out string description ) && description == "Green", "description" );
+        Require( EnumParser.TryGetDescription<AotColor>( "green", out description ) && description == "Green", "description string" );
+        Require( EnumParser.TryGetDescription<AotColor>( 2, out description ) && description == "Green", "description int" );
+        Require( EnumParser.TryGetDescription( typeof( AotColor ), 2, out description ) && description == "Green", "description type" );
         var items = EnumParser.GetItems<AotColor>();
         Require( items.Count == 2 && items[0].Name == "Red" && items[0].Value == 1 && items[0].Description == "Red", "items" );
         return 0;

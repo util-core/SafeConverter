@@ -176,10 +176,12 @@ public class ProductionFixRuntimeTest {
     /// 枚举描述 API 应走生成解析器的描述查找
     /// </summary>
     [Fact]
-    public void P3_EnumDescription_Get() {
-        Assert.Equal( "B2", EnumParser.GetDescription( EnumSample.B ) );
-        Assert.Equal( "Red", EnumParser.GetDescription( TestColor.Red ) );
-        Assert.Null( EnumParser.GetDescription( ( R3FixNonFlags )4 ) );
+    public void P3_EnumDescription_TryGet() {
+        Assert.True( EnumParser.TryGetDescription( EnumSample.B, out string b2 ) );
+        Assert.Equal( "B2", b2 );
+        Assert.True( EnumParser.TryGetDescription( TestColor.Red, out string red ) );
+        Assert.Equal( "Red", red );
+        Assert.False( EnumParser.TryGetDescription( ( R3FixNonFlags )4, out _ ) );
     }
 
     #endregion

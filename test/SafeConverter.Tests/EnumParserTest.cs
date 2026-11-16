@@ -152,66 +152,81 @@ public class EnumParserTest {
     /// 测试获取枚举描述 - 实例、字符串、object 与 Type 入口
     /// </summary>
     [Fact]
-    public void TestGetDescription_AllOverloads() {
-        Assert.Equal( "B2", EnumParser.GetDescription( EnumSample.B ) );
-        Assert.Equal( "A", EnumParser.GetDescription( EnumSample.A ) );
-        Assert.Null( EnumParser.GetDescription( (EnumSample)99 ) );
+    public void TestTryGetDescription_AllOverloads() {
+        Assert.True( EnumParser.TryGetDescription( EnumSample.B, out var description ) );
+        Assert.Equal( "B2", description );
+        Assert.True( EnumParser.TryGetDescription( EnumSample.A, out description ) );
+        Assert.Equal( "A", description );
+        Assert.False( EnumParser.TryGetDescription( (EnumSample)99, out _ ) );
 
-        Assert.Equal( "B2", EnumParser.GetDescription<EnumSample>( "b" ) );
-        Assert.Equal( "B2", EnumParser.GetDescription<EnumSample>( " 2 " ) );
-        Assert.Null( EnumParser.GetDescription<EnumSample>( "99" ) );
-        Assert.Null( EnumParser.GetDescription<EnumSample>( "abc" ) );
-        Assert.Null( EnumParser.GetDescription<EnumSample>( (string)null ) );
-        Assert.Null( EnumParser.GetDescription<EnumSample>( " " ) );
+        Assert.True( EnumParser.TryGetDescription<EnumSample>( "b", out description ) );
+        Assert.Equal( "B2", description );
+        Assert.True( EnumParser.TryGetDescription<EnumSample>( " 2 ", out description ) );
+        Assert.Equal( "B2", description );
+        Assert.False( EnumParser.TryGetDescription<EnumSample>( "99", out _ ) );
+        Assert.False( EnumParser.TryGetDescription<EnumSample>( "abc", out _ ) );
+        Assert.False( EnumParser.TryGetDescription<EnumSample>( (string)null, out _ ) );
+        Assert.False( EnumParser.TryGetDescription<EnumSample>( " ", out _ ) );
 
-        Assert.Equal( "B2", EnumParser.GetDescription<EnumSample>( (object)EnumSample.B ) );
-        Assert.Equal( "B2", EnumParser.GetDescription<EnumSample>( (object)"B" ) );
-        Assert.Equal( "B2", EnumParser.GetDescription<EnumSample>( (object)2 ) );
-        Assert.Null( EnumParser.GetDescription<EnumSample>( (object)99 ) );
-        Assert.Null( EnumParser.GetDescription<EnumSample>( (object)TestLong.Small ) );
-        Assert.Null( EnumParser.GetDescription<EnumSample>( (object)null ) );
+        Assert.True( EnumParser.TryGetDescription<EnumSample>( (object)EnumSample.B, out description ) );
+        Assert.Equal( "B2", description );
+        Assert.True( EnumParser.TryGetDescription<EnumSample>( (object)"B", out description ) );
+        Assert.Equal( "B2", description );
+        Assert.True( EnumParser.TryGetDescription<EnumSample>( (object)2, out description ) );
+        Assert.Equal( "B2", description );
+        Assert.False( EnumParser.TryGetDescription<EnumSample>( (object)99, out _ ) );
+        Assert.False( EnumParser.TryGetDescription<EnumSample>( (object)TestLong.Small, out _ ) );
+        Assert.False( EnumParser.TryGetDescription<EnumSample>( (object)null, out _ ) );
 
-        Assert.Equal( "B2", EnumParser.GetDescription( typeof( EnumSample ), "B" ) );
-        Assert.Equal( "B2", EnumParser.GetDescription( typeof( EnumSample ), EnumSample.B ) );
-        Assert.Equal( "B2", EnumParser.GetDescription( typeof( EnumSample ), 2 ) );
-        Assert.Equal( "B2", EnumParser.GetDescription( typeof( EnumSample? ), "B" ) );
-        Assert.Null( EnumParser.GetDescription( typeof( EnumSample ), "abc" ) );
-        Assert.Null( EnumParser.GetDescription( typeof( EnumSample ), 99 ) );
-        Assert.Null( EnumParser.GetDescription( typeof( EnumSample? ), null ) );
-        Assert.Null( EnumParser.GetDescription( typeof( int ), 2 ) );
-        Assert.Null( EnumParser.GetDescription( (Type)null, "B" ) );
+        Assert.True( EnumParser.TryGetDescription( typeof( EnumSample ), "B", out description ) );
+        Assert.Equal( "B2", description );
+        Assert.True( EnumParser.TryGetDescription( typeof( EnumSample ), EnumSample.B, out description ) );
+        Assert.Equal( "B2", description );
+        Assert.True( EnumParser.TryGetDescription( typeof( EnumSample ), 2, out description ) );
+        Assert.Equal( "B2", description );
+        Assert.True( EnumParser.TryGetDescription( typeof( EnumSample? ), "B", out description ) );
+        Assert.Equal( "B2", description );
+        Assert.False( EnumParser.TryGetDescription( typeof( EnumSample ), "abc", out _ ) );
+        Assert.False( EnumParser.TryGetDescription( typeof( EnumSample ), 99, out _ ) );
+        Assert.False( EnumParser.TryGetDescription( typeof( EnumSample? ), null, out _ ) );
+        Assert.False( EnumParser.TryGetDescription( typeof( int ), 2, out _ ) );
+        Assert.False( EnumParser.TryGetDescription( (Type)null, "B", out _ ) );
     }
 
     /// <summary>
     /// 测试获取枚举描述 - 可空实例为空时返回 null
     /// </summary>
     [Fact]
-    public void TestGetDescription_NullableInstance() {
-        Assert.Equal( "运行中", EnumParser.GetDescription<TestStatus?>( TestStatus.Running ) );
-        Assert.Null( EnumParser.GetDescription<TestStatus?>( (TestStatus?)null ) );
+    public void TestTryGetDescription_NullableInstance() {
+        Assert.True( EnumParser.TryGetDescription<TestStatus?>( TestStatus.Running, out string description ) );
+        Assert.Equal( "运行中", description );
+        Assert.False( EnumParser.TryGetDescription<TestStatus?>( (TestStatus?)null, out _ ) );
     }
 
     /// <summary>
     /// 测试获取枚举描述 - int 数值入口
     /// </summary>
     [Fact]
-    public void TestGetDescription_IntValue() {
-        Assert.Equal( "B2", EnumParser.GetDescription<EnumSample>( 2 ) );
-        Assert.Equal( "A", EnumParser.GetDescription<EnumSample>( 1 ) );
-        Assert.Null( EnumParser.GetDescription<EnumSample>( 99 ) );
-        Assert.Equal( "成功", EnumParser.GetDescription<TestStatus?>( 2 ) );
+    public void TestTryGetDescription_IntValue() {
+        Assert.True( EnumParser.TryGetDescription<EnumSample>( 2, out string description ) );
+        Assert.Equal( "B2", description );
+        Assert.True( EnumParser.TryGetDescription<EnumSample>( 1, out description ) );
+        Assert.Equal( "A", description );
+        Assert.False( EnumParser.TryGetDescription<EnumSample>( 99, out _ ) );
+        Assert.True( EnumParser.TryGetDescription<TestStatus?>( 2, out string nullableDescription ) );
+        Assert.Equal( "成功", nullableDescription );
     }
 
     /// <summary>
     /// 测试获取枚举描述 - int 入口不装箱
     /// </summary>
     [Fact]
-    public void TestGetDescription_IntValue_AllocationFree() {
+    public void TestTryGetDescription_IntValue_AllocationFree() {
         for( int i = 0; i < 1000; i++ )
-            EnumParser.GetDescription<EnumSample>( 2 );
+            EnumParser.TryGetDescription<EnumSample>( 2, out _ );
         long before = GC.GetAllocatedBytesForCurrentThread();
         for( int i = 0; i < 10000; i++ )
-            EnumParser.GetDescription<EnumSample>( 2 );
+            EnumParser.TryGetDescription<EnumSample>( 2, out _ );
         Assert.Equal( 0, GC.GetAllocatedBytesForCurrentThread() - before );
     }
 
@@ -224,7 +239,7 @@ public class EnumParserTest {
     /// </summary>
     [Fact]
     public void TestGetItems_AllProperties() {
-        List<EnumItem> items = EnumParser.GetItems<TestStatus>();
+        IReadOnlyList<EnumItem> items = EnumParser.GetItems<TestStatus>();
         Assert.Equal( 4, items.Count );
         Assert.Equal( "None", items[0].Name );
         Assert.Equal( (Int128)0, items[0].Value );
@@ -242,7 +257,7 @@ public class EnumParserTest {
     /// </summary>
     [Fact]
     public void TestGetItems_FallbackAndWideUnderlying() {
-        List<EnumItem> colors = EnumParser.GetItems<TestColor>();
+        IReadOnlyList<EnumItem> colors = EnumParser.GetItems<TestColor>();
         Assert.Equal( new[] { "Red", "Green", "Blue" }, colors.Select( item => item.Description ).ToArray() );
 
         EnumItem big = Assert.Single( EnumParser.GetItems<TestULong>() );
@@ -261,16 +276,25 @@ public class EnumParserTest {
     }
 
     /// <summary>
-    /// 测试获取枚举项 - 每次返回独立列表,修改不影响后续调用
+    /// 测试获取枚举项 - 复用生成器共享缓存,两次调用返回同一实例
     /// </summary>
     [Fact]
-    public void TestGetItems_ReturnsIndependentList() {
-        List<EnumItem> first = EnumParser.GetItems<TestColor>();
-        first.Clear();
-        first.Add( new EnumItem( "X", 0, "X" ) );
-        List<EnumItem> second = EnumParser.GetItems<TestColor>();
-        Assert.Equal( 3, second.Count );
-        Assert.Equal( "Red", second[0].Name );
+    public void TestGetItems_SharedInstance() {
+        IReadOnlyList<EnumItem> first = EnumParser.GetItems<TestColor>();
+        IReadOnlyList<EnumItem> second = EnumParser.GetItems<TestColor>();
+        Assert.Same( first, second );
+    }
+
+    /// <summary>
+    /// 测试获取枚举项 - 复用共享缓存,调用零分配
+    /// </summary>
+    [Fact]
+    public void TestGetItems_AllocationFree() {
+        EnumParser.GetItems<TestColor>();
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for( int i = 0; i < 10000; i++ )
+            EnumParser.GetItems<TestColor>();
+        Assert.Equal( 0, GC.GetAllocatedBytesForCurrentThread() - before );
     }
 
     /// <summary>
@@ -278,7 +302,7 @@ public class EnumParserTest {
     /// </summary>
     [Fact]
     public void TestGetItems_AliasDeduplicatesByValue() {
-        List<EnumItem> items = EnumParser.GetItems<TestAlias>();
+        IReadOnlyList<EnumItem> items = EnumParser.GetItems<TestAlias>();
         Assert.Equal( 2, items.Count );
         Assert.Equal( "First", items[0].Name );
         Assert.Equal( (Int128)1, items[0].Value );
