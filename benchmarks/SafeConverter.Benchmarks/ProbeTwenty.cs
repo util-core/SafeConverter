@@ -1,27 +1,27 @@
 namespace SafeConverterBenchmarks;
 
 /// <summary>
-/// 20 成员枚举,定长名称使全部成员落入同一长度桶,首尾成员暴露桶内顺序比较成本
+/// 20 成员订单状态枚举,名称长度贴近真实业务分布,用于观察名称表按长度分桶后的查找成本
 /// </summary>
 public enum ProbeTwenty {
-    Member01 = 1,
-    Member02 = 2,
-    Member03 = 3,
-    Member04 = 4,
-    Member05 = 5,
-    Member06 = 6,
-    Member07 = 7,
-    Member08 = 8,
-    Member09 = 9,
-    Member10 = 10,
-    Member11 = 11,
-    Member12 = 12,
-    Member13 = 13,
-    Member14 = 14,
-    Member15 = 15,
-    Member16 = 16,
-    Member17 = 17,
-    Member18 = 18,
-    Member19 = 19,
-    Member20 = 20
+    New = 1,
+    Draft = 2,
+    Placed = 3,
+    Paid = 4,
+    Packed = 5,
+    Shipped = 6,
+    Delivered = 7,
+    Completed = 8,
+    Cancelled = 9,
+    Refunded = 10,
+    Returned = 11,
+    Failed = 12,
+    Expired = 13,
+    OnHold = 14,
+    Processing = 15,
+    AwaitingPayment = 16,
+    AwaitingShipment = 17,
+    PartiallyRefunded = 18,
+    Disputed = 19,
+    Closed = 20
 }

@@ -7,13 +7,13 @@ namespace SafeConverterBenchmarks;
 
 /// <summary>
 /// 解析管线对比:现状(名称先行)、值先行(先转 Int128 再转实例)、首字符分派
-/// 20 成员定长名称枚举,首尾成员与名称/值文本全组合
+/// 20 成员业务状态枚举,名称长度不一,首尾成员与名称/值文本全组合
 /// </summary>
 [MemoryDiagnoser]
 [BenchmarkCategory( "parse-pipeline" )]
 public class ParsePipelineBenchmarks {
-    private static string NameFirst = "Member01";
-    private static string NameLast = "Member20";
+    private static string NameFirst = "New";
+    private static string NameLast = "Closed";
     private static string ValueFirst = "1";
     private static string ValueLast = "20";
     private static int IntFirst = 1;

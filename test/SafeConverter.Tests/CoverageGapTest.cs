@@ -72,6 +72,18 @@ public class CoverageGapTest {
         Assert.False( EnumParser.TryParse<TestColor>( "99", out _ ) );
     }
 
+    /// <summary>
+    /// 测试文本数值解析位宽边界:int/long/ulong 逐级提升,超出 64 位拒绝
+    /// </summary>
+    [Fact]
+    public void EnumParser_TryParse_TextNumeric_Boundaries() {
+        Assert.True( EnumParser.TryParse<TestColor>( "+3", out var plus ) && plus == TestColor.Blue );
+        Assert.True( EnumParser.TryParse<TestSigned>( "-5000000000", out var farNegative ) && farNegative == TestSigned.FarNegative );
+        Assert.True( EnumParser.TryParse<TestULong>( "18446744073709551615", out var max ) && max == TestULong.Big );
+        Assert.False( EnumParser.TryParse<TestULong>( "18446744073709551616", out _ ) );
+        Assert.False( EnumParser.TryParse<TestLong>( "-9223372036854775809", out _ ) );
+    }
+
     #endregion
 
     #region IgnoreEnumResolverAttribute

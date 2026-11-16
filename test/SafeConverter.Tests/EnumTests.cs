@@ -31,6 +31,7 @@ public enum TestLong : long {
 /// 测试用含负数成员的枚举
 /// </summary>
 public enum TestSigned : long {
+    FarNegative = -5_000_000_000L,
     Negative = -3,
     Zero = 0,
     Positive = 5

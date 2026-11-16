@@ -30,8 +30,6 @@ public static class EnumParser {
     [EnumParse]
     public static bool TryParse<TEnum>( ReadOnlySpan<byte> input, out TEnum result ) {
         result = default;
-        if( TypeMeta<TEnum>.IsEnum == false )
-            return false;
         if( input.Length > MaxInputBytes )
             return false;
         input = SpanCleaner.Clean( input );
@@ -64,7 +62,7 @@ public static class EnumParser {
     }
 
     /// <summary>
-    /// 解析枚举,依赖源生成的枚举解析器
+    /// 解析枚举
     /// </summary>
     /// <typeparam name="TEnum">枚举类型</typeparam>
     /// <param name="value">枚举字符串</param>
@@ -72,8 +70,6 @@ public static class EnumParser {
     [EnumParse]
     public static bool TryParse<TEnum>( ReadOnlySpan<char> value, out TEnum result ) {
         result = default;
-        if( TypeMeta<TEnum>.IsEnum == false )
-            return false;
         value = SpanCleaner.Clean( value );
         if( value.IsEmpty )
             return false;
@@ -81,9 +77,11 @@ public static class EnumParser {
         if( resolver == null )
             return false;
         char first = value[0];
-        if( ( first >= '0' && first <= '9' ) || first == '-' ) {
-            if( Int128.TryParse( value, out Int128 numericValue ) )
-                return resolver.TryGetInstance( numericValue, out result );
+        if( (uint)( first - '0' ) <= 9 || first == '-' || first == '+' ) {
+            if( int.TryParse( value, out int intValue ) )
+                return resolver.TryGetInstance( intValue, out result );
+            if( Int128.TryParse( value, out Int128 wideValue ) )
+                return resolver.TryGetInstance( wideValue, out result );
         }
         if( resolver.TryParseByName( value, out TEnum named ) ) {
             result = named;
@@ -189,8 +187,6 @@ public static class EnumParser {
     /// 获取枚举实例的整数值,未注册返回 null
     /// </summary>
     internal static Int128? GetRawValue<TEnum>( TEnum input ) {
-        if( TypeMeta<TEnum>.IsEnum == false )
-            return null;
         if( EnumResolvers<TEnum>.Resolver == null )
             return null;
         System.Type enumType = TypeMeta<TEnum>.UnderlyingType;
@@ -284,7 +280,7 @@ public static class EnumParser {
     [EnumParse]
     public static bool TryParseFromObject<TEnum>( object input, out TEnum result ) {
         result = default;
-        if( input == null || TypeMeta<TEnum>.IsEnum == false )
+        if( input == null )
             return false;
         var resolver = EnumResolvers<TEnum>.Resolver;
         if( resolver == null )
@@ -370,8 +366,6 @@ public static class EnumParser {
     /// <param name="input">枚举值</param>
     [EnumParse]
     public static bool IsDefined<TEnum>( int input ) {
-        if( TypeMeta<TEnum>.IsEnum == false )
-            return false;
         var resolver = EnumResolvers<TEnum>.Resolver;
         return resolver != null && IsDefinedValue( resolver, input );
     }
@@ -384,8 +378,6 @@ public static class EnumParser {
     [EnumParse]
     public static bool IsDefined<TEnum>( string input ) {
         if( string.IsNullOrEmpty( input ) )
-            return false;
-        if( TypeMeta<TEnum>.IsEnum == false )
             return false;
         var resolver = EnumResolvers<TEnum>.Resolver;
         if( resolver == null )
@@ -405,8 +397,6 @@ public static class EnumParser {
     /// <param name="input">UTF-8 编码的枚举名称或值</param>
     [EnumParse]
     public static bool IsDefined<TEnum>( ReadOnlySpan<byte> input ) {
-        if( TypeMeta<TEnum>.IsEnum == false )
-            return false;
         var resolver = EnumResolvers<TEnum>.Resolver;
         if( resolver == null )
             return false;
@@ -442,8 +432,6 @@ public static class EnumParser {
     /// <param name="input">枚举实例</param>
     [EnumParse]
     public static int? GetValue<TEnum>( TEnum input ) {
-        if( TypeMeta<TEnum>.IsEnum == false )
-            return null;
         Int128? raw = GetRawValue( input );
         if( raw.HasValue == false )
             return null;
@@ -458,8 +446,6 @@ public static class EnumParser {
     [EnumParse]
     public static int? GetValue<TEnum>( object input ) {
         if( input == null )
-            return null;
-        if( TypeMeta<TEnum>.IsEnum == false )
             return null;
         if( input is string )
             return GetValue( typeof( TEnum ), input );
