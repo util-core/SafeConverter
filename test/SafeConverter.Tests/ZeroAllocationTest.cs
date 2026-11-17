@@ -254,5 +254,33 @@ public class ZeroAllocationTest {
         Assert.True( allocated == 0, $"TryTo<T>(byte[]) 分配 {allocated} B" );
     }
 
+    /// <summary>
+    /// 测试字符跨度 int 入口零分配
+    /// </summary>
+    [Fact]
+    public void TestTryParse_CharSpanInt_NoAllocation() {
+        for( int i = 0; i < 2_000; i++ )
+            CharSpanParser.TryParse<int>( "123".AsSpan(), out _ );
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for( int i = 0; i < 1_000; i++ )
+            CharSpanParser.TryParse<int>( "123".AsSpan(), out _ );
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.True( allocated == 0, $"CharSpanParser.TryParse<int> 分配 {allocated} B" );
+    }
+
+    /// <summary>
+    /// 测试字节跨度 int 入口零分配
+    /// </summary>
+    [Fact]
+    public void TestTryParse_ByteSpanInt_NoAllocation() {
+        for( int i = 0; i < 2_000; i++ )
+            ByteSpanParser.TryParse<int>( "123"u8, out _ );
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for( int i = 0; i < 1_000; i++ )
+            ByteSpanParser.TryParse<int>( "123"u8, out _ );
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.True( allocated == 0, $"ByteSpanParser.TryParse<int> 分配 {allocated} B" );
+    }
+
     #endregion
 }

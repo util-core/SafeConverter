@@ -322,7 +322,6 @@ public static class CharSpanParser {
     /// 解析为 int 类型核心
     /// </summary>
     private static bool TryParseInt32( ReadOnlySpan<char> value, out int result, bool truncateFraction = true ) {
-        result = 0;
         IntParseStatus status = AsciiNumberParser.TryParseInt32( value, truncateFraction, out result );
         if( status == IntParseStatus.Success )
             return true;
@@ -332,17 +331,13 @@ public static class CharSpanParser {
             status = AsciiNumberParser.TryParseInt32Grouped( value, truncateFraction, out result );
             if( status == IntParseStatus.Success )
                 return true;
-            if( status == IntParseStatus.Overflow || status == IntParseStatus.Invalid )
+            if( status == IntParseStatus.Overflow )
                 return false;
         }
         if( Validation.IsHexPrefix( value ) ) {
             var hexSpan = value.Slice( 2 );
-            if( int.TryParse( hexSpan, HexStyle, InvariantCulture, out result ) )
-                return true;
-            return false;
+            return int.TryParse( hexSpan, HexStyle, InvariantCulture, out result );
         }
-        if( HasMultipleDots( value ) )
-            return false;
         if( int.TryParse( value, IntegerStyle, InvariantCulture, out result ) )
             return true;
         if( truncateFraction == false )
@@ -350,14 +345,6 @@ public static class CharSpanParser {
         if( AsciiNumberParser.TryGetIntegerPart( value, out ReadOnlySpan<char> intInteger ) == false )
             return false;
         return int.TryParse( intInteger, IntegerStyle, InvariantCulture, out result );
-    }
-
-    /// <summary>
-    /// 是否包含多个小数点
-    /// </summary>
-    private static bool HasMultipleDots( ReadOnlySpan<char> value ) {
-        int firstDot = value.IndexOf( '.' );
-        return firstDot >= 0 && value.Slice( firstDot + 1 ).IndexOf( '.' ) >= 0;
     }
 
     /// <summary>
@@ -422,6 +409,14 @@ public static class CharSpanParser {
             return true;
         }
         return false;
+    }
+
+    /// <summary>
+    /// 是否包含多个小数点
+    /// </summary>
+    private static bool HasMultipleDots( ReadOnlySpan<char> value ) {
+        int firstDot = value.IndexOf( '.' );
+        return firstDot >= 0 && value.Slice( firstDot + 1 ).IndexOf( '.' ) >= 0;
     }
 
     /// <summary>

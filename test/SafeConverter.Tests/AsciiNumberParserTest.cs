@@ -158,6 +158,22 @@ public class AsciiNumberParserTest {
         Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseInt32Grouped( "1,234.5".AsSpan(), false, out _ ) );
     }
 
+    /// <summary>
+    /// 测试千分位快路径不返回非法结构
+    /// </summary>
+    [Fact]
+    public void TestTryParseInt32Grouped_NeverInvalid() {
+        string[] cases = [ "", ",123", "1,23a", "1, 234", "1,234.5a", "1,234.5.6", "12.9", "2147483648", "2,147,483,648" ];
+        foreach ( string text in cases ) {
+            IntParseStatus charStatus = AsciiNumberParser.TryParseInt32Grouped( text.AsSpan(), true, out _ );
+            Assert.NotEqual( IntParseStatus.Invalid, charStatus );
+            IntParseStatus byteStatus = AsciiNumberParser.TryParseInt32Grouped( ToUtf8( text ), true, out _ );
+            Assert.NotEqual( IntParseStatus.Invalid, byteStatus );
+        }
+        Assert.NotEqual( IntParseStatus.Invalid, AsciiNumberParser.TryParseInt32Grouped( "1,234.5".AsSpan(), false, out _ ) );
+        Assert.NotEqual( IntParseStatus.Invalid, AsciiNumberParser.TryParseInt32Grouped( ToUtf8( "1,234.5" ), false, out _ ) );
+    }
+
     #endregion
 
     #region TryGetIntegerPart

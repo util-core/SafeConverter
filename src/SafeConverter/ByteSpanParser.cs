@@ -319,41 +319,7 @@ public static class ByteSpanParser {
     /// </summary>
     private static bool TryParseInt<T>( ReadOnlySpan<byte> value, out T result, bool truncateFraction = true ) {
         result = default;
-        IntParseStatus status = AsciiNumberParser.TryParseInt32( value, truncateFraction, out int resultValue );
-        if ( status == IntParseStatus.Success ) {
-            result = GenericTypeConverter.FromInt<T>( resultValue );
-            return true;
-        }
-        if ( status == IntParseStatus.Overflow || status == IntParseStatus.Invalid )
-            return false;
-        if ( status == IntParseStatus.Grouped ) {
-            status = AsciiNumberParser.TryParseInt32Grouped( value, truncateFraction, out resultValue );
-            if ( status == IntParseStatus.Success ) {
-                result = GenericTypeConverter.FromInt<T>( resultValue );
-                return true;
-            }
-            if ( status == IntParseStatus.Overflow || status == IntParseStatus.Invalid )
-                return false;
-        }
-        if ( Validation.IsHexPrefix( value ) ) {
-            var hexSpan = value.Slice( 2 );
-            if ( int.TryParse( hexSpan, HexStyle, InvariantCulture, out resultValue ) ) {
-                result = GenericTypeConverter.FromInt<T>( resultValue );
-                return true;
-            }
-            return false;
-        }
-        if ( HasMultipleDots( value ) )
-            return false;
-        if ( int.TryParse( value, IntegerStyle, InvariantCulture, out resultValue ) ) {
-            result = GenericTypeConverter.FromInt<T>( resultValue );
-            return true;
-        }
-        if ( truncateFraction == false )
-            return false;
-        if ( AsciiNumberParser.TryGetIntegerPart( value, out ReadOnlySpan<byte> intInteger ) == false )
-            return false;
-        if ( int.TryParse( intInteger, IntegerStyle, InvariantCulture, out resultValue ) ) {
+        if ( TryParseInt32( value, out int resultValue, truncateFraction ) ) {
             result = GenericTypeConverter.FromInt<T>( resultValue );
             return true;
         }
@@ -361,11 +327,32 @@ public static class ByteSpanParser {
     }
 
     /// <summary>
-    /// 是否包含多个小数点
+    /// 解析为 int 类型核心
     /// </summary>
-    private static bool HasMultipleDots( ReadOnlySpan<byte> value ) {
-        int firstDot = value.IndexOf( Dot );
-        return firstDot >= 0 && value.Slice( firstDot + 1 ).IndexOf( Dot ) >= 0;
+    private static bool TryParseInt32( ReadOnlySpan<byte> value, out int result, bool truncateFraction = true ) {
+        IntParseStatus status = AsciiNumberParser.TryParseInt32( value, truncateFraction, out result );
+        if ( status == IntParseStatus.Success )
+            return true;
+        if ( status == IntParseStatus.Overflow || status == IntParseStatus.Invalid )
+            return false;
+        if ( status == IntParseStatus.Grouped ) {
+            status = AsciiNumberParser.TryParseInt32Grouped( value, truncateFraction, out result );
+            if ( status == IntParseStatus.Success )
+                return true;
+            if ( status == IntParseStatus.Overflow )
+                return false;
+        }
+        if ( Validation.IsHexPrefix( value ) ) {
+            var hexSpan = value.Slice( 2 );
+            return int.TryParse( hexSpan, HexStyle, InvariantCulture, out result );
+        }
+        if ( int.TryParse( value, IntegerStyle, InvariantCulture, out result ) )
+            return true;
+        if ( truncateFraction == false )
+            return false;
+        if ( AsciiNumberParser.TryGetIntegerPart( value, out ReadOnlySpan<byte> intInteger ) == false )
+            return false;
+        return int.TryParse( intInteger, IntegerStyle, InvariantCulture, out result );
     }
 
     /// <summary>
@@ -432,6 +419,14 @@ public static class ByteSpanParser {
             return true;
         }
         return false;
+    }
+
+    /// <summary>
+    /// 是否包含多个小数点
+    /// </summary>
+    private static bool HasMultipleDots( ReadOnlySpan<byte> value ) {
+        int firstDot = value.IndexOf( Dot );
+        return firstDot >= 0 && value.Slice( firstDot + 1 ).IndexOf( Dot ) >= 0;
     }
 
     /// <summary>

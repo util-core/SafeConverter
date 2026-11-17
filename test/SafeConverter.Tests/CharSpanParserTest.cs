@@ -438,6 +438,29 @@ public class CharSpanParserTest {
     }
 
     /// <summary>
+    /// 测试解析为 int - 多个小数点
+    /// </summary>
+    [Fact]
+    public void TestTryParse_Int_MultipleDots() {
+        Assert.Equal( 0, TryParseOrDefault<int>( "1.2.3" ) );
+        Assert.Equal( 0, TryParseOrDefault<int>( " 1.2.3", false ) );
+        Assert.Equal( 0, TryParseOrDefault<int>( "1,234.5.6" ) );
+        Assert.Equal( 0, TryParseOrDefault<int>( " 1,234.5.6", false ) );
+        Assert.Equal( 0, TryParseOrDefault<int>( "1,234.5a" ) );
+        Assert.Equal( 0, TryParseOrDefault<int>( "1.2a" ) );
+    }
+
+    /// <summary>
+    /// 测试解析为 int - 未清洗空白与小数
+    /// </summary>
+    [Fact]
+    public void TestTryParse_Int_WhitespaceFraction() {
+        Assert.Equal( 123, TryParseOrDefault<int>( " 123.45", false ) );
+        Assert.Equal( 1234, TryParseOrDefault<int>( " 1,234.5", false ) );
+        Assert.Equal( 1234, TryParseOrDefault<int>( " 1,234", false ) );
+    }
+
+    /// <summary>
     /// 测试解析为 int?
     /// </summary>
     [Fact]
