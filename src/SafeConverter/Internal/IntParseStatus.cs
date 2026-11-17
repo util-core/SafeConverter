@@ -1,7 +1,7 @@
 namespace SafeConverter.Internal;
 
 /// <summary>
-/// int 快速解析状态
+/// 整数快速解析状态
 /// </summary>
 internal enum IntParseStatus {
     /// <summary>

@@ -346,5 +346,41 @@ public class ZeroAllocationTest {
         Assert.True( allocated == 0, $"ByteSpanParser.TryParse<bool> 分配 {allocated} B" );
     }
 
+    /// <summary>
+    /// 测试字符跨度 double 入口零分配
+    /// </summary>
+    [Fact]
+    public void TestTryParse_CharSpanDouble_NoAllocation() {
+        for( int i = 0; i < 2_000; i++ ) {
+            CharSpanParser.TryParse<double>( "12345".AsSpan(), out _ );
+            CharSpanParser.TryParse<double>( "12345.678".AsSpan(), out _ );
+        }
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for( int i = 0; i < 1_000; i++ ) {
+            CharSpanParser.TryParse<double>( "12345".AsSpan(), out _ );
+            CharSpanParser.TryParse<double>( "12345.678".AsSpan(), out _ );
+        }
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.True( allocated == 0, $"CharSpanParser.TryParse<double> 分配 {allocated} B" );
+    }
+
+    /// <summary>
+    /// 测试字节跨度 double 入口零分配
+    /// </summary>
+    [Fact]
+    public void TestTryParse_ByteSpanDouble_NoAllocation() {
+        for( int i = 0; i < 2_000; i++ ) {
+            ByteSpanParser.TryParse<double>( "12345"u8, out _ );
+            ByteSpanParser.TryParse<double>( "12345.678"u8, out _ );
+        }
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for( int i = 0; i < 1_000; i++ ) {
+            ByteSpanParser.TryParse<double>( "12345"u8, out _ );
+            ByteSpanParser.TryParse<double>( "12345.678"u8, out _ );
+        }
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.True( allocated == 0, $"ByteSpanParser.TryParse<double> 分配 {allocated} B" );
+    }
+
     #endregion
 }

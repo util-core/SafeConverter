@@ -101,6 +101,136 @@ internal static class DateTextParser {
     }
 
     /// <summary>
+    /// 尝试解析固定 10 位日期文本
+    /// </summary>
+    /// <param name="value">输入文本</param>
+    /// <param name="result">解析结果</param>
+    public static bool TryParseIsoDate( ReadOnlySpan<char> value, out DateTime result ) {
+        result = default;
+        if( value.Length != 10 )
+            return false;
+        char separator = value[4];
+        if( separator != '-' && separator != '/' )
+            return false;
+        if( value[7] != separator )
+            return false;
+        if( TryReadDigits( value, 0, 4, out int year ) == false
+            || TryReadDigits( value, 5, 2, out int month ) == false
+            || TryReadDigits( value, 8, 2, out int day ) == false )
+            return false;
+        return TryBuild( year, month, day, 0, 0, 0, out result );
+    }
+
+    /// <summary>
+    /// 尝试解析固定 10 位日期文本的 UTF-8 版本
+    /// </summary>
+    /// <param name="value">输入文本</param>
+    /// <param name="result">解析结果</param>
+    public static bool TryParseIsoDate( ReadOnlySpan<byte> value, out DateTime result ) {
+        result = default;
+        if( value.Length != 10 )
+            return false;
+        byte separator = value[4];
+        if( separator != (byte)'-' && separator != (byte)'/' )
+            return false;
+        if( value[7] != separator )
+            return false;
+        if( TryReadDigits( value, 0, 4, out int year ) == false
+            || TryReadDigits( value, 5, 2, out int month ) == false
+            || TryReadDigits( value, 8, 2, out int day ) == false )
+            return false;
+        return TryBuild( year, month, day, 0, 0, 0, out result );
+    }
+
+    /// <summary>
+    /// 是否为 10 位 ISO 日期结构(不校验日期分量)
+    /// </summary>
+    /// <param name="value">输入文本</param>
+    public static bool IsIsoDateStructure( ReadOnlySpan<char> value ) {
+        if( value.Length != 10 )
+            return false;
+        char separator = value[4];
+        if( separator != '-' && separator != '/' )
+            return false;
+        if( value[7] != separator )
+            return false;
+        for( int i = 0; i < value.Length; i++ ) {
+            if( i == 4 || i == 7 )
+                continue;
+            if( (uint)( value[i] - '0' ) > 9 )
+                return false;
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// 是否为 10 位 ISO 日期结构的 UTF-8 版本
+    /// </summary>
+    /// <param name="value">输入文本</param>
+    public static bool IsIsoDateStructure( ReadOnlySpan<byte> value ) {
+        if( value.Length != 10 )
+            return false;
+        byte separator = value[4];
+        if( separator != (byte)'-' && separator != (byte)'/' )
+            return false;
+        if( value[7] != separator )
+            return false;
+        for( int i = 0; i < value.Length; i++ ) {
+            if( i == 4 || i == 7 )
+                continue;
+            if( (uint)( value[i] - (byte)'0' ) > 9 )
+                return false;
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// 是否为 19 位 ISO 日期时间结构(不校验日期分量)
+    /// </summary>
+    /// <param name="value">输入文本</param>
+    public static bool IsIsoDateTimeStructure( ReadOnlySpan<char> value ) {
+        if( value.Length != 19 )
+            return false;
+        char separator = value[4];
+        if( separator != '-' && separator != '/' )
+            return false;
+        if( value[7] != separator )
+            return false;
+        if( ( value[10] != ' ' && value[10] != 'T' ) || value[13] != ':' || value[16] != ':' )
+            return false;
+        for( int i = 0; i < value.Length; i++ ) {
+            if( i == 4 || i == 7 || i == 10 || i == 13 || i == 16 )
+                continue;
+            if( (uint)( value[i] - '0' ) > 9 )
+                return false;
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// 是否为 19 位 ISO 日期时间结构的 UTF-8 版本
+    /// </summary>
+    /// <param name="value">输入文本</param>
+    public static bool IsIsoDateTimeStructure( ReadOnlySpan<byte> value ) {
+        if( value.Length != 19 )
+            return false;
+        byte separator = value[4];
+        if( separator != (byte)'-' && separator != (byte)'/' )
+            return false;
+        if( value[7] != separator )
+            return false;
+        if( ( value[10] != (byte)' ' && value[10] != (byte)'T' ) || value[13] != (byte)':' || value[16] != (byte)':' )
+            return false;
+        for( int i = 0; i < value.Length; i++ ) {
+            if( i == 4 || i == 7 || i == 10 || i == 13 || i == 16 )
+                continue;
+            if( (uint)( value[i] - (byte)'0' ) > 9 )
+                return false;
+        }
+        return true;
+    }
+
+    /// <summary>
     /// 读取固定位数的 ASCII 数字
     /// </summary>
     private static bool TryReadDigits( ReadOnlySpan<char> value, int start, int count, out int result ) {

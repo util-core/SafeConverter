@@ -551,6 +551,12 @@ public static class ByteSpanParser {
             return true;
         if ( DateTextParser.TryParseIso( value, out result ) )
             return true;
+        if ( DateTextParser.IsIsoDateTimeStructure( value ) )
+            return false;
+        if ( DateTextParser.TryParseIsoDate( value, out result ) )
+            return true;
+        if ( DateTextParser.IsIsoDateStructure( value ) )
+            return false;
         int maxCharCount = value.Length;
         if ( maxCharCount > StackAllocThreshold )
             return false;
@@ -575,16 +581,22 @@ public static class ByteSpanParser {
         result = default;
         if ( value.Length < 10 )
             return false;
+        if ( value.Length > 13 && value[0] != (byte)'0' )
+            return false;
+        ulong timestamp = 0;
         for ( int i = 0; i < value.Length; i++ ) {
-            byte b = value[i];
-            if ( b < (byte)'0' || b > (byte)'9' )
+            uint digit = (uint)( value[i] - (byte)'0' );
+            if ( digit > 9 )
                 return false;
+            if ( timestamp > (ulong)long.MaxValue / 10 )
+                return false;
+            timestamp = timestamp * 10 + digit;
         }
-        if ( long.TryParse( value, NumberStyles.None, InvariantCulture, out long num ) ) {
-            if ( TimestampHelper.TryConvert( num, out var date ) ) {
-                result = date;
-                return true;
-            }
+        if ( timestamp > long.MaxValue )
+            return false;
+        if ( TimestampHelper.TryConvert( (long)timestamp, out var date ) ) {
+            result = date;
+            return true;
         }
         return false;
     }

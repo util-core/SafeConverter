@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+<meta charset='utf-8' />
+<title>SafeConverterBenchmarks.DateTimeParserQuickBenchmarks-20261117-173454</title>
+
+<style type="text/css">
+	table { border-collapse: collapse; display: block; width: 100%; overflow: auto; }
+	td, th { padding: 6px 13px; border: 1px solid #ddd; text-align: right; }
+	tr { background-color: #fff; border-top: 1px solid #ccc; }
+	tr:nth-child(even) { background: #f8f8f8; }
+</style>
+</head>
+<body>
+<pre><code>
+BenchmarkDotNet v0.15.8, Windows 11 (10.0.26300.9974)
+Intel Core Ultra 7 270K Plus 3.70GHz, 1 CPU, 24 logical and 24 physical cores
+.NET SDK 11.0.100
+  [Host]   : .NET 10.0.15 (10.0.15, 10.0.1526.53008), X64 RyuJIT x86-64-v3
+  ShortRun : .NET 10.0.15 (10.0.15, 10.0.1526.53008), X64 RyuJIT x86-64-v3
+</code></pre>
+<pre><code>Job=ShortRun  IterationCount=3  LaunchCount=1  
+WarmupCount=3  
+</code></pre>
+
+<table>
+<thead><tr><th>Method           </th><th>Case  </th><th>Mean</th><th>Error</th><th>StdDev</th><th>Gen0</th><th>Allocated</th>
+</tr>
+</thead><tbody><tr><td>Convert_ToDateTime</td><td>compact</td><td>817.979 ns</td><td>57.5483 ns</td><td>3.1544 ns</td><td>0.0219</td><td>424 B</td>
+</tr><tr><td>Bcl_DateTimeTryParse</td><td>compact</td><td>16.159 ns</td><td>1.1754 ns</td><td>0.0644 ns</td><td>-</td><td>-</td>
+</tr><tr><td>CharSpanParser_TryParse</td><td>compact</td><td>6.642 ns</td><td>2.1482 ns</td><td>0.1177 ns</td><td>-</td><td>-</td>
+</tr><tr><td>ByteSpanParser_TryParse</td><td>compact</td><td>7.325 ns</td><td>0.8662 ns</td><td>0.0475 ns</td><td>-</td><td>-</td>
+</tr><tr><td>Convert_ToDateTime</td><td>compact_date</td><td>821.737 ns</td><td>66.3255 ns</td><td>3.6355 ns</td><td>0.0200</td><td>392 B</td>
+</tr><tr><td>Bcl_DateTimeTryParse</td><td>compact_date</td><td>13.955 ns</td><td>4.7789 ns</td><td>0.2619 ns</td><td>-</td><td>-</td>
+</tr><tr><td>CharSpanParser_TryParse</td><td>compact_date</td><td>5.765 ns</td><td>1.1666 ns</td><td>0.0639 ns</td><td>-</td><td>-</td>
+</tr><tr><td>ByteSpanParser_TryParse</td><td>compact_date</td><td>7.173 ns</td><td>7.6633 ns</td><td>0.4201 ns</td><td>-</td><td>-</td>
+</tr><tr><td>Convert_ToDateTime</td><td>date_only</td><td>41.244 ns</td><td>2.6616 ns</td><td>0.1459 ns</td><td>-</td><td>-</td>
+</tr><tr><td>Bcl_DateTimeTryParse</td><td>date_only</td><td>42.307 ns</td><td>24.9477 ns</td><td>1.3675 ns</td><td>-</td><td>-</td>
+</tr><tr><td>CharSpanParser_TryParse</td><td>date_only</td><td>8.776 ns</td><td>0.6261 ns</td><td>0.0343 ns</td><td>-</td><td>-</td>
+</tr><tr><td>ByteSpanParser_TryParse</td><td>date_only</td><td>7.441 ns</td><td>0.7827 ns</td><td>0.0429 ns</td><td>-</td><td>-</td>
+</tr><tr><td>Convert_ToDateTime</td><td>invalid</td><td>846.572 ns</td><td>27.6176 ns</td><td>1.5138 ns</td><td>0.0210</td><td>408 B</td>
+</tr><tr><td>Bcl_DateTimeTryParse</td><td>invalid</td><td>36.507 ns</td><td>2.5758 ns</td><td>0.1412 ns</td><td>-</td><td>-</td>
+</tr><tr><td>CharSpanParser_TryParse</td><td>invalid</td><td>79.659 ns</td><td>8.4444 ns</td><td>0.4629 ns</td><td>-</td><td>-</td>
+</tr><tr><td>ByteSpanParser_TryParse</td><td>invalid</td><td>82.797 ns</td><td>7.3289 ns</td><td>0.4017 ns</td><td>-</td><td>-</td>
+</tr><tr><td>Convert_ToDateTime</td><td>iso</td><td>70.999 ns</td><td>22.1063 ns</td><td>1.2117 ns</td><td>-</td><td>-</td>
+</tr><tr><td>Bcl_DateTimeTryParse</td><td>iso</td><td>71.108 ns</td><td>8.0227 ns</td><td>0.4398 ns</td><td>-</td><td>-</td>
+</tr><tr><td>CharSpanParser_TryParse</td><td>iso</td><td>10.554 ns</td><td>3.2357 ns</td><td>0.1774 ns</td><td>-</td><td>-</td>
+</tr><tr><td>ByteSpanParser_TryParse</td><td>iso</td><td>12.087 ns</td><td>3.9977 ns</td><td>0.2191 ns</td><td>-</td><td>-</td>
+</tr><tr><td>Convert_ToDateTime</td><td>iso_t</td><td>49.052 ns</td><td>1.2015 ns</td><td>0.0659 ns</td><td>-</td><td>-</td>
+</tr><tr><td>Bcl_DateTimeTryParse</td><td>iso_t</td><td>67.002 ns</td><td>9.0020 ns</td><td>0.4934 ns</td><td>-</td><td>-</td>
+</tr><tr><td>CharSpanParser_TryParse</td><td>iso_t</td><td>10.023 ns</td><td>3.4567 ns</td><td>0.1895 ns</td><td>-</td><td>-</td>
+</tr><tr><td>ByteSpanParser_TryParse</td><td>iso_t</td><td>12.185 ns</td><td>2.0463 ns</td><td>0.1122 ns</td><td>-</td><td>-</td>
+</tr><tr><td>Convert_ToDateTime</td><td>timestamp</td><td>964.992 ns</td><td>42.1675 ns</td><td>2.3113 ns</td><td>0.0210</td><td>408 B</td>
+</tr><tr><td>Bcl_DateTimeTryParse</td><td>timestamp</td><td>21.227 ns</td><td>34.7342 ns</td><td>1.9039 ns</td><td>-</td><td>-</td>
+</tr><tr><td>CharSpanParser_TryParse</td><td>timestamp</td><td>8.858 ns</td><td>7.0402 ns</td><td>0.3859 ns</td><td>-</td><td>-</td>
+</tr><tr><td>ByteSpanParser_TryParse</td><td>timestamp</td><td>9.724 ns</td><td>4.1592 ns</td><td>0.2280 ns</td><td>-</td><td>-</td>
+</tr></tbody></table>
+</body>
+</html>

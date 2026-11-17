@@ -543,11 +543,17 @@ public static class CharSpanParser {
             result = date;
             return true;
         }
-        bool isCompact = IsCompactDate( value );
+        bool isCompact = value.Length == 8 || value.Length == 14;
         if ( isCompact && DateTextParser.TryParseCompact( value, out result ) )
             return true;
         if ( DateTextParser.TryParseIso( value, out result ) )
             return true;
+        if ( DateTextParser.IsIsoDateTimeStructure( value ) )
+            return false;
+        if ( DateTextParser.TryParseIsoDate( value, out result ) )
+            return true;
+        if ( DateTextParser.IsIsoDateStructure( value ) )
+            return false;
         if ( isCompact && DateTime.TryParseExact( value, DatePatterns, InvariantCulture, DateTimeStyles.None, out DateTime datetime ) ) {
             result = datetime;
             return true;
@@ -572,30 +578,24 @@ public static class CharSpanParser {
         result = default;
         if( value.Length < 10 )
             return false;
-        foreach( var c in value ) {
-            if( char.IsDigit( c ) == false )
+        if( value.Length > 13 && value[0] != '0' )
+            return false;
+        ulong timestamp = 0;
+        for( int i = 0; i < value.Length; i++ ) {
+            uint digit = (uint)( value[i] - '0' );
+            if( digit > 9 )
                 return false;
+            if( timestamp > (ulong)long.MaxValue / 10 )
+                return false;
+            timestamp = timestamp * 10 + digit;
         }
-        if( long.TryParse( value, NumberStyles.None, InvariantCulture, out long num ) ) {
-            if( TimestampHelper.TryConvert( num, out var date ) ) {
-                result = date;
-                return true;
-            }
+        if( timestamp > long.MaxValue )
+            return false;
+        if( TimestampHelper.TryConvert( (long)timestamp, out var date ) ) {
+            result = date;
+            return true;
         }
         return false;
-    }
-
-    /// <summary>
-    /// 是否为紧凑日期(8位日期或14位日期时间,全部为数字)
-    /// </summary>
-    private static bool IsCompactDate( ReadOnlySpan<char> value ) {
-        if( value.Length != 8 && value.Length != 14 )
-            return false;
-        for( int i = 0; i < value.Length; i++ ) {
-            if( (uint)( value[i] - '0' ) > 9 )
-                return false;
-        }
-        return true;
     }
 
     /// <summary>

@@ -94,4 +94,54 @@ public class DateTextParserTest {
     }
 
     #endregion
+
+    #region TryParseIsoDate
+
+    /// <summary>
+    /// 测试解析 10 位日期文本并与通用解析一致
+    /// </summary>
+    [Fact]
+    public void TestTryParseIsoDate_Valid() {
+        string[] cases = [ "2023-01-15", "2023/01/15", "0001-01-01", "9999-12-31" ];
+        foreach ( string text in cases ) {
+            Assert.True( DateTextParser.TryParseIsoDate( text.AsSpan(), out DateTime result ), text );
+            Assert.True( DateTime.TryParse( text, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out DateTime expected ), text );
+            Assert.Equal( expected.Ticks, result.Ticks );
+            Assert.Equal( DateTimeKind.Unspecified, result.Kind );
+
+            Assert.True( DateTextParser.TryParseIsoDate( ToUtf8( text ), out DateTime utf8Result ), text );
+            Assert.Equal( result.Ticks, utf8Result.Ticks );
+        }
+    }
+
+    /// <summary>
+    /// 测试非法 10 位日期文本交回通用解析
+    /// </summary>
+    [Fact]
+    public void TestTryParseIsoDate_Invalid() {
+        string[] cases = [ "", "2023-01-15 12:34:56", "2023-1-15", "2023-13-01", "2023-00-01", "2023-02-30", "2023-01-32", "01-02-2023", "2023.01.15", "2023-01-1a" ];
+        foreach ( string text in cases ) {
+            Assert.False( DateTextParser.TryParseIsoDate( text.AsSpan(), out _ ), text );
+            Assert.False( DateTextParser.TryParseIsoDate( ToUtf8( text ), out _ ), text );
+        }
+    }
+
+    /// <summary>
+    /// 测试 ISO 日期/日期时间结构判定
+    /// </summary>
+    [Fact]
+    public void TestIsoStructures() {
+        Assert.True( DateTextParser.IsIsoDateStructure( "2023-99-99".AsSpan() ) );
+        Assert.True( DateTextParser.IsIsoDateStructure( "2023/99/99".AsSpan() ) );
+        Assert.False( DateTextParser.IsIsoDateStructure( "2023-99-99 ".AsSpan() ) );
+        Assert.False( DateTextParser.IsIsoDateStructure( "2023-99-9a".AsSpan() ) );
+        Assert.True( DateTextParser.IsIsoDateStructure( ToUtf8( "2023-99-99" ) ) );
+
+        Assert.True( DateTextParser.IsIsoDateTimeStructure( "2023-99-99 99:99:99".AsSpan() ) );
+        Assert.True( DateTextParser.IsIsoDateTimeStructure( "2023/99/99T99:99:99".AsSpan() ) );
+        Assert.False( DateTextParser.IsIsoDateTimeStructure( "2023-99-99 99:99:9a".AsSpan() ) );
+        Assert.True( DateTextParser.IsIsoDateTimeStructure( ToUtf8( "2023-99-99 99:99:99" ) ) );
+    }
+
+    #endregion
 }
