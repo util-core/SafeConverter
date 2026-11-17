@@ -19,8 +19,8 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<!-- 复用主基准工程的全部基准类与输入设施,本工程仅提供 NativeAOT 入口 -->
-		<Compile Include="..\SafeConverter.Benchmarks\*.cs" Exclude="..\SafeConverter.Benchmarks\Program.cs" />
+		<!-- 复用主基准工程的全部基准类与输入设施(含 Samples 子目录),本工程仅提供 NativeAOT 入口 -->
+		<Compile Include="..\SafeConverter.Benchmarks\**\*.cs" Exclude="..\SafeConverter.Benchmarks\Program.cs;..\SafeConverter.Benchmarks\obj\**;..\SafeConverter.Benchmarks\bin\**" />
 	</ItemGroup>
 
 </Project>

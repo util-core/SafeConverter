@@ -3,6 +3,7 @@ using BenchmarkDotNet.Configs;
 using BenchmarkDotNet.Environments;
 using BenchmarkDotNet.Jobs;
 using BenchmarkDotNet.Running;
+using Perfolizer.Horology;
 
 namespace SafeConverterBenchmarks;
 
@@ -16,16 +17,15 @@ internal static class Program {
     private static void Main( string[] args ) {
         var assembly = typeof( Program ).Assembly;
         var config = ManualConfig.Create( DefaultConfig.Instance );
+        // --long:拉满测量时长(预热 6 次、每迭代 1s、15 次迭代),与主基准工程的长跑设置对齐
+        bool isLongRun = ContainsOption( args, "--long" );
+        args = RemoveOption( args, "--long" );
         // JIT net8.0 作为基线(报告 Ratio = AOT 相对 JIT);--no-jit 时仅跑 AOT
         if ( !ContainsOption( args, "--no-jit" ) ) {
-            config.AddJob(
-                Job.Default.WithRuntime( CoreRuntime.Core80 )
-                    .WithWarmupCount( 3 ).WithIterationCount( 12 ).WithId( "jit-net8.0" ) );
+            config.AddJob( CreateJob( CoreRuntime.Core80, "jit-net8.0", isLongRun ) );
         }
         // NativeAOT:BDN 生成子工程后执行 dotnet publish -p:PublishAot=true,原生 exe 运行全部 job 内基准
-        config.AddJob(
-            Job.Default.WithRuntime( NativeAotRuntime.Net80 )
-                .WithWarmupCount( 3 ).WithIterationCount( 12 ).WithId( "nativeaot-net8.0" ) );
+        config.AddJob( CreateJob( NativeAotRuntime.Net80, "nativeaot-net8.0", isLongRun ) );
         args = RemoveOption( args, "--no-jit" );
 
         if ( args.Length == 0 ) {
@@ -51,6 +51,16 @@ internal static class Program {
                 return true;
         }
         return false;
+    }
+
+    /// <summary>
+    /// 构建 job:--long 时预热 6 次、每迭代 1s、15 次迭代,否则保持原有快速设置
+    /// </summary>
+    private static Job CreateJob( Runtime runtime, string id, bool isLongRun ) {
+        var job = Job.Default.WithRuntime( runtime ).WithId( id );
+        return isLongRun
+            ? job.WithWarmupCount( 6 ).WithIterationTime( TimeInterval.Millisecond * 1000 ).WithIterationCount( 15 )
+            : job.WithWarmupCount( 3 ).WithIterationCount( 12 );
     }
 
     private static string[] RemoveOption( string[] args, string option ) {
