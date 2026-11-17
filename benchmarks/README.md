@@ -8,7 +8,18 @@
 - **回归护栏**:优化前后在同一机器跑同一组基准,以 `Mean`/`Allocated` 变化判断是否回退。
 - **轮次口径**:表格内所有比值必须取自同一次运行;跨轮只比较同轮 BCL 归一化比值,不比较绝对 ns。
 
-当前规模:**27 个基准类、556 个基准方法**。数值、布尔、字符、日期时间、Guid、枚举、可空目标、object 分发、二进制读写与公开辅助类均有独立基准。
+基准规模随每轮优化变化,此处不维护静态计数,按需按以下口径现场统计:
+
+- **基准类**:含 `[Benchmark]` 的源文件数;`SafeConverter.Benchmarks.Aot` 通过 `<Compile Include>` 共享同一批源码,不重复计数。
+- **基准方法**:源码中的 `[Benchmark]` 标记数,不含 `[Params]` 展开。
+- **运行用例**:BenchmarkDotNet `--list flat` 的条目数(含 `[Params]` 展开),命令见「运行」。
+
+```bash
+grep -rl "\[Benchmark\]" benchmarks/SafeConverter.Benchmarks/*.cs | wc -l
+grep -h -o "\[Benchmark\]" benchmarks/SafeConverter.Benchmarks/*.cs | wc -l
+```
+
+数值、布尔、字符、日期时间、Guid、枚举、可空目标、object 分发、二进制读写与公开辅助类均有独立基准。
 
 ## 运行
 
@@ -179,6 +190,509 @@ DateTime 已有 ISO/紧凑格式自研解析器,本轮去掉探测阶段的重�
 - **非法结构早退**:`2023-99-99` 从 103.1/112.3 ns 降到 13.9/13.1 ns,约 7.4x,已快于 BCL 的 48.0 ns;`Convert.ToDateTime` 因异常达 979 ns 且分配 408 B。
 - **口径提醒**:BCL `DateTime.TryParse` 不支持紧凑格式与 Unix 时间戳语义,这些行的 BCL 读数多数是快速失败返回,不是同语义成功路径;ISO/纯日期行才是可比的成功路径。全部本库入口 `0 B`。
 
+## DateTimeOffset 文本解析(2026-11-17)
+
+DateTimeOffset 此前只有 Unix 时间戳快路径,其余输入全部转码后交 BCL `TryParse`/`TryParseExact`。本轮复用 `DateTextParser` 的固定格式解析,并在归一化阶段直接构造结果:
+
+- `DateTextParser` 新增 `TryParseIsoOffset` / `IsIsoOffsetStructure`:支持 19 位 ISO 日期时间加 `Z`/`z`(20 位)或 `±HH:mm`(25 位),偏移上限按 BCL 语义限定为 `±14:00`,并复用 19 位前缀的分量读取;ISO 前缀同时接受小写 `t`;
+- Char / Byte 的 DateTimeOffset 核心依次尝试 Unix 时间戳、8/14 位紧凑格式、带偏移 ISO、19 位 ISO、10 位纯日期;结构完全匹配但分量非法(含偏移越界)直接返回 false,不再转码回退 BCL;
+- 无偏移输入按 `DateTimeOffset.TryParse` 的本地时间假设取 `TimeZoneInfo.Local.GetUtcOffset`,有偏移输入直接使用文本偏移;`TimeConvert.TryNormalizeLocal` / `TryNormalizeOffset` 按 `IsUseUtc` 直接构造 UTC 或本地结果,省去中间 `DateTimeOffset` 的 `ToUniversalTime` / `ToLocalTime` 往返,并保留 BCL 在上下界处的钳制行为;
+- 小数秒、`+0800`、`+8:00`、日期时间缺秒等仍被 BCL 接受的形状继续回退通用解析,语义不变;
+- **字节入口长度上限**:Byte 侧回退前把 UTF-8 转码到 `stackalloc char[input.Length]`,超过 256 字节的输入直接返回 false;Char 侧直接把 span 交给 BCL,无此上限。顶层 `SpanCleaner.Clean` 会裁掉首尾空白,常见空白包裹的合法文本不受影响;超过 256 字节且首尾非空白的长格式输入存在两侧语义差异,属已知限制,已由 xunit 边界用例钉住。
+
+### 测量口径
+
+- 基准类:`DateTimeOffsetParserQuickBenchmarks`,9 个用例 × 4 个方法(BCL 带异常 / BCL `TryParse` / Char / Byte);
+- 归一化开关:`TimeConvert.IsUseUtc = true`、`UnspecifiedIsUtc = true`(与 DateTime 轮次一致);
+- BCL 基线:`DateTimeOffset.TryParse(text, InvariantCulture, DateTimeStyles.AllowWhiteSpaces)`;
+- 快速模式:BenchmarkDotNet `ShortRun`,预热 3 × 1s、迭代 3 次,单轮;各轮绝对 ns 不可比,比值只取同轮 BCL;
+- 输入经 `[GlobalSetup]` 写入实例字段,避免常量折叠;
+- 环境:Windows 11 (10.0.26300),Intel Core Ultra 7 270K Plus 3.70GHz,.NET 10.0.15 RyuJIT x86-64-v3。
+
+```bash
+dotnet run -c Release --project benchmarks/SafeConverter.Benchmarks -- \
+  --filter "*DateTimeOffsetParserQuickBenchmarks*" \
+  --artifacts "benchmarks/artifacts-datetimeoffset-r3"
+```
+
+### 结果(r3 同轮 ShortRun;优化前来自 r1 同轮)
+
+| 用例 | 输入示例 | Char 优化前 | Char 优化后 | Byte 优化前 | Byte 优化后 | BCL `TryParse` | `Parse` + catch |
+|---|---|---:|---:|---:|---:|---:|---:|
+| iso | `2023-01-15 12:34:56` | 107.17 ns | **9.56 ns** | 111.34 ns | **10.18 ns** | 75.12 ns | 75.04 ns |
+| iso_t | `2023-01-15T12:34:56` | 86.75 ns | **9.66 ns** | 77.90 ns | **10.04 ns** | 53.43 ns | 53.67 ns |
+| iso_offset | `2023-01-15T12:34:56+08:00` | 96.06 ns | **9.32 ns** | 95.78 ns | **10.27 ns** | 70.77 ns | 71.44 ns |
+| iso_z | `2023-01-15T12:34:56Z` | 60.30 ns | **8.10 ns** | 66.01 ns | **9.38 ns** | 54.09 ns | 53.53 ns |
+| compact | `20230115123456` | 107.46 ns | **9.11 ns** | 102.23 ns | **10.11 ns** | 21.03 ns¹ | 847.74 ns / 424 B |
+| compact_date | `20230115` | 109.03 ns | **10.44 ns** | 112.41 ns | **9.75 ns** | 16.87 ns¹ | 838.48 ns / 392 B |
+| date_only | `2023-01-15` | 49.33 ns | **9.47 ns** | 52.85 ns | **9.96 ns** | 44.62 ns | 44.49 ns |
+| timestamp | `1673757296` | 7.13 ns | **7.78 ns** | 11.15 ns | **8.58 ns** | 16.92 ns | 853.87 ns / 408 B |
+| invalid | `2023-99-99` | 77.48 ns | **9.49 ns** | 86.29 ns | **11.00 ns** | 39.23 ns | 877.35 ns / 408 B |
+
+¹ BCL `DateTimeOffset.TryParse` 不支持 8/14 位紧凑格式,该行是快速失败返回,不是同语义成功路径;`Parse` 会抛异常并分配 392/424 B。`timestamp` 行 BCL 同样不支持 Unix 时间戳语义。
+
+### 结论
+
+- **固定格式全面进入快路径**:r3 同轮下 ISO 无偏移、带 `Z`、带 `±HH:mm`、纯日期与紧凑格式为 **8.10-11.00 ns**,为同轮 BCL 的 **0.13-0.21x**(紧凑格式 BCL 行是快速失败,不做同语义比较)。优化前 r1 为 49-112 ns,跨轮绝对 ns 不可比,此处仅作方向参考,不主张定量降幅。
+- **显式偏移收益最稳定**:`+08:00` 与 `Z` 不需要本地时区查询,直接按偏移算 UTC,约 9-10 ns;无偏移输入只多一次 `TimeZoneInfo.Local.GetUtcOffset`,仍在 10 ns 内。
+- **非法输入早退**:r3 同轮 `2023-99-99` 为 **9.49/11.00 ns**,同轮 BCL 为 39.23 ns;偏移越界(`+14:01`、`+15:00`、`+08:60`)在结构校验阶段直接拒绝。优化前 r1 为 77.48/86.29 ns,跨轮绝对 ns 不可比,仅作方向参考。
+- **时间戳保持**:r3 同轮约 **7.8/8.6 ns**,为同轮 BCL 快速失败读数的 0.46-0.51x;r2 的 10-11 ns 为单轮背景噪声,已由 r3 复测排除,跨轮读数仅用于噪声判断。
+- **语义对齐**:差分测试覆盖本地/UTC 两种归一化模式、`0001`/`9999` 边界、紧凑年份 1、常见 DST 边界日期与回退形状,结果均与旧实现(BCL + `Normalize`)逐位一致;当前环境为 GMT+8(无夏令时),边界日期不会触发歧义路径,真实 DST 歧义需在支持夏令时的时区复验。r2/r3 之间绝对 ns 有整体漂移,但同轮 BCL 归一化比值一致。
+- **零分配保持**:9 个用例、Char/Byte 两个入口均为 `0 B`。
+
+## DateOnly 文本解析(2026-11-17)
+
+DateOnly 此前与 DateTimeOffset 优化前一样,所有输入转码后交 BCL `TryParse`/`TryParseExact`。本轮复用固定格式解析并补 DateOnly 构造:
+
+- `DateTextParser` 新增 `TryParseCompactDateOnly` / `TryParseIsoDateOnly`:8/14 位紧凑格式(14 位仍校验时间分量,与 `yyyyMMddHHmmss` 精确模式一致)与 10 位 ISO 日期(`-`/`/`);
+- Char / Byte 核心依次尝试 8/14 位紧凑、10 位 ISO 日期、19 位 `T`/`t` 日期时间(只取日期部分);19 位空格分隔的日期时间与 BCL 一致地直接拒绝,结构匹配但日期或时间分量非法时早退;
+- 非补零日期(`2023-1-5`)、年月(`2023-01`)、月份名(`Jan 15, 2023`)、美式日期(`01/15/2023`)、带 `Z`/偏移的日期时间等仍回退 BCL,语义不变;
+- **字节入口长度上限**:与 DateTimeOffset 一致,Byte 侧 BCL 回退前把 UTF-8 转码到 `stackalloc char[input.Length]`,超过 256 字节的输入直接返回 false;Char 侧直接把 span 交给 BCL,无此上限。顶层 `SpanCleaner.Clean` 会裁掉首尾空白,常见空白包裹的合法文本不受影响;超过 256 字节且首尾非空白的长格式输入存在两侧语义差异,属已知限制,已由 xunit 边界用例钉住。
+
+### 测量口径
+
+- 基准类:`DateOnlyParserQuickBenchmarks`,9 个用例 × 4 个方法(BCL 带异常 / BCL `TryParse` / Char / Byte);
+- DateOnly 没有时区归一化开关,解析结果与 `TimeConvert` 静态配置无关;
+- BCL 基线:`DateOnly.TryParse(text, InvariantCulture, DateTimeStyles.AllowWhiteSpaces)`;
+- 快速模式:BenchmarkDotNet `ShortRun`,预热 3 × 1s、迭代 3 次,单轮;各轮绝对 ns 不可比,比值只取同轮 BCL;
+- 输入经 `[GlobalSetup]` 写入实例字段,避免常量折叠;
+- 环境:Windows 11 (10.0.26300),Intel Core Ultra 7 270K Plus 3.70GHz,.NET 10.0.15 RyuJIT x86-64-v3。
+
+```bash
+dotnet run -c Release --project benchmarks/SafeConverter.Benchmarks -- \
+  --filter "*DateOnlyParserQuickBenchmarks*" \
+  --artifacts "benchmarks/artifacts-dateonly-r4"
+```
+
+### 结果(r4 同轮 ShortRun;优化前来自 r1 同轮)
+
+| 用例 | 输入示例 | Char 优化前 | Char 优化后 | Byte 优化前 | Byte 优化后 | BCL `TryParse` | `Parse` + catch |
+|---|---|---:|---:|---:|---:|---:|---:|
+| iso | `2023-01-15` | 57.87 ns | **6.95 ns** | 63.60 ns | **8.06 ns** | 55.70 ns | 55.65 ns |
+| slash | `2023/01/15` | 57.21 ns | **7.17 ns** | 64.58 ns | **7.79 ns** | 54.89 ns | 55.58 ns |
+| compact | `20230115` | 100.40 ns | **7.61 ns** | 103.95 ns | **8.49 ns** | 18.11 ns¹ | 1,185.82 ns / 496 B |
+| compact_time | `20230115123456` | 91.04 ns | **8.50 ns** | 94.41 ns | **10.34 ns** | 20.68 ns¹ | 1,183.24 ns / 528 B |
+| iso_t | `2023-01-15T12:34:56` | 65.52 ns | **6.42 ns** | 73.95 ns | **6.98 ns** | 52.17 ns | 50.16 ns |
+| named | `Jan 15, 2023` | 97.52 ns | 67.99 ns² | 108.55 ns | 70.39 ns² | 67.81 ns | 68.31 ns |
+| non_padded | `2023-1-5` | 57.15 ns | 57.55 ns² | 65.83 ns | 63.00 ns² | 58.88 ns | 39.95 ns |
+| us | `01/15/2023` | 60.56 ns | 65.84 ns² | 69.34 ns | 51.43 ns² | 59.16 ns | 60.19 ns |
+| invalid | `2023-99-99` | 100.04 ns | **11.45 ns** | 105.72 ns | **11.73 ns** | 47.79 ns | 1,241.66 ns / 512 B |
+
+¹ BCL `DateOnly.TryParse` 不支持 8/14 位紧凑格式,该行是快速失败返回,不是同语义成功路径;`Parse` 会抛异常并分配 496/528 B。
+² 回退格式继续走 BCL,本表同轮为 BCL 的 0.87-1.11x;r2/r3 单轮中这些行曾出现 40-100 ns 级漂移(含 r3 `named` 98.78/103.38 ns),不作为收益主张。
+
+### 结论
+
+- **固定格式进入快路径**:r4 同轮下 ISO 日期、斜杠日期、8/14 位紧凑、19 位 `T` 日期时间为 **6.42-8.50 ns**,为同轮 BCL 的 **0.12-0.25x**(紧凑格式 BCL 行是快速失败,不做同语义比较)。优化前 r1 为 57-105 ns,跨轮绝对 ns 不可比,此处仅作方向参考,不主张定量降幅。
+- **14 位紧凑仍校验时间**:`20230115123456` 走快路径并只取日期部分,而 `20230115123460`、`20230115253456` 因时间分量非法被拒绝,与 `DateOnly.TryParseExact("yyyyMMddHHmmss")` 一致。
+- **19 位 `T` 路径无重复扫描**:先判 `T`/`t` 再解析分量,有效输入约 6-8 ns;空格分隔的日期时间与 BCL 一样返回 false,不再走通用解析。
+- **非法输入早退**:r4 同轮 `2023-99-99` 为 **11.45/11.73 ns**,同轮 BCL 为 47.79 ns;`Parse` 因异常达 1.24 µs 且分配 512 B。优化前 r1 为 100.04/105.72 ns,跨轮绝对 ns 不可比,仅作方向参考。
+- **跨轮读数说明**:`invalid` 在 r3 为 7.28/7.52 ns、r4 为 11.45/11.73 ns,同轮 BCL 由 36.02 升到 47.79 ns,归一化比值 0.202→0.240;绝对 ns 上浮与同轮 BCL 漂移同向,属 ShortRun 单轮波动,不作为回退结论。
+- **回退格式无回归**:非补零、月份名、美式日期等保持 BCL 水平,未因快路径探测产生可见开销;r4 同轮为 0.87-1.11x。
+- **零分配保持**:9 个用例、Char/Byte 两个入口均为 `0 B`。
+
+## TimeOnly 文本解析(2026-11-17)
+
+TimeOnly 此前所有输入转码后直接交 BCL `TimeOnly.TryParse`,没有固定格式快路径。本轮新增 `TimeTextParser` 并接入日期前缀:
+
+- 支持 `H:m`、`H:m:s`、`HH:mm:ss` 等 1-2 位非补零时分秒;秒后支持 0-7 位小数(含 `12:34:56.` 尾点)与 `12:34.` 无秒尾点;8 位及以上小数仍回退 BCL,由其完成四舍五入;
+- 19 位 `yyyy-MM-dd[Tt]HH:mm:ss` 复用 `DateTextParser.TryParseIso`,校验日期后取时间部分;空格分隔的日期时间与 BCL 一致返回 false;
+- AM/PM、`日期T时分`、8 位小数、带 `Z`/偏移等仍回退 BCL,语义不变;
+- **字节入口长度上限**:与 DateTimeOffset / DateOnly 一致,Byte 侧 BCL 回退前把 UTF-8 转码到 `stackalloc char[input.Length]`,超过 256 字节的输入直接返回 false;Char 侧直接把 span 交给 BCL,无此上限。顶层 `SpanCleaner.Clean` 会裁掉首尾空白,常见空白包裹的合法文本不受影响;超过 256 字节且首尾非空白的长格式输入存在两侧语义差异,属已知限制,已由 xunit 边界用例钉住。
+
+### 测量口径
+
+- 基准类:`TimeOnlyParserQuickBenchmarks`,9 个用例 × 4 个方法(BCL 带异常 / BCL `TryParse` / Char / Byte);
+- TimeOnly 没有时区归一化开关,解析结果与 `TimeConvert` 静态配置无关;
+- BCL 基线:`TimeOnly.TryParse(text, InvariantCulture, DateTimeStyles.AllowWhiteSpaces)`;
+- 快速模式:BenchmarkDotNet `ShortRun`,预热 3 × 1s、迭代 3 次,单轮;各轮绝对 ns 不可比,比值只取同轮 BCL;
+- 输入经 `[GlobalSetup]` 写入实例字段,避免常量折叠;
+- 环境:Windows 11 (10.0.26300),Intel Core Ultra 7 270K Plus 3.70GHz,.NET 10.0.15 RyuJIT x86-64-v3。
+
+```bash
+dotnet run -c Release --project benchmarks/SafeConverter.Benchmarks -- \
+  --filter "*TimeOnlyParserQuickBenchmarks*" \
+  --artifacts "benchmarks/artifacts-timeonly-r3"
+```
+
+### 结果(r3 同轮 ShortRun;优化前来自 r1 同轮)
+
+| 用例 | 输入示例 | Char 优化前 | Char 优化后 | Byte 优化前 | Byte 优化后 | BCL `TryParse` | `Parse` + catch |
+|---|---|---:|---:|---:|---:|---:|---:|
+| hhmmss | `12:34:56` | 76.38 ns | **3.06 ns** | 79.95 ns | **4.23 ns** | 55.99 ns | 56.40 ns |
+| hhmmss_fraction | `12:34:56.1234567` | 93.78 ns | **6.04 ns** | 99.32 ns | **7.39 ns** | 78.99 ns | 76.48 ns |
+| hhmm | `12:34` | 67.24 ns | **3.90 ns** | 67.63 ns | **4.85 ns** | 45.99 ns | 63.84 ns |
+| non_padded | `1:2:3` | 74.38 ns | **2.73 ns** | 77.91 ns | **3.94 ns** | 52.72 ns | 53.34 ns |
+| ampm | `12:34:56 PM` | 104.00 ns | 104.81 ns¹ | 107.86 ns | 109.09 ns¹ | 96.26 ns | 102.66 ns |
+| date_t | `2023-01-15T12:34:56` | 68.63 ns | **8.33 ns** | 75.74 ns | **10.56 ns** | 70.55 ns | 68.84 ns |
+| date_t_hm | `2023-01-15T12:34` | 72.77 ns | 67.81 ns¹ | 69.26 ns | 70.50 ns¹ | 64.19 ns | 70.73 ns |
+| fraction8 | `12:34:56.12345678` | 94.56 ns | 100.85 ns¹ | 103.17 ns | 103.08 ns¹ | 96.87 ns | 94.72 ns |
+| invalid | `24:00:00` | 70.65 ns | **2.66 ns** | 75.03 ns | **3.83 ns** | 52.93 ns | 1,151.52 ns / 496 B |
+
+¹ AM/PM、`日期T时分`、8 位小数继续走 BCL,本表同轮为 BCL 的 1.04-1.13x,不作为收益主张。
+
+### 结论
+
+- **固定时间格式进入快路径**:r3 同轮下 `HH:mm:ss`、带小数秒、`HH:mm`、非补零时分秒为 **2.73-7.39 ns**,为同轮 BCL 的 **0.05-0.12x**。优化前 r1 为 67-99 ns,跨轮绝对 ns 不可比,此处仅作方向参考,不主张定量降幅。
+- **日期前缀路径复用 ISO 解析**:r3 同轮 19 位 `日期T时间` 为 **8.33/10.56 ns**,同轮 BCL 为 70.55 ns;日期非法或时间分量越界时直接返回 false。优化前 r1 为 68.63/75.74 ns,跨轮绝对 ns 不可比,仅作方向参考。
+- **非法输入早退**:r3 同轮 `24:00:00` 为 **2.66/3.83 ns**,同轮 BCL 为 52.93 ns;`Parse` 因异常达 1.15 µs 且分配 496 B。优化前 r1 为 70.65/75.03 ns,跨轮绝对 ns 不可比,仅作方向参考。
+- **小数秒边界明确**:1-7 位小数按 tick 精确构造,`12:34:56.`/`12:34.` 尾点与 BCL 一致;8 位及以上交回 BCL 完成四舍五入,避免自行复刻进位与跨天回绕。
+- **回退格式无回归**:AM/PM、`日期T时分`、8 位小数保持 BCL 水平,本表同轮为 1.04-1.13x。
+- **零分配保持**:9 个用例、Char/Byte 两个入口均为 `0 B`。
+
+## TimeSpan 文本解析(2026-11-17)
+
+`TimeSpanParser` 原有自研时长解析,但每段数字都走 `double.TryParse` + `TimeSpan.FromX` 浮点换算,Byte 入口一律先 UTF-8 转码。本轮重写为整数 tick 直算并按输入形态分流:
+
+- **整数分量 tick 直算**:纯数字段手写 `long` 解析,按单位 tick 数乘法换算并手动检查溢出,不再经过 `double`;常规溢出路径去掉 `try/catch OverflowException`;
+- **double 语义边界保留**:整数乘积超过 `2^52` 时(double 下 `P + 0.5` 舍入不再精确,实测 `922337203685477ms` 会因 double 乘法舍入偏差与精确整数结果不同)回退 `double + FromX`,小数分量始终走 `double` 语义,与旧实现位级一致;
+- **单位映射分流**:`Equals(OrdinalIgnoreCase)` ×5 次比较改为单位长度 + 首字母小写分流;
+- **Byte 直解**:单次扫描同时判定 ASCII 与小数点,全 ASCII 且无小数点时按字节直接解析整数时长并执行标准格式回退(不再重复时长解析);带小数点或非 ASCII 输入保留转码管道,`10\u00A0s` 的 U+00A0 空白等语义不变;
+- **标准格式探测提速**:先扫单位再解析数字,`01:30:00` 这类必然回退 BCL 的输入不再白白执行一次 `double.TryParse`。
+
+### 测量口径
+
+- 基准类:`TimeSpanParserQuickBenchmarks`,9 个用例 × 4 个方法(BCL 带异常 / BCL `TryParse` / `TimeSpanParser` Char / Utf8);
+- BCL 基线:`TimeSpan.TryParse(text, InvariantCulture)`;注意 BCL 不支持 `1h30m` 等时长格式,这些行的 BCL `TryParse` 是**失败且分配 424 B** 的读数,`Parse` + catch 抛异常达 1.5-1.9 µs / 1.1 KB;
+- 快速模式:BenchmarkDotNet `ShortRun`,预热 3 × 1s、迭代 3 次,单轮;各轮绝对 ns 不可比,比值只取同轮 BCL;
+- 输入经 `[GlobalSetup]` 写入实例字段,避免常量折叠;
+- 环境:Windows 11 (10.0.26300),Intel Core Ultra 7 270K Plus 3.70GHz,.NET 10.0.15 RyuJIT x86-64-v3。
+
+```bash
+dotnet run -c Release --project benchmarks/SafeConverter.Benchmarks -- \
+  --filter "*TimeSpanParserQuickBenchmarks*" \
+  --artifacts "benchmarks/artifacts-timespan-r4"
+```
+
+### 结果(r4 同轮 ShortRun;优化前来自 r1 同轮)
+
+| 用例 | 输入示例 | Char 优化前 | Char 优化后 | Byte 优化前 | Byte 优化后 | BCL `TryParse` | `Parse` + catch |
+|---|---|---:|---:|---:|---:|---:|---:|
+| combined | `1h30m` | 30.85 ns | **11.23 ns** | 42.05 ns | **10.45 ns** | 111.19 ns¹ | 1,520.70 ns / 1080 B |
+| single_s | `10s` | 16.50 ns | **9.95 ns** | 20.78 ns | **8.69 ns** | 144.26 ns¹ | 1,621.59 ns / 1072 B |
+| single_ms | `50ms` | 16.20 ns | **10.63 ns** | 20.10 ns | **9.84 ns** | 134.69 ns¹ | 1,576.92 ns / 1072 B |
+| negative | `-1h30m10s` | 45.92 ns | **17.08 ns** | 50.61 ns | **16.73 ns** | 150.85 ns¹ | 1,782.01 ns / 1096 B |
+| fraction | `1.5h` | 18.00 ns | 20.38 ns² | 21.77 ns | 24.78 ns² | 112.74 ns¹ | 1,538.07 ns / 1072 B |
+| standard | `01:30:00` | 59.09 ns | 63.44 ns² | 61.47 ns | 63.47 ns² | 52.22 ns | 43.83 ns |
+| standard_short | `1:30` | 51.98 ns | **34.52 ns** | 49.81 ns | **37.25 ns** | 32.99 ns | 29.03 ns |
+| plain_days | `10` | 37.49 ns | 23.47 ns² | 38.96 ns | 27.32 ns² | 19.67 ns | 21.65 ns |
+| invalid | `not-a-duration` | 14.61 ns | 14.13 ns² | 18.33 ns | 19.52 ns² | 11.88 ns | 1,083.05 ns / 528 B |
+
+¹ BCL `TimeSpan.TryParse` 不支持时长格式,该行是失败且分配 424 B 的读数,不是同语义成功路径。
+² 回退/双语义路径:含小数、标准格式、纯数字与非法输入保留 BCL 或 double 语义,路由探测有 2-4 ns 开销;r4 同轮归一化整数时长 0.06-0.11x、回退路径 1.05-1.64x。r5 复测中绝对 ns 随机器状态整体漂移,归一化区间上沿外扩(整数时长 0.061-0.133x,回退路径 1.146-1.755x);r2/r3 的 `single_s` 曾低至 6.3 ns,同机不同轮读数不可比,不作收益主张。
+
+### 结论
+
+- **整数时长进入快路径**:r4 同轮纯整数时长为 **8.69-17.08 ns**,同轮 BCL `TryParse` 在这些格式上是失败且分配 424 B 的读数(111.19-150.85 ns),库方法为 `0 B`;跨轮绝对 ns 不可比,不主张定量降幅。
+- **Byte 免转码**:ASCII 整数时长不再 UTF-8 转码,r4 同轮 Byte `combined` **10.45 ns** 与 Char 11.23 ns 同水平。
+- **标准格式探测降价**:先扫单位再解析数字,r4 同轮 `1:30` 为 **34.52/37.25 ns**,同轮 BCL 32.99 ns;`01:30:00`/`10`/非法输入保持 BCL + 2-4 ns 探测开销。
+- **语义逐位对齐**:50 余条固定差分用例(含非 ASCII、标准格式、溢出与双语义边界)加 **2 万条**随机差分(1-38 位 ASCII 数字、前导零、小数、多单位、大小写)与旧实现逐位一致;随机部分不生成非 ASCII 与标准格式形状,这两类由固定用例覆盖。`922337203685477ms` 等乘积超 `2^52` 的边界自动回退 double 路径,不改变任何可观测结果。
+- **零分配保持**:全部 9 个用例 Char/Byte 均为 `0 B`;Byte 转码路径的 `ArrayPool` 已移除,改为 ≤4096 B 按实际长度 `stackalloc`,`ZeroAllocationTest` 对 300 B ASCII 标准格式回退与 900 B 非 ASCII 输入另有 `0 B` 护栏。本轮护栏补齐未重跑基准,改动不在基准 9 个用例的被测路径上。
+- **已知限制**:Byte 入口超过 4096 B 且必须转码的输入返回 false,Char 入口无长度门,`ByteSpanParser.TryParseTimeSpan<T>` 也不做长度门;全 ASCII 无小数点的超长时长输入走字节直解,不受此限。小数分量与乘积超 `2^52` 的回退分量仍经 `double + TimeSpan.FromX`,溢出由内部 `try/catch OverflowException` 返回 false;该失败路径走异常控制流,不纳入零分配护栏,基准也不覆盖,调用方不会收到异常。
+
+## short 文本解析(2026-11-18)
+
+short 此前只有"无符号纯数字"快扫,带符号、千分位、小数截断全部回退 `short.TryParse` 通用解析,`1234.56` 要走完"快扫失败 → BCL 失败 → 截断再 BCL"三次尝试。本轮接入与 int/long 相同的 `IntParseStatus` 状态机:
+
+- `AsciiNumberParser` 新增 `TryParseInt16` / `TryParseInt16Grouped`(Char/Byte 四个重载):可选正负号、千分位分流、单个小数点截断在首遍扫描内完成;`-32768` 通过负数界限 `32768UL` + 无符号回转单独判定,避免取绝对值溢出;
+- `CharSpanParser` / `ByteSpanParser` 的 short 核心统一为:状态机 → `0x` 十六进制 → BCL 通用解析 → 小数截断;结构非法(`abc`、`1.2.3`、`1234abc`)与越界(`32768`、`-32769`)在状态机内直接返回,不再执行后续 BCL 尝试链;
+- `0x` 路径不再先经历一次必然失败的 BCL 通用解析,`NotNumeric` 直接分流到十六进制解析。
+
+### 测量口径
+
+- 基准类:`ShortParserQuickBenchmarks`,17 个用例 × 3 个方法(BCL / Char / Byte),与 long 轮次同口径;
+- BCL 基线:`short.TryParse(text, NumberStyles.Integer | NumberStyles.AllowThousands, InvariantCulture)`;
+- 快速模式:BenchmarkDotNet `ShortRun`,预热 3 × 1s、迭代 3 次,单轮;各轮绝对 ns 不可比,比值只取同轮 BCL,不作为最终长跑报告;
+- 输入经 `[GlobalSetup]` 写入实例字段,避免常量折叠;
+- 环境:Windows 11 (10.0.26300),Intel Core Ultra 7 270K Plus 3.70GHz,.NET 10.0.15 RyuJIT x86-64-v3。
+
+```bash
+dotnet run -c Release --project benchmarks/SafeConverter.Benchmarks -- \
+  --filter "*ShortParserQuickBenchmarks*" \
+  --artifacts "benchmarks/artifacts-short-r3"
+```
+
+### 结果(优化后与 BCL 取 r3 同轮 ShortRun,优化前来自 r1 同轮)
+
+| 用例 | 输入示例 | Char 优化前 | Char 优化后 | Byte 优化前 | Byte 优化后 | BCL 基线 |
+|---|---|---:|---:|---:|---:|---:|
+| digits | `1234` | 3.80 ns | 4.71 ns | 4.23 ns | 5.51 ns | 19.82 ns |
+| max | `32767` | 4.25 ns | 4.95 ns | 2.66 ns | 5.34 ns | 22.58 ns |
+| min | `-32768` | 15.98 ns | **4.82 ns** | 16.19 ns | **5.23 ns** | 22.43 ns |
+| signed | `-1234` | 14.90 ns | **3.15 ns** | 14.67 ns | **3.29 ns** | 13.16 ns |
+| plus | `+1234` | 14.63 ns | **3.28 ns** | 14.58 ns | **3.35 ns** | 11.98 ns |
+| thousands | `1,234` | 15.25 ns | **7.04 ns** | 15.83 ns | **7.41 ns** | 21.14 ns |
+| max_thousands | `32,767` | 17.29 ns | **8.16 ns** | 20.20 ns | **8.26 ns** | 23.72 ns |
+| fraction | `1234.56` | 46.11 ns | **5.08 ns** | 46.78 ns | **5.84 ns** | 18.24 ns |
+| signed_fraction | `-1234.56` | 28.24 ns | **5.03 ns** | 28.65 ns | **5.78 ns** | 18.99 ns |
+| hex | `0x7FFF` | 19.54 ns | **7.67 ns** | 19.36 ns | **7.54 ns** | 13.64 ns |
+| hex_min | `0x8000` | 19.96 ns | **7.32 ns** | 19.62 ns | **7.50 ns** | 13.66 ns |
+| overflow | `32768` | 17.96 ns | **4.45 ns** | 17.91 ns | **4.92 ns** | 21.33 ns |
+| underflow | `-32769` | 16.78 ns | **5.76 ns** | 17.24 ns | **4.90 ns** | 22.42 ns |
+| whitespace | `" 1234 "` | 4.61 ns | 7.88 ns | 5.81 ns | 8.63 ns | 19.17 ns |
+| multidot | `1.2.3` | 11.86 ns | **3.52 ns** | 11.61 ns | **4.23 ns** | 13.70 ns |
+| invalid | `abc` | 12.45 ns | **2.91 ns** | 13.62 ns | **3.17 ns** | 8.49 ns |
+| suffix | `1234abc` | 15.01 ns | **4.48 ns** | 23.70 ns | **5.07 ns** | 17.51 ns |
+
+全部用例 Char/Byte 均为 `0 B`。
+
+### 结论
+
+- **符号与小数不再回退 BCL**:r3 同轮 `signed` / `plus` / `fraction` / `signed_fraction` 为 **3.15-5.84 ns**,同轮 BCL 11.98-18.99 ns(约 **0.24-0.32x**);`fraction` 此前要经历三次尝试链,如今首遍扫描直接完成截断。跨轮绝对 ns 不可比,不主张定量降幅。
+- **千分位获得独立快路径**:r3 同轮 `1,234` 为 **7.04/7.41 ns**(BCL 21.14 ns,0.33-0.35x),`32,767` 为 **8.16/8.26 ns**(BCL 23.72 ns,0.34-0.35x)。
+- **失败与边界路径早退**:r3 同轮 `overflow` / `underflow` / `multidot` / `invalid` / `suffix` 为 **2.91-5.76 ns**,同轮 BCL 8.49-22.42 ns(约 0.21-0.37x);失败输入在状态机内直接返回,不再走完 BCL 回退链。
+- **十六进制探测降价**:旧路径先经历一次必然失败的 BCL 通用解析再进 `0x` 分支,现在 `NotNumeric` 直接分流;r3 同轮 `hex` **7.67/7.54 ns**、`hex_min` **7.32/7.50 ns**。`hex` / `hex_min` 两行的 BCL 列(13.64/13.66 ns)都是**快速失败**读数,不是同语义成功路径,不作比较。
+- **纯数字与清洗形状**:`digits` / `max` r3 同轮 4.71-5.51 ns,为 BCL 的 0.22-0.28x;`whitespace` 是同轮最慢形状(**7.88/8.63 ns**,BCL 19.17 ns,0.41-0.45x),多出的成本来自顶层清洗边界检查。这三个用例的 r3 绝对 ns 高于 r1 的无符号专用快扫读数,但跨轮不可比,不作回退结论。
+- **轮次选择**:产物含 r1/r2/r3 三轮,r1 为优化前、r3 为最终实现;r2 是中间实现的单轮读数(如 `signed` 4.44 ns、`invalid` 2.15 ns),与 r3 有整体漂移,不作为收益主张,表格只取 r1 与 r3。
+- **语义逐位对齐**:4 万条随机文本/合法数字差分与旧回退链(BCL 解析 → `0x` 十六进制 → 唯一小数点截断)完全一致;另设不清洗入口的**原始文本差分**,参考实现不经 `SpanCleaner.Clean`,避免与被测链共享清洗实现,并钉住引号包裹的清洗两态。状态机单测覆盖 `short.MinValue`、越界、千分位分流与永不 `Invalid` 护栏。基准 17 个用例 Char/Byte 均为 `0 B`,`ZeroAllocationTest` 另有 short 文本入口 `0 B` 集中护栏。本轮护栏补齐未重跑基准,改动不在基准被测路径上。
+
+## ushort 文本解析(2026-11-18)
+
+ushort 与 short 同轮同构:此前只有"无符号纯数字"快扫,带符号、千分位、小数截断全部回退 `ushort.TryParse` 通用解析。本轮接入 `IntParseStatus` 状态机,并处理无符号特有的符号语义:
+
+- `AsciiNumberParser` 新增 `TryParseUInt16` / `TryParseUInt16Grouped`(Char/Byte 四个重载):可选正负号、千分位分流、单个小数点截断在首遍扫描内完成;
+- **负号按 BCL 无符号语义处理**:`-0` 为 0(BCL `ushort.TryParse("-0")` 成功),其余负数(`-1234`、`-1`)在非千分位状态机内判 `Invalid` 直接返回;带千分位的 `-1,234` 先分流到 Grouped 快路径再判 `Invalid`,核心继续回退链,结果均为 false;
+- `CharSpanParser` / `ByteSpanParser` 的 ushort 核心统一为:状态机 → `0x` 十六进制 → BCL 通用解析 → 小数截断;越界(`65536`、`0x10000`)与结构非法(`abc`、`1.2.3`、`1234abc`)不再走完 BCL 尝试链。
+
+### 测量口径
+
+- 基准类:`UShortParserQuickBenchmarks`,17 个用例 × 3 个方法(BCL / Char / Byte),与 short 轮次同口径(`min` 为 `0`,`negative` / `underflow` 为非法负数,`hex_overflow` 为 `0x10000`);
+- BCL 基线:`ushort.TryParse(text, NumberStyles.Integer | NumberStyles.AllowThousands, InvariantCulture)`;
+- 快速模式:BenchmarkDotNet `ShortRun`,预热 3 × 1s、迭代 3 次,单轮;各轮绝对 ns 不可比,比值只取同轮 BCL,不作为最终长跑报告;
+- 输入经 `[GlobalSetup]` 写入实例字段,避免常量折叠;
+- 环境:Windows 11 (10.0.26300),Intel Core Ultra 7 270K Plus 3.70GHz,.NET 10.0.15 RyuJIT x86-64-v3。
+
+```bash
+dotnet run -c Release --project benchmarks/SafeConverter.Benchmarks -- \
+  --filter "*UShortParserQuickBenchmarks*" \
+  --artifacts "benchmarks/artifacts-ushort-r3"
+```
+
+### 结果(优化后与 BCL 取 r3 同轮 ShortRun,优化前来自 r1 同轮)
+
+| 用例 | 输入示例 | Char 优化前 | Char 优化后 | Byte 优化前 | Byte 优化后 | BCL 基线 |
+|---|---|---:|---:|---:|---:|---:|
+| digits | `1234` | 2.75 ns | 4.38 ns | 2.94 ns | 5.10 ns | 19.61 ns |
+| max | `65535` | 4.39 ns | 4.64 ns | 4.83 ns | 5.03 ns | 21.71 ns |
+| min | `0` | 2.54 ns | 2.89 ns | 2.58 ns | 3.27 ns | 12.83 ns |
+| negative | `-1234` | 22.69 ns | **4.17 ns** | 23.32 ns | **4.95 ns** | 17.70 ns |
+| plus | `+1234` | 21.56 ns | **4.21 ns** | 23.72 ns | **4.89 ns** | 18.93 ns |
+| thousands | `1,234` | 25.20 ns | **6.69 ns** | 23.80 ns | **7.36 ns** | 20.44 ns |
+| max_thousands | `65,535` | 28.09 ns | **8.90 ns** | 27.25 ns | **8.03 ns** | 23.75 ns |
+| fraction | `1234.56` | 28.69 ns | **4.84 ns** | 28.72 ns | **5.54 ns** | 17.88 ns |
+| hex | `0x7FFF` | 13.18 ns | **7.20 ns** | 20.03 ns | **7.37 ns** | 13.62 ns |
+| hex_max | `0xFFFF` | 19.91 ns | **7.18 ns** | 19.42 ns | **7.61 ns** | 13.91 ns |
+| hex_overflow | `0x10000` | 22.15 ns | **7.44 ns** | 22.22 ns | **7.58 ns** | 13.73 ns |
+| overflow | `65536` | 29.62 ns | **4.77 ns** | 29.34 ns | **4.58 ns** | 21.38 ns |
+| underflow | `-1` | 17.11 ns | **2.84 ns** | 17.74 ns | **3.23 ns** | 14.37 ns |
+| whitespace | `" 1234 "` | 6.24 ns | 6.94 ns | 8.53 ns | 8.81 ns | 20.10 ns |
+| multidot | `1.2.3` | 19.32 ns | **3.65 ns** | 19.02 ns | **3.80 ns** | 13.94 ns |
+| invalid | `abc` | 12.78 ns | **2.59 ns** | 13.17 ns | **2.87 ns** | 8.71 ns |
+| suffix | `1234abc` | 24.63 ns | **4.73 ns** | 25.38 ns | **4.82 ns** | 18.58 ns |
+
+全部用例 Char/Byte 均为 `0 B`。
+
+### 结论
+
+- **符号与千分位进入快路径**:r3 同轮 `negative`(非法负数早退)、`plus`、`thousands`、`max_thousands`、`fraction` 为 **4.17-8.90 ns**,同轮 BCL 17.70-23.75 ns(约 **0.22-0.38x**);`fraction` 此前要走完三次尝试链,如今首遍扫描直接完成截断。跨轮绝对 ns 不可比,不主张定量降幅。
+- **失败与边界路径早退**:r3 同轮 `overflow` / `underflow` / `multidot` / `invalid` / `suffix` 为 **2.59-4.82 ns**,同轮 BCL 8.71-21.38 ns(约 0.20-0.33x);`underflow`(`-1`)在负号分量非零判定处直接返回。
+- **十六进制探测降价**:r3 同轮 `hex` / `hex_max` / `hex_overflow` 为 **7.18-7.61 ns**;BCL 列对这三个输入均为快速失败,不是同语义成功路径,不作比较。
+- **`-0` 语义钉住**:状态机与 BCL 一致接受 `-0` 为 0、拒绝其余负数,差分测试随机覆盖符号 × 数字 × 千分位组合;带千分位的非法负数由 Grouped 快路径返回 `Invalid`,核心继续回退链(语义正确,不属于早退)。
+- **纯数字与清洗形状**:`digits` / `max` r3 同轮 4.38-5.10 ns,为 BCL 的 0.21-0.26x;`whitespace` 6.94/8.81 ns(0.35-0.44x),多出的成本来自顶层清洗边界检查。这三个用例的 r3 绝对 ns 高于 r1 的无符号专用快扫读数,但跨轮不可比,不作回退结论。
+- **轮次选择**:产物含 r1/r2/r3 三轮,r1 为优化前、r3 为最终实现;r2 是中间实现的单轮读数(如 `negative` 4.20 ns、`invalid` 2.72 ns),与 r3 有整体漂移,不作为收益主张,表格只取 r1 与 r3。
+- **语义逐位对齐**:4 万条随机文本/合法数字差分与旧回退链(BCL 解析 → `0x` 十六进制 → 唯一小数点截断)完全一致;另设不清洗入口的**原始文本差分**,参考实现不经 `SpanCleaner.Clean`,避免与被测链共享清洗实现,并钉住引号包裹的清洗两态。状态机单测覆盖 `ushort.MaxValue`、负号拒绝、`-0`、越界、千分位分流与「仅非法负号返回 `Invalid`」护栏。基准 17 个用例 Char/Byte 均为 `0 B`,`ZeroAllocationTest` 另有 ushort 文本入口 `0 B` 集中护栏。本轮护栏补齐未重跑基准,改动不在基准被测路径上。
+
+## byte 文本解析(2026-11-18)
+
+byte 与 ushort 同轮同构:此前只有"无符号纯数字"快扫,带符号、千分位、小数截断全部回退 `byte.TryParse` 通用解析。本轮接入 `IntParseStatus` 状态机,负号语义与 BCL 无符号一致(`-0` 为 0,其余负数非法):
+
+- `AsciiNumberParser` 新增 `TryParseByte` / `TryParseByteGrouped`(Char/Byte 四个重载):可选正负号、千分位分流、单个小数点截断在首遍扫描内完成;
+- `CharSpanParser` / `ByteSpanParser` 的 byte 核心统一为:状态机 → `0x` 十六进制 → BCL 通用解析 → 小数截断;纯数字越界(`256`)与结构非法(`abc`、`1.2.3`、`123abc`)在状态机内直接返回,`0x100` 由十六进制分支判越界,带千分位非法负号由 Grouped 版返回 `Invalid` 后核心继续回退链;
+- byte 上限 255,带千分位的合法值只有前导零组形式(`0,255`、`2,55`);`1,234` 语法合法但必溢出,正好覆盖千分位快路径的 `Grouped → Overflow` 分支。
+
+### 测量口径
+
+- 基准类:`ByteParserQuickBenchmarks`,17 个用例 × 3 个方法(BCL / Char / Byte),与 short/ushort 轮次同口径(`min` 为 `0`,`negative` / `underflow` 为非法负数,`thousands` 为 `1,234` 溢出形状,`max_thousands` 为 `0,255`);
+- BCL 基线:`byte.TryParse(text, NumberStyles.Integer | NumberStyles.AllowThousands, InvariantCulture)`;
+- 快速模式:BenchmarkDotNet `ShortRun`,预热 3 × 1s、迭代 3 次,单轮;各轮绝对 ns 不可比,比值只取同轮 BCL,不作为最终长跑报告;
+- 输入经 `[GlobalSetup]` 写入实例字段,避免常量折叠;
+- 环境:Windows 11 (10.0.26300),Intel Core Ultra 7 270K Plus 3.70GHz,.NET 10.0.15 RyuJIT x86-64-v3。
+
+```bash
+dotnet run -c Release --project benchmarks/SafeConverter.Benchmarks -- \
+  --filter "*ByteParserQuickBenchmarks*" \
+  --artifacts "benchmarks/artifacts-byte-r3"
+```
+
+### 结果(优化后与 BCL 取 r3 同轮 ShortRun,优化前来自 r1 同轮)
+
+| 用例 | 输入示例 | Char 优化前 | Char 优化后 | Byte 优化前 | Byte 优化后 | BCL 基线 |
+|---|---|---:|---:|---:|---:|---:|
+| digits | `123` | 3.30 ns | 4.37 ns | 3.58 ns | 4.11 ns | 17.41 ns |
+| max | `255` | 3.19 ns | 4.39 ns | 3.55 ns | 4.07 ns | 18.14 ns |
+| min | `0` | 2.50 ns | 2.73 ns | 2.55 ns | 3.26 ns | 13.29 ns |
+| negative | `-123` | 19.46 ns | **3.80 ns** | 21.28 ns | **4.13 ns** | 17.03 ns |
+| plus | `+123` | 19.03 ns | **4.19 ns** | 21.32 ns | **4.16 ns** | 17.42 ns |
+| thousands | `1,234` | 24.39 ns | **5.63 ns** | 23.31 ns | **5.93 ns** | 18.75 ns |
+| max_thousands | `0,255` | 24.00 ns | **7.21 ns** | 23.79 ns | **7.14 ns** | 19.82 ns |
+| fraction | `123.45` | 41.47 ns | **4.30 ns** | 41.96 ns | **5.11 ns** | 16.36 ns |
+| hex | `0x7F` | 11.35 ns | **5.91 ns** | 12.81 ns | **6.34 ns** | 13.78 ns |
+| hex_max | `0xFF` | 19.33 ns | **5.93 ns** | 18.48 ns | **6.50 ns** | 13.80 ns |
+| hex_overflow | `0x100` | 20.09 ns | **6.49 ns** | 20.07 ns | **6.39 ns** | 13.55 ns |
+| overflow | `256` | 22.53 ns | **3.69 ns** | 23.74 ns | **3.67 ns** | 18.05 ns |
+| underflow | `-1` | 17.86 ns | **2.78 ns** | 18.14 ns | **3.30 ns** | 13.41 ns |
+| whitespace | `" 123 "` | 5.78 ns | 6.49 ns | 7.60 ns | 8.16 ns | 18.16 ns |
+| multidot | `1.2.3` | 19.28 ns | **3.35 ns** | 18.90 ns | **3.89 ns** | 14.05 ns |
+| invalid | `abc` | 12.61 ns | **2.64 ns** | 13.62 ns | **3.15 ns** | 9.11 ns |
+| suffix | `123abc` | 21.08 ns | **3.88 ns** | 21.56 ns | **4.37 ns** | 17.04 ns |
+
+全部用例 Char/Byte 均为 `0 B`。
+
+### 结论
+
+- **符号与千分位进入快路径**:r3 同轮 `negative`(非法负数早退)、`plus`、`thousands`、`max_thousands`、`fraction` 为 **3.80-7.21 ns**,同轮 BCL 16.36-19.82 ns(约 **0.22-0.36x**);`fraction` 此前要走完三次尝试链,如今首遍扫描直接完成截断。跨轮绝对 ns 不可比,不主张定量降幅。
+- **失败与边界路径早退**:r3 同轮 `overflow` / `underflow` / `multidot` / `invalid` / `suffix` 为 **2.64-4.37 ns**,同轮 BCL 9.11-18.05 ns(约 0.20-0.35x)。
+- **十六进制探测降价**:r3 同轮 `hex` / `hex_max` / `hex_overflow` 为 **5.91-6.50 ns**;三个输入的 BCL 列均为快速失败读数(BCL 不支持 `0x` 前缀),不是同语义成功路径,不作比较。
+- **`-0` 语义钉住**:状态机与 BCL 一致接受 `-0` 为 0、拒绝其余负数;`1,234` 覆盖千分位快路径的 `Grouped → Overflow` 分支,带千分位非法负号则由 Grouped 版返回 `Invalid` 后核心继续回退链(语义正确,不属于早退)。
+- **纯数字与清洗形状**:`digits` / `max` r3 同轮 4.07-4.39 ns,为 BCL 的 0.22-0.25x;`whitespace` 6.49/8.16 ns(0.36-0.45x),多出的成本来自顶层清洗边界检查。这三个用例的 r3 绝对 ns 高于 r1 的无符号专用快扫读数,但跨轮不可比,不作回退结论。
+- **轮次选择**:产物含 r1/r2/r3 三轮,r1 为优化前、r3 为最终实现;r2 是中间实现的单轮读数(如 `negative` 3.84 ns、`invalid` 2.67 ns),与 r3 有整体漂移,不作为收益主张,表格只取 r1 与 r3。
+- **语义逐位对齐**:4 万条随机文本/合法数字差分与旧回退链(BCL 解析 → `0x` 十六进制 → 唯一小数点截断)完全一致;另设不清洗入口的**原始文本差分**,参考实现不经 `SpanCleaner.Clean`,避免与被测链共享清洗实现,并钉住引号包裹的清洗两态。状态机单测覆盖 `byte.MaxValue`、负号拒绝、`-0`、越界、千分位分流与「仅非法负号返回 `Invalid`」护栏。基准 17 个用例 Char/Byte 均为 `0 B`,`ZeroAllocationTest` 另有 byte 文本入口 `0 B` 集中护栏。本轮护栏补齐未重跑基准,改动不在基准被测路径上。
+
+## Guid 文本解析(2026-11-17)
+
+Guid 标准格式(D/N/B/P/X)在 .NET 10 已由 `Guid.TryParse` 的向量化十六进制解码覆盖;进程内探针显示自研标量字段解码约 12.6 ns,而 `Guid.TryParse` 约 8.8 ns,因此标准格式继续交给 BCL。本轮只优化库自身扩展语义与旧目标框架:
+
+- `0x` + 32 位十六进制:先按 34 位长度与 `0x/0X` 前缀分流,直接把后 32 位按 N 格式解析,避免一次必然失败的通用解析;
+- Byte 侧 `0x` 路径不再 `stackalloc char[32]` + UTF-8→char 转码,改为直接解析 UTF-8 字节;
+- net8.0 没有 `Guid.TryParse(ReadOnlySpan<byte>)` 重载,原实现每次调用都 `UTF8.GetString`;现改用 `Utf8Parser.TryParse` 按显式格式解析,标准格式与 `0x` 路径均 0 分配;X 格式、超长与非法输入经栈上/池化字符转码交 `Guid.TryParse(ReadOnlySpan<char>)` 判定,与 Char 侧同源;net10 同样按格式分流,避开 BCL UTF-8 重载在 X 格式与失败输入上的内部分配;
+- Char 侧删除 `TryParseGuidCore` / `TryParseGuidHex` 两层中转,字符串入口统一走清洗后的 Span。
+
+### 结果(ShortRun)
+
+| 用例 | 输入 | Char 优化前 | Char 优化后 | Byte 优化前 | Byte 优化后 | BCL `Guid.TryParse` | `Guid.Parse` |
+|---|---|---:|---:|---:|---:|---:|---:|
+| d | `0f8fad5b-d9cb-469f-a165-70867728950e` | 11.54 ns | 13.56 ns | 12.94 ns | 14.17 ns | 21.66 ns | 21.64 ns |
+| n | `0f8fad5bd9cb469fa16570867728950e` | 11.39 ns | 11.41 ns | 12.48 ns | 13.25 ns | 15.46 ns | 18.36 ns |
+| b | `{0f8fad5b-…}` | 11.73 ns | 11.68 ns¹ | 12.95 ns | 12.99 ns¹ | 30.23 ns | 9.93 ns |
+| p | `(0f8fad5b-…)` | 11.53 ns | 11.82 ns | 17.69 ns | 12.95 ns² | 16.50 ns | 9.87 ns |
+| hex | `0x0f8fad5bd9cb469fa16570867728950e` | 11.79 ns | 11.77 ns¹ | 22.52 ns | **12.83 ns**¹ | 1.59 ns³ | 1,079.65 ns / 320 B |
+| quoted | `"0f8fad5b-…"` | 14.44 ns | 14.06 ns | 14.95 ns | 15.01 ns | 5.96 ns³ | 1,067.55 ns / 320 B |
+| invalid | `zzzzzzzz-d9cb-…` | 12.30 ns | 12.27 ns | 12.21 ns | 12.05 ns | 18.36 ns | 1,100.25 ns / 320 B |
+
+¹ b/hex 行为 r4 聚焦复测(仅这两例);r3 全量轮中 b Char 出现 22.72 ns 孤立异常,r4 回到 11.68 ns,与 r1 的 11.73 ns 一致。
+² p 的 Byte 变化与代码无关:本轮未改 P 格式处理,17.69→12.95 ns 来自轮次漂移。
+³ hex/quoted 的 BCL `Guid.TryParse` 是快速失败返回,不是同语义成功路径;两者由库清洗/前缀扩展后成功。
+
+### 结论
+
+- **标准格式已是 BCL 地板**:D/N/B/P 继续由 `Guid.TryParse` 处理,自研标量解码(约 12.6 ns)慢于 BCL(约 8.8 ns),不做替换;库侧只保留清洗与泛型桥接,全部入口 `0 B`。
+- **0x 前缀 Byte 回退消除**:优化前 r1 同轮 hex 22.52 ns,比 D 12.94 ns / N 12.48 ns 慢约 10 ns;优化后 r2/r3/r4 的 hex 分别为 13.77 / 12.75 / 12.83 ns,各自与同轮 D/N/B 的 12.5–14.4 ns 持平(r4 同轮 B 为 12.99 ns)。三轮读数稳定,不再有前缀路径的额外开销;Char 侧原本就走 `TryParseExact("N")`,没有回退空间。
+- **两个目标的字节入口全路径零分配**:net8 的 `UTF8.GetString` 回退与 net10 的 `Guid.TryParse(ReadOnlySpan<byte>)` 在 X 格式/超长/非法 UTF-8 上的内部分配,统一由 `GetFormat` 分流消除——D/N/B/P 定长输入仍走原快路径,其余输入经栈上/池化转码交 `Guid.TryParse(ReadOnlySpan<char>)` 判定,由 net8/net10 双目标零分配护栏守护。改动后已在 r5 复测,见下节。
+- **BCL 对照口径**:同一输入的 `Guid.Parse` 与 `Guid.TryParse` 在 BDN 中出现 9.9 vs 30.2 ns 的背离,说明该规模下直接调用基准波动较大;Guid 的 BCL 列只作量级参考,不作为优化收益的判据。
+
+### r5 改动后复测(同口径 ShortRun,45 项 / 7m39s)
+
+产物 `benchmarks/artifacts-guid-r5`。改动后重跑 `GuidParserQuickBenchmarks`,新增 `x`(X 格式)与 `long_invalid`(300 字节脏数据)两个 case,并加 `Bcl_GuidTryParseUtf8` 作为优化前 Byte 路径核心调用的同轮对照;原 7 个 case 与 4 个方法保持不变。
+
+| 用例 | Char | Byte | `Bcl_GuidTryParseUtf8` | Byte 分配 |
+|---|---:|---:|---:|---:|
+| d | 11.54 ns | 12.91 ns | 9.34 ns | 0 B |
+| n | 12.80 ns | 14.16 ns | 12.27 ns | 0 B |
+| b | 12.02 ns | 13.19 ns | 9.41 ns | 0 B |
+| p | 13.14 ns | 14.35 ns | 12.73 ns | 0 B |
+| hex | 11.73 ns | 12.97 ns | 2.06 ns¹ | 0 B |
+| quoted | 14.22 ns | 18.85 ns | 2.81 ns¹ | 0 B |
+| invalid | 15.68 ns | 17.09 ns | 11.05 ns | 0 B |
+| **x** | 100.08 ns | **117.12 ns** | **221.29 ns / 96 B** | **0 B** |
+| long_invalid | 3.48 ns | 25.29 ns | 2.63 ns¹ | 0 B |
+
+¹ BCL UTF-8 对这些输入是快速失败返回,不是同语义成功路径。
+
+- **标准 7 case 无系统性回退**:Char 11.5–15.7 ns、Byte 12.9–18.9 ns,与 r1–r4 同量级且全部 `0 B`;本轮 Char 侧代码未改,其读数相对 r3 同样在 -2.0 ~ +3.4 ns 间波动,可作为 ShortRun 轮次漂移的控制组。定长成功路径的 Byte/`Bcl_GuidTryParseUtf8` 同轮比值为 1.13–1.55,与「清洗 + 泛型桥接」的固定成本一致。
+- **X 格式收益明确**:BCL UTF-8 直调 221.29 ns 且每次分配 `96 B`(内部 UTF-8→string 转换);优化后整条库路径 117.12 ns、`0 B`,比裸 BCL 调用快约 47%。单测护栏测到的 288 B/轮 正好等于三个 X 类 case 各 96 B,与基准交叉印证。
+- **超长脏数据曾出现回退(已在 r6 修复)**:`long_invalid` 下 Byte 25.29 ns,而 BCL UTF-8 2.63 ns 快速失败且本就 `0 B`;统一分流让该输入多做了 300 字节转码。r6 改为「先剥首尾 ASCII 空白,再对超过 256 字节的输入直接失败」,见下节。
+- **net8 分支未纳入基准**:基准工程为 net10.0 单目标,net8 路径由 net8/net10 双目标零分配护栏守护(各 147 通过)。
+
+### r6 超长输入早退复测(同口径 ShortRun,45 项 / 7m34s)
+
+产物 `benchmarks/artifacts-guid-r6`。`TryParseFallback` 改为先 `TrimAsciiWhitespace`,再对超过 `MaxGuidTextLength = 256` 的输入直接失败;进入转码的输入恒 ≤256 字节,固定 `stackalloc char[256]` 即可,去掉 `ArrayPool` 分支。
+
+| 用例 | r5 Byte | r6 Byte | r5 Byte/BCL¹ | r6 Byte/BCL¹ | r6 分配 |
+|---|---:|---:|---:|---:|---:|
+| long_invalid | 25.29 ns | **5.08 ns** | 9.63× | **1.93×** | 0 B |
+| x | 117.12 ns | 113.77 ns | 0.53× | 0.51× | **0 B** |
+| d | 12.91 ns | 12.96 ns | 1.38× | 1.38× | 0 B |
+| n | 14.16 ns | 14.30 ns | 1.15× | 1.17× | 0 B |
+| b | 13.19 ns | 12.73 ns | 1.40× | 1.01× | 0 B |
+| p | 14.35 ns | 14.36 ns | 1.13× | 1.15× | 0 B |
+| invalid | 17.09 ns | 17.00 ns | 1.55× | 1.14× | 0 B |
+
+¹ 同轮 `Bcl_GuidTryParseUtf8` 归一化比值;r5/r6 的 BCL 基线接近(`long_invalid` 2.627 / 2.634 ns),跨轮绝对 ns 仅作量级参考。`hex` / `quoted` 的 BCL UTF-8 是快速失败,比值不适用,未列入。
+
+- **回退消除**:`long_invalid` Byte 从 25.29 ns 降到 5.08 ns(约 -80%),同轮归一化从 9.63× BCL 降到 1.93×;`0 B` 不变。
+- **其余 case 无系统性变化**:Byte 相对 r5 在 -0.57 ~ +1.42 ns 内(除 `x` 的 -3.36 ns),Char 侧本轮未改、相对 r5 仅 -0.19 ~ +1.06 ns,可作控制组;X 格式仍为 `0 B` 且约 0.51× BCL。
+- **语义边界**:剥首尾 ASCII 空白后,超长空白包裹的合法 Guid 仍成功(已加 xunit 用例钉住);超过 256 字节且非空白的输入直接失败,合法 Guid 文本最长 68 字节,该边界不影响实际输入。全部 45 项本库入口 `0 B`。
+
+## string 目标解析(2026-11-17)
+
+string 目标本身必须分配结果字符串,可优化的是**中间复制次数**和**引用类型的泛型分发**:
+
+- Byte 旧实现先 `GetChars` 到 `stackalloc`(≤256 字节)或 `ArrayPool`(>256 字节),再 `ToString()` 复制成 string,等于解码一次 + 复制一次;现改为 `Encoding.UTF8.GetString(span)` 直接解码进结果字符串,一次分配完成;
+- Char 侧 `ReadOnlySpan<char>.ToString()` 改为 `new string(span)`,走直接的 span 构造;
+- string/object 是引用类型,泛型实例共享代码,`typeof(T)` 判断走运行时比较;把这两个分支提到类型链最前,避免每次调用先比较十余个值类型(值类型仍由 JIT 常量折叠,不受影响)。
+
+### 结果(ShortRun)
+
+| 用例 | 输入 | Char 优化前 | Char 优化后 | Byte 优化前 | Byte 优化后 | BCL `new string(span)` | BCL `UTF8.GetString(span)` |
+|---|---|---:|---:|---:|---:|---:|---:|
+| short | `hello world` | 6.28 ns | 6.62 ns | 10.77 ns | 8.87 ns | 4.76 ns | 6.99 ns |
+| long | 300 个 ASCII 字符 | 28.26 ns | 22.99 ns | 46.53 ns | **26.38 ns** | 21.12 ns | 24.92 ns |
+| cjk | `你好，世界` | 6.28 ns | 5.57 ns | 16.57 ns | 15.67 ns | 4.10 ns | 14.56 ns |
+| quoted | `"hello world"` | 8.94 ns | 7.68 ns | 18.11 ns | **11.86 ns** | 4.87 ns¹ | 7.19 ns¹ |
+| whitespace | `  hello world  ` | 8.68 ns | 8.39 ns | 15.12 ns | **12.82 ns** | 5.02 ns¹ | 7.04 ns¹ |
+
+¹ BCL 行只做原样复制,不含清洗;库返回清洗后的 `hello world`,分配也按清洗后长度(48 B vs 原始 56 B)。r1 的 Byte BCL 列使用 `GetString(byte[])` 重载,r3 起改为与库内一致的 `GetString(span)`,表中 BCL 列统一取 r4 同轮读数。
+
+### 结论
+
+- **Byte 长文本收益最大**:300 字符从 46.5 ns 降到 26.4 ns,约 **-43%**,与 BCL `GetString(span)` 的 24.9 ns 只差约 1.5 ns;旧实现的双重复制和大输入 ArrayPool 租借被消除。
+- **清洗场景同步受益**:quoted 18.1→11.9 ns(-34%),whitespace 15.1→12.8 ns;短文本 10.8→8.9 ns。
+- **Char 侧接近地板**:`new string(span)` 后长文本 28.3→23.0 ns,BCL 为 21.1 ns;其余用例差异多在轮次漂移内,剩余固定成本约为一次 `SpanCleaner.Clean` 边界检查 + 泛型桥接。
+- **分配口径**:结果字符串本身必然分配,本轮只去掉中间缓冲区;非清洗用例的 `Allocated` 与 BCL 相同(long 624 B、short 48 B),清洗用例按清洗后长度分配,没有额外池租借或临时数组。
+- **正确性**:5000 组随机字节(1–511 B,含非法 UTF-8)与 `Encoding.UTF8.GetString` 完全一致;2000 组随机 Unicode 文本的 Char/UTF-8 往返一致;long/huge(10,000 B)用例覆盖原 ArrayPool 分支。
+
+## decimal 文本解析(2026-11-17)
+
+decimal 此前完全委托 `decimal.TryParse(span, DecimalStyle, InvariantCulture)`,本轮补简单十进制快路径:
+
+- 单遍扫描符号、整数位、小数点、小数位与千分位,尾数先累加到 `ulong`,超过 10^18 再提升到 `UInt128`,上限 2^96-1;
+- 成功后用 `new decimal(lo, mid, hi, negative, scale)` 直接构造,scale 原样保留(`0.0000`、`1.2300`、`-0.0` 均位级一致);
+- 小数位超过 28 位、或尾数溢出但存在小数位(可能被 BCL 舍入救回)时回退 `decimal.TryParse`;
+- 三态返回区分成功 / 需回退 / 确定性非法:纯整数超上限、重复小数点、逗号位置非法、非法字符等直接失败,不再让 BCL 二次解析;
+- 指数与现有 `DecimalStyle` 保持一致,仍不支持(`1.23E5` 返回 false)。
+
+### 结果(ShortRun)
+
+| 用例 | 输入 | Char 优化前 | Char 优化后 | Byte 优化前 | Byte 优化后 | BCL `decimal.TryParse` | `Convert.ToDecimal` |
+|---|---|---:|---:|---:|---:|---:|---:|
+| int | `12345` | 25.39 ns | **6.60 ns** | 25.97 ns | **7.12 ns** | 15.72 ns | 25.47 ns |
+| simple | `12345.678` | 32.31 ns | **14.61 ns** | 31.55 ns | **14.50 ns** | 28.60 ns | 31.82 ns |
+| thousands | `12,345.678` | 32.30 ns | **16.61 ns** | 32.71 ns | **14.76 ns** | 31.74 ns | 34.09 ns |
+| max | `79228162514264337593543950335` | 82.55 ns | **33.77 ns** | 85.19 ns | **34.91 ns** | 81.18 ns | 86.15 ns |
+| precision28 | `0.1234…5678` | 73.60 ns | **33.48 ns** | 79.74 ns | **33.80 ns** | 72.28 ns | 74.57 ns |
+| overflow | `79228162514264337593543950336` | 78.71 ns | **35.80 ns** | 80.62 ns | **36.44 ns** | 76.93 ns | 1,537.89 ns / 488 B |
+| invalid¹ | `abc` | 11.51 ns | **2.98 ns** | 11.92 ns | **7.78 ns** | 7.19 ns | 1,272.37 ns / 480 B |
+
+¹ r5 全量轮中 Byte invalid 的 7.8 ns 为孤立读数;同代码 r3/r4/r6 分别为 4.6/4.5/3.2 ns,r6 聚焦轮 Char/Byte 为 2.80/3.17 ns。simple 的 r6 聚焦轮为 9.96/9.87 ns(同轮 BCL 18.80 ns),归一化比值与 r5 一致。
+
+### 结论
+
+- **常规输入 2–3.8x**:整数 25.4→6.6 ns(-74%),simple 32.3→14.6 ns(-55%),thousands 32.3→16.6 ns(-49%);同轮 BCL 分别为 15.7/28.6/31.7 ns。
+- **长尾同步收敛**:29 位上限 82.5→33.8 ns,28 位小数 73.6→33.5 ns;`ulong` 先累加、超过 10^18 再提升到 `UInt128`,让常见短值走 64 位运算,长值仍覆盖完整 96 位尾数。
+- **非法与溢出不再二次解析**:三态返回让纯整数超上限、重复小数点、非法字符等直接失败;overflow 从中间态 r2 的 117 ns 降到 35.8 ns,invalid 从 11.5 ns 降到 3.0 ns。
+- **口径**:`Convert.ToDecimal` 在非法/溢出路径因异常达 1.27–1.54 µs 且分配 480/488 B;本库所有入口 `0 B`,无异常。
+- **正确性**:20,000 组随机文本 + 20,000 组随机合法 decimal 与 BCL 位级差分(含 scale、负零、千分位、最大值/最小值、ulong→UInt128 边界、29 位小数舍入回退)。
+
 ## bool 文本解析(2026-11-17)
 
 bool 路径原本已是长度分支 + 单字符比较,可优化空间有限。本轮改动:
@@ -294,6 +808,39 @@ dotnet run -c Release --project benchmarks/SafeConverter.Benchmarks -- \
 - 泛型 `TryParse<TInput,TEnum>` 仅覆盖 `string`/`int` 两种 `TInput`;`byte?`/`long`/枚举输入等其余分支未纳入。
 - 本报告为 **JIT (RyuJIT x64-v3)** 结果;NativeAOT 的内联决策由 ILCompiler 在发布期完成,不能由 JIT 外推,见下节。
 - 绝对 ns 是 BDN 热循环读数:循环不变量输入可能被 JIT 整链内联/CSE,绝对值偏乐观,跨运行时、跨测试框架的绝对数字不可直接比较。同名控制实验(同一 harness 跑 net8/net10,并切换 `TieredCompilation`)显示两运行时净成本接近:TC 开为 net8 13.2 ns / net10 11.1 ns,TC 关为 net8 7.2-8.2 ns / net10 8.0-9.5 ns,不存在"net8 整体慢数倍"的运行时差异。
+
+## EnumParser 后续优化(2026-11-17)
+
+EnumParser 主路径已高度优化,本轮只动生成器与两处包装,不改变解析语义:
+
+- **名称查找分桶**:原有长度桶内,对 ≥8 成员的桶再按"区分度最高的 ASCII 字符位置"分桶(编译期选择最小最大组的位置),生成嵌套 `switch`;char 输入按大写折叠,非 ASCII 字符走 `char.ToUpperInvariant` 保持 `OrdinalIgnoreCase` 语义;UTF-8 桶要求成员名全 ASCII,按小写字节折叠;组内仍按无符号值升序,保持大小写冲突先命中低值成员。
+- **数值文本快路径**:生成器输出共享的 `EnumNumericParser` 辅助类(char/UTF-8 × Int32/Int64),只接受 ASCII 符号+数字;各底层类型做范围检查,空白、逗号、溢出、非 ASCII 等输入回退原有 BCL 解析。
+- **Resolver 缓存**:首次仍走 `Lazy`,之后静态字段缓存;探针访问成本从 0.35 ns 降到约 0.1 ns。
+- **object 取值清理**:删除 `GetNumericValueFromObject` 中不可达的 `try/catch`,隔离探针 3.16→2.99 ns。
+- **未改 UTF-8 名称比较**:手写比较在 3/6/8 字符下为 0.60/1.08/1.49 ns,仍快于 `Ascii.EqualsIgnoreCase` 的 1.10/1.93/2.58 ns。
+
+### 结果(ShortRun,r1 优化前 → r2 优化后)
+
+| 场景 | Char 前 | Char 后 | UTF-8 前 | UTF-8 后 | BCL 前 | BCL 后 |
+|---|---:|---:|---:|---:|---:|---:|
+| 64 成员名称-首成员 | 10.31 ns | 7.47 ns | 4.78 ns | 3.34 ns | 24.75 ns | 12.91 ns |
+| 64 成员名称-末成员 | 24.83 ns | **7.52 ns** | 209.31 ns | **13.93 ns** | 446.14 ns | 316.41 ns |
+| 20 成员名称-首成员 | 3.39 ns | 2.85 ns | 2.49 ns | 3.52 ns¹ | 17.30 ns | 13.01 ns |
+| 20 成员名称-末成员 | 4.30 ns | 4.18 ns | 6.47 ns | 6.47 ns | 42.44 ns | 42.10 ns |
+| 数值文本-首成员 | 5.15 ns | **2.13 ns** | 3.74 ns | **2.44 ns** | 7.47 ns | 7.55 ns |
+| 数值文本-末成员 | 3.83 ns | **2.54 ns** | 2.86 ns | 2.92 ns | 8.43 ns | 7.38 ns |
+
+¹ 20 成员的长度桶只有 5 个成员,未达到分桶阈值,代码路径与 r1 相同;该行为 ShortRun 噪声(r2 误差 2.36 ns),不作为回退结论。
+
+### 结论
+
+- **大名称桶收益最大**:64 成员末成员 Char 24.8→7.5 ns(-70%),UTF-8 209.3→13.9 ns(-93%);首成员与末成员成本从相差 4-40 倍收敛到接近持平。
+- **数值文本入口翻倍**:Char 5.15→2.13 ns(-59%),末成员 3.83→2.54 ns;UTF-8 首成员 3.74→2.44 ns。同轮 BCL 为 7.4-7.6 ns。
+- **小枚举不受影响**:20 成员桶未到阈值,名称路径保持原生成形态;数值快路径对所有底层类型生效。
+- **Resolver/object 为小幅清理**:Resolver 访问约省 0.2 ns;object 全链路 quick 基准在 4.3-5.0 ns 间波动,隔离探针才能量化 try/catch 的 0.17 ns,不单独主张。
+- **全部入口 0 B**:新增快路径与分桶均无分配。
+- **正确性**:net8/net10 各 493 通过,生成器测试 20 通过;新增大名称桶/大小写冲突/Unicode 回退测试与 8 种底层类型的数值边界差分。首版快路径的 `ulong.MaxValue + 1` 溢出守卫漏洞被既有范围测试捕获,已修复。
+- **口径**:ShortRun 3 次迭代,跨轮绝对 ns 有漂移(同轮 BCL 也变化);分桶/数值收益远大于漂移。NativeAOT 本轮未复测,生成代码为普通 C#,不依赖 JIT 特性。
 
 ## EnumParser NativeAOT 对比(2026-11-17)
 

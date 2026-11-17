@@ -160,6 +160,42 @@ public static class TimeConvert {
     }
 
     /// <summary>
+    /// 按本地时间语义标准化日期时间,无偏移信息时与 DateTimeOffset 的本地假设一致
+    /// </summary>
+    /// <param name="dateTime">未指定时区的日期时间</param>
+    /// <param name="result">标准化结果</param>
+    internal static bool TryNormalizeLocal( System.DateTime dateTime, out System.DateTimeOffset result ) {
+        result = default;
+        System.TimeSpan offset = System.TimeZoneInfo.Local.GetUtcOffset( dateTime );
+        return TryNormalizeOffset( dateTime, offset, out result );
+    }
+
+    /// <summary>
+    /// 按指定偏移标准化日期时间,结果与 Normalize(DateTimeOffset) 一致
+    /// </summary>
+    /// <param name="dateTime">未指定时区的日期时间</param>
+    /// <param name="offset">源时区偏移</param>
+    /// <param name="result">标准化结果</param>
+    internal static bool TryNormalizeOffset( System.DateTime dateTime, System.TimeSpan offset, out System.DateTimeOffset result ) {
+        result = default;
+        long utcTicks = dateTime.Ticks - offset.Ticks;
+        if( utcTicks < System.DateTime.MinValue.Ticks || utcTicks > System.DateTime.MaxValue.Ticks )
+            return false;
+        if( IsUseUtc ) {
+            result = new System.DateTimeOffset( utcTicks, System.TimeSpan.Zero );
+            return true;
+        }
+        System.TimeSpan localOffset = System.TimeZoneInfo.Local.GetUtcOffset( new System.DateTime( utcTicks, System.DateTimeKind.Utc ) );
+        long localTicks = utcTicks + localOffset.Ticks;
+        if( localTicks < System.DateTime.MinValue.Ticks )
+            localTicks = System.DateTime.MinValue.Ticks;
+        else if( localTicks > System.DateTime.MaxValue.Ticks )
+            localTicks = System.DateTime.MaxValue.Ticks;
+        result = new System.DateTimeOffset( localTicks, localOffset );
+        return true;
+    }
+
+    /// <summary>
     /// 从Unix时间戳获取日期,精确到毫秒
     /// </summary>
     /// <param name="milliseconds">毫秒数</param>

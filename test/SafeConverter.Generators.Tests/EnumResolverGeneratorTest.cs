@@ -305,6 +305,34 @@ public enum LookupConflict { A = 1, a = 2 }";
     }
 
     /// <summary>
+    /// 测试生成枚举解析器 - 大名称桶按区分字符分桶与数值快路径
+    /// </summary>
+    [Fact]
+    public void TestGeneratedResolver_LargeNameBucket() {
+        const string source = @"
+using SafeConverter;
+public enum LargeLookup {
+    Item01 = 1, Item02 = 2, Item03 = 3, Item04 = 4,
+    Item05 = 5, Item06 = 6, Item07 = 7, Item08 = 8,
+    Item09 = 9, Item10 = 10, Item11 = 11, Item12 = 12,
+    Item13 = 13, Item14 = 14, Item15 = 15, Item16 = 16
+}
+public enum LongLookup : long {
+    A = 1, B = 2
+}";
+        var ( generated, errors ) = Run( source );
+        Assert.Empty( errors );
+        Assert.Contains( "switch( key )", generated );
+        Assert.Contains( "char.ToUpperInvariant( key )", generated );
+        Assert.Contains( "case '0':", generated );
+        Assert.Contains( "case (byte)'0':", generated );
+        Assert.Contains( "EnumNumericParser.TryParseInt32", generated );
+        Assert.Contains( "EnumNumericParser.TryParseInt64", generated );
+        Assert.Contains( "EnumHelper.EqualsAsciiIgnoreCase", generated );
+        Assert.DoesNotContain( "Enum.TryParse", generated );
+    }
+
+    /// <summary>
     /// 测试生成枚举解析器 - UTF-8 名称查找与两份强类型实现
     /// </summary>
     [Fact]

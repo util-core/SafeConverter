@@ -15,10 +15,23 @@ public static class EnumParser {
     /// <param name="result">枚举实例</param>
     [EnumParse]
     public static bool TryParse<TEnum>( ReadOnlySpan<byte> input, out TEnum result ) {
+        return TryParse( input, true, out result );
+    }
+
+    /// <summary>
+    /// 解析枚举
+    /// </summary>
+    /// <typeparam name="TEnum">枚举类型</typeparam>
+    /// <param name="input">输入值</param>
+    /// <param name="isClean">是否清理</param>
+    /// <param name="result">枚举实例</param>
+    [EnumParse]
+    public static bool TryParse<TEnum>( ReadOnlySpan<byte> input, bool isClean, out TEnum result ) {
         result = default;
         if( input.Length > EnumHelper.MaxInputBytes )
             return false;
-        input = SpanCleaner.Clean( input );
+        if( isClean )
+            input = SpanCleaner.Clean( input );
         if( input.IsEmpty )
             return false;
         var resolver = EnumResolvers<TEnum>.Resolver;
@@ -37,8 +50,21 @@ public static class EnumParser {
     /// <param name="result">枚举实例</param>
     [EnumParse]
     public static bool TryParse<TEnum>( ReadOnlySpan<char> value, out TEnum result ) {
+        return TryParse( value, true, out result );
+    }
+
+    /// <summary>
+    /// 解析枚举
+    /// </summary>
+    /// <typeparam name="TEnum">枚举类型</typeparam>
+    /// <param name="value">枚举字符串</param>
+    /// <param name="isClean">是否清理</param>
+    /// <param name="result">枚举实例</param>
+    [EnumParse]
+    public static bool TryParse<TEnum>( ReadOnlySpan<char> value, bool isClean, out TEnum result ) {
         result = default;
-        value = SpanCleaner.Clean( value );
+        if( isClean )
+            value = SpanCleaner.Clean( value );
         if( value.IsEmpty )
             return false;
         var resolver = EnumResolvers<TEnum>.Resolver;
@@ -188,22 +214,17 @@ public static class EnumParser {
     /// </summary>
     internal static Int128? GetNumericValueFromObject( object input ) {
         if( input is Enum ) {
-            try {
-                return Type.GetTypeCode( input.GetType() ) switch {
-                    TypeCode.Byte => (byte)input,
-                    TypeCode.SByte => (sbyte)input,
-                    TypeCode.Int16 => (short)input,
-                    TypeCode.UInt16 => (ushort)input,
-                    TypeCode.Int32 => (int)input,
-                    TypeCode.UInt32 => (uint)input,
-                    TypeCode.Int64 => (long)input,
-                    TypeCode.UInt64 => (ulong)input,
-                    _ => null
-                };
-            }
-            catch( InvalidCastException ) {
-                return null;
-            }
+            return Type.GetTypeCode( input.GetType() ) switch {
+                TypeCode.Byte => (byte)input,
+                TypeCode.SByte => (sbyte)input,
+                TypeCode.Int16 => (short)input,
+                TypeCode.UInt16 => (ushort)input,
+                TypeCode.Int32 => (int)input,
+                TypeCode.UInt32 => (uint)input,
+                TypeCode.Int64 => (long)input,
+                TypeCode.UInt64 => (ulong)input,
+                _ => null
+            };
         }
         if( input is ulong ulongValue )
             return ulongValue;

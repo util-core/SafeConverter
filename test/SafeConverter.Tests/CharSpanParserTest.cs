@@ -186,6 +186,38 @@ public class CharSpanParserTest {
     }
 
     /// <summary>
+    /// 测试 byte 返回值、默认值区分与本轮核心形状
+    /// </summary>
+    [Fact]
+    public void TestTryParse_Byte_ReturnValueAndDefault() {
+        Assert.True( CharSpanParser.TryParse<byte>( "0".AsSpan(), out byte zero ) );
+        Assert.Equal( (byte)0, zero );
+        string[] success = [ "+123", "-0", "0,255", "2,55", "123.45", "0xFF", "255" ];
+        byte[] expected = [ 123, 0, byte.MaxValue, byte.MaxValue, 123, byte.MaxValue, byte.MaxValue ];
+        for ( int i = 0; i < success.Length; i++ ) {
+            Assert.True( CharSpanParser.TryParse<byte>( success[i].AsSpan(), out byte parsed ) );
+            Assert.Equal( expected[i], parsed );
+        }
+        string[] failures = [ "", "   ", "abc", "123abc", "256", "-1", "1,234", "-1,23", "1.2.3", "0x100" ];
+        foreach ( string text in failures ) {
+            Assert.False( CharSpanParser.TryParse<byte>( text.AsSpan(), out byte failed ) );
+            Assert.Equal( default(byte), failed );
+        }
+        Assert.True( CharSpanParser.TryParse<byte?>( "0".AsSpan(), out byte? nullableZero ) );
+        Assert.Equal( (byte?)0, nullableZero );
+        foreach ( string text in failures ) {
+            Assert.False( CharSpanParser.TryParse<byte?>( text.AsSpan(), out byte? failedNullable ) );
+            Assert.Null( failedNullable );
+        }
+        Assert.True( CharSpanParser.TryParse<byte>( "\"123\"".AsSpan(), true, out byte quoted ) );
+        Assert.Equal( (byte)123, quoted );
+        Assert.False( CharSpanParser.TryParse<byte>( "\"123\"".AsSpan(), false, out byte unclean ) );
+        Assert.Equal( default(byte), unclean );
+        Assert.True( CharSpanParser.TryParse<byte>( " 123 ".AsSpan(), false, out byte spacedRaw ) );
+        Assert.Equal( (byte)123, spacedRaw );
+    }
+
+    /// <summary>
     /// 测试解析为 short
     /// </summary>
     [Fact]
@@ -196,7 +228,7 @@ public class CharSpanParserTest {
         Assert.Equal( (short)0, TryParseOrDefault<short>( "\t" ) );
         Assert.Equal( (short)0, TryParseOrDefault<short>( "\n" ) );
 
-        // 非法文本、乱码、十六进制全部不支持
+        // 非法文本与乱码不支持,十六进制按 0x 前缀解析
         Assert.Equal( (short)0, TryParseOrDefault<short>( "abc" ) );
         Assert.Equal( (short)0, TryParseOrDefault<short>( "12a3" ) );
         Assert.Equal( (short)0, TryParseOrDefault<short>( "xx0xFFyy" ) );
@@ -237,7 +269,7 @@ public class CharSpanParserTest {
         Assert.Null( TryParseOrDefault<short?>( "\t" ) );
         Assert.Null( TryParseOrDefault<short?>( "\n" ) );
 
-        // 非法文本、乱码、十六进制全部不支持
+        // 非法文本与乱码不支持,十六进制按 0x 前缀解析
         Assert.Null( TryParseOrDefault<short?>( "abc" ) );
         Assert.Null( TryParseOrDefault<short?>( "12a3" ) );
         Assert.Null( TryParseOrDefault<short?>( "xx0xFFyy" ) );
@@ -264,6 +296,38 @@ public class CharSpanParserTest {
         Assert.Equal( short.MaxValue, TryParseOrDefault<short?>( "32767" ) );
         Assert.Equal( short.MinValue, TryParseOrDefault<short?>( "-32768" ) );
         Assert.Equal( (short?)-500, TryParseOrDefault<short?>( "-500" ) );
+    }
+
+    /// <summary>
+    /// 测试 short 返回值、默认值区分与本轮核心形状
+    /// </summary>
+    [Fact]
+    public void TestTryParse_Short_ReturnValueAndDefault() {
+        Assert.True( CharSpanParser.TryParse<short>( "0".AsSpan(), out short zero ) );
+        Assert.Equal( (short)0, zero );
+        string[] success = [ "+1234", "1,234", "-1234.56", "0x7FFF", "-32768", "32767" ];
+        short[] expected = [ 1234, 1234, -1234, short.MaxValue, short.MinValue, short.MaxValue ];
+        for ( int i = 0; i < success.Length; i++ ) {
+            Assert.True( CharSpanParser.TryParse<short>( success[i].AsSpan(), out short parsed ) );
+            Assert.Equal( expected[i], parsed );
+        }
+        string[] failures = [ "", "   ", "abc", "1234abc", "32768", "-32769", "1.2.3" ];
+        foreach ( string text in failures ) {
+            Assert.False( CharSpanParser.TryParse<short>( text.AsSpan(), out short failed ) );
+            Assert.Equal( default(short), failed );
+        }
+        Assert.True( CharSpanParser.TryParse<short?>( "0".AsSpan(), out short? nullableZero ) );
+        Assert.Equal( (short?)0, nullableZero );
+        foreach ( string text in failures ) {
+            Assert.False( CharSpanParser.TryParse<short?>( text.AsSpan(), out short? failedNullable ) );
+            Assert.Null( failedNullable );
+        }
+        Assert.True( CharSpanParser.TryParse<short>( "\"1234\"".AsSpan(), true, out short quoted ) );
+        Assert.Equal( (short)1234, quoted );
+        Assert.False( CharSpanParser.TryParse<short>( "\"1234\"".AsSpan(), false, out short unclean ) );
+        Assert.Equal( default(short), unclean );
+        Assert.True( CharSpanParser.TryParse<short>( " 1234 ".AsSpan(), false, out short spacedRaw ) );
+        Assert.Equal( (short)1234, spacedRaw );
     }
 
     /// <summary>
@@ -354,6 +418,38 @@ public class CharSpanParserTest {
         Assert.Equal( (ushort?)10, TryParseOrDefault<ushort?>( "0xa" ) );
         Assert.Equal( (ushort?)15, TryParseOrDefault<ushort?>( "0X0F" ) );
         Assert.Equal( (ushort?)43690, TryParseOrDefault<ushort?>( "0XAAAA" ) );
+    }
+
+    /// <summary>
+    /// 测试 ushort 返回值、默认值区分与本轮核心形状
+    /// </summary>
+    [Fact]
+    public void TestTryParse_UShort_ReturnValueAndDefault() {
+        Assert.True( CharSpanParser.TryParse<ushort>( "0".AsSpan(), out ushort zero ) );
+        Assert.Equal( (ushort)0, zero );
+        string[] success = [ "+1234", "-0", "1,234", "65,535", "1234.56", "0xFFFF", "65535" ];
+        ushort[] expected = [ 1234, 0, 1234, ushort.MaxValue, 1234, ushort.MaxValue, ushort.MaxValue ];
+        for ( int i = 0; i < success.Length; i++ ) {
+            Assert.True( CharSpanParser.TryParse<ushort>( success[i].AsSpan(), out ushort parsed ) );
+            Assert.Equal( expected[i], parsed );
+        }
+        string[] failures = [ "", "   ", "abc", "1234abc", "65536", "-1", "-1,234", "1.2.3", "0x10000" ];
+        foreach ( string text in failures ) {
+            Assert.False( CharSpanParser.TryParse<ushort>( text.AsSpan(), out ushort failed ) );
+            Assert.Equal( default(ushort), failed );
+        }
+        Assert.True( CharSpanParser.TryParse<ushort?>( "0".AsSpan(), out ushort? nullableZero ) );
+        Assert.Equal( (ushort?)0, nullableZero );
+        foreach ( string text in failures ) {
+            Assert.False( CharSpanParser.TryParse<ushort?>( text.AsSpan(), out ushort? failedNullable ) );
+            Assert.Null( failedNullable );
+        }
+        Assert.True( CharSpanParser.TryParse<ushort>( "\"1234\"".AsSpan(), true, out ushort quoted ) );
+        Assert.Equal( (ushort)1234, quoted );
+        Assert.False( CharSpanParser.TryParse<ushort>( "\"1234\"".AsSpan(), false, out ushort unclean ) );
+        Assert.Equal( default(ushort), unclean );
+        Assert.True( CharSpanParser.TryParse<ushort>( " 1234 ".AsSpan(), false, out ushort spacedRaw ) );
+        Assert.Equal( (ushort)1234, spacedRaw );
     }
 
     /// <summary>
@@ -1328,6 +1424,56 @@ public class CharSpanParserTest {
     }
 
     /// <summary>
+    /// 测试解析为 DateTime - 时间戳范围门与溢出守卫
+    /// </summary>
+    [Fact]
+    public void TestTryParse_DateTime_TimestampBoundaries() {
+        // 14 位紧凑日期由范围门交给快路径,不能被时间戳分支误吞
+        Assert.Equal( new DateTime( 2023, 10, 26, 10, 0, 0 ), TryParseOrDefault<DateTime>( "20231026100000" ) );
+        // 首位 0 的超长前导零数字放行后,累加值 1 不在秒/毫秒量级,TryConvert 失败并回落
+        Assert.Equal( default, TryParseOrDefault<DateTime>( "0000000001" ) );
+        Assert.Equal( default, TryParseOrDefault<DateTime>( "0000000000000000000001" ) );
+        // 累加超过 long.MaxValue/10 触发守卫,恰好超过 long.MaxValue 触发终检
+        Assert.Equal( default, TryParseOrDefault<DateTime>( "00009999999999999999999" ) );
+        Assert.Equal( default, TryParseOrDefault<DateTime>( "00009223372036854775808" ) );
+        // 非 ASCII 数字不再被旧 char.IsDigit 放行
+        Assert.Equal( default, TryParseOrDefault<DateTime>( "１６９８３１４４００" ) );
+    }
+
+    /// <summary>
+    /// 测试解析为 DateTime - 19 位结构匹配但分量非法时早退
+    /// </summary>
+    [Fact]
+    public void TestTryParse_DateTime_InvalidIsoStructureEarlyExit() {
+        Assert.Equal( default, TryParseOrDefault<DateTime>( "2023-99-99 99:99:99" ) );
+        Assert.Equal( default, TryParseOrDefault<DateTime>( "2023/13/45T25:61:61" ) );
+    }
+
+    /// <summary>
+    /// 测试解析为 DateTime - 未清洗空白的等价性
+    /// </summary>
+    [Fact]
+    public void TestTryParse_DateTime_UncleanWhitespace() {
+        DateTime dateTime = new DateTime( 2023, 1, 15, 12, 34, 56 );
+        DateTime dateOnly = new DateTime( 2023, 1, 15 );
+        Assert.Equal( dateTime, TryParseOrDefault<DateTime>( " 2023-01-15 12:34:56 ", false ) );
+        Assert.Equal( dateOnly, TryParseOrDefault<DateTime>( " 2023-01-15 ", false ) );
+        Assert.Equal( TryParseOrDefault<DateTime>( " 2023-01-15 12:34:56 " ), TryParseOrDefault<DateTime>( " 2023-01-15 12:34:56 ", false ) );
+    }
+
+    /// <summary>
+    /// 测试解析为 DateTime - 8/14 位非全数字输入
+    /// </summary>
+    [Fact]
+    public void TestTryParse_DateTime_NonNumericCompactLength() {
+        string[] cases = [ "abcdefgh", "2023-1-a", "2023-1-a1", " 2023011", "2023011512345a" ];
+        foreach ( string text in cases ) {
+            Assert.Equal( default, TryParseOrDefault<DateTime>( text ) );
+            Assert.Equal( default, TryParseOrDefault<DateTime>( text, false ) );
+        }
+    }
+
+    /// <summary>
     /// 测试解析为 Guid
     /// </summary>
     [Fact]
@@ -1403,7 +1549,7 @@ public class CharSpanParserTest {
         Assert.Null( TryParseOrDefault<Guid?>( "{{6ba7b810-9581-11d1-80b4-00c04fd430c8}}" ) );
         Assert.Null( TryParseOrDefault<Guid?>( "(6ba7b810-9581-11d1-80b4-00c04fd430c8}" ) );
 
-        // 3. 标准 D 格式（当前代码可通过）
+        // 3. 标准 D 格式
         Assert.Equal( testGuid, TryParseOrDefault<Guid?>( rawD ) );
         Assert.Equal( testGuid, TryParseOrDefault<Guid?>( $" {rawD} " ) );
         Assert.Equal( testGuid, TryParseOrDefault<Guid?>( $"\t{rawD}\n" ) );
@@ -1411,22 +1557,22 @@ public class CharSpanParserTest {
         Assert.Equal( testGuid, TryParseOrDefault<Guid?>( $"'{rawD}'" ) );
         Assert.Equal( testGuid, TryParseOrDefault<Guid?>( "6BA7B810-9581-11D1-80B4-00C04FD430C8" ) );
 
-        // 4. 0x / 0X 32位十六进制（当前代码可通过）
+        // 4. 0x / 0X 32位十六进制
         Assert.Equal( testGuid, TryParseOrDefault<Guid?>( raw0x ) );
         Assert.Equal( testGuid, TryParseOrDefault<Guid?>( raw0xUpper ) );
         Assert.Equal( testGuid, TryParseOrDefault<Guid?>( $" {raw0x} " ) );
 
-        // 5. N 无分隔32位纯十六进制（当前代码失败，预期null≠目标Guid）
+        // 5. N 无分隔32位纯十六进制
         Assert.Equal( testGuid, TryParseOrDefault<Guid?>( rawN ) );
         Assert.Equal( testGuid, TryParseOrDefault<Guid?>( rawN.ToUpper() ) );
         Assert.Equal( testGuid, TryParseOrDefault<Guid?>( $" {rawN} " ) );
 
-        // 6. B 大括号格式 {xxx}（当前代码失败）
+        // 6. B 大括号格式 {xxx}
         Assert.Equal( testGuid, TryParseOrDefault<Guid?>( rawB ) );
         Assert.Equal( testGuid, TryParseOrDefault<Guid?>( $" {rawB} " ) );
         Assert.Equal( testGuid, TryParseOrDefault<Guid?>( $"'{rawB}'" ) );
 
-        // 7. P 圆括号格式 (xxx)（当前代码失败）
+        // 7. P 圆括号格式 (xxx)
         Assert.Equal( testGuid, TryParseOrDefault<Guid?>( rawP ) );
         Assert.Equal( testGuid, TryParseOrDefault<Guid?>( $" {rawP} " ) );
 
@@ -1441,11 +1587,90 @@ public class CharSpanParserTest {
         Assert.Equal( empty, TryParseOrDefault<Guid?>( emptyD ) );
         Assert.Equal( empty, TryParseOrDefault<Guid?>( empty0x ) );
 
-        // 空Guid N/B/P 格式（当前代码失败）
+        // 空Guid N/B/P 格式
         Assert.Equal( empty, TryParseOrDefault<Guid?>( emptyN ) );
         Assert.Equal( empty, TryParseOrDefault<Guid?>( emptyB ) );
         Assert.Equal( empty, TryParseOrDefault<Guid?>( emptyP ) );
         Assert.Equal( empty, TryParseOrDefault<Guid?>( $" {emptyN} " ) );
+    }
+
+    /// <summary>
+    /// 测试解析为 Guid - 跳过清洗后引号与 0x 包裹输入应失败
+    /// </summary>
+    [Fact]
+    public void TestTryParse_Guid_UncleanQuotes() {
+        Guid expected = new Guid( "6ba7b810-9581-11d1-80b4-00c04fd430c8" );
+        string d = "6ba7b810-9581-11d1-80b4-00c04fd430c8";
+        string n = "6ba7b810958111d180b400c04fd430c8";
+        string[] cases = [ $"\"{d}\"", $"'{d}'", $"`{d}`", $" \"{d}\" ", $"\"0x{n}\"", $" 0x{n} " ];
+        foreach ( string text in cases ) {
+            Assert.True( CharSpanParser.TryParse<Guid>( text.AsSpan(), true, out Guid cleaned ) );
+            Assert.Equal( expected, cleaned );
+            Assert.False( CharSpanParser.TryParse<Guid>( text.AsSpan(), false, out Guid uncleaned ) );
+            Assert.Equal( Guid.Empty, uncleaned );
+            Assert.False( CharSpanParser.TryParse<Guid?>( text.AsSpan(), false, out Guid? uncleanedNullable ) );
+            Assert.Null( uncleanedNullable );
+        }
+    }
+
+    /// <summary>
+    /// 测试 object 分发命中 Guid 分支
+    /// </summary>
+    [Fact]
+    public void TestTryParse_Guid_Object() {
+        Guid expected = new Guid( "6ba7b810-9581-11d1-80b4-00c04fd430c8" );
+        string d = "6ba7b810-9581-11d1-80b4-00c04fd430c8";
+        string n = "6ba7b810958111d180b400c04fd430c8";
+        string[] cases = [ d, n, "{" + d + "}", "(" + d + ")", "0x" + n, expected.ToString( "X" ), $"\"{d}\"" ];
+        foreach ( string text in cases ) {
+            Assert.True( CharSpanParser.TryParse<object>( text.AsSpan(), out object parsed ) );
+            Guid value = Assert.IsType<Guid>( parsed );
+            Assert.Equal( expected, value );
+        }
+        Assert.True( CharSpanParser.TryParse<object>( $"\"{d}\"".AsSpan(), false, out object uncleaned ) );
+        Assert.False( uncleaned is Guid );
+    }
+
+    /// <summary>
+    /// 测试 X 格式经清洗与泛型链解析
+    /// </summary>
+    [Fact]
+    public void TestTryParse_Guid_XFormat() {
+        Guid expected = new Guid( "6ba7b810-9581-11d1-80b4-00c04fd430c8" );
+        string x = expected.ToString( "X" );
+        string[] cases = [ x, x.ToUpperInvariant(), $" {x} ", $"\"{x}\"" ];
+        foreach ( string text in cases ) {
+            Assert.True( CharSpanParser.TryParse<Guid>( text.AsSpan(), out Guid value ) );
+            Assert.Equal( expected, value );
+            Assert.True( CharSpanParser.TryParse<Guid?>( text.AsSpan(), out Guid? nullable ) );
+            Assert.Equal( (Guid?)expected, nullable );
+        }
+        Assert.False( CharSpanParser.TryParse<Guid>( ( x + "Z" ).AsSpan(), out Guid invalid ) );
+        Assert.Equal( Guid.Empty, invalid );
+    }
+
+    /// <summary>
+    /// 测试 Guid 返回值与全零 Guid 成功路径
+    /// </summary>
+    [Fact]
+    public void TestTryParse_Guid_ReturnValueAndEmptyGuid() {
+        Guid empty = Guid.Empty;
+        string d = "00000000-0000-0000-0000-000000000000";
+        string n = "00000000000000000000000000000000";
+        string[] success = [ d, n, "{" + d + "}", "(" + d + ")", "0x" + n, empty.ToString( "X" ) ];
+        foreach ( string text in success ) {
+            Assert.True( CharSpanParser.TryParse<Guid>( text.AsSpan(), out Guid value ) );
+            Assert.Equal( empty, value );
+            Assert.True( CharSpanParser.TryParse<Guid?>( text.AsSpan(), out Guid? nullable ) );
+            Assert.Equal( (Guid?)empty, nullable );
+        }
+        string[] failure = [ "", " ", "abc", d + "Z", "0x" + n.Substring( 0, 31 ) ];
+        foreach ( string text in failure ) {
+            Assert.False( CharSpanParser.TryParse<Guid>( text.AsSpan(), out Guid value ) );
+            Assert.Equal( Guid.Empty, value );
+            Assert.False( CharSpanParser.TryParse<Guid?>( text.AsSpan(), out Guid? nullable ) );
+            Assert.Null( nullable );
+        }
     }
 
     /// <summary>
@@ -1530,6 +1755,117 @@ public class CharSpanParserTest {
     }
 
     /// <summary>
+    /// 测试解析枚举 - 跳过清洗时带包裹的输入应失败
+    /// </summary>
+    [Fact]
+    public void TestTryParse_Enum_UncleanWhitespace() {
+        Assert.False( CharSpanParser.TryParse<TestStatus>( " Success ".AsSpan(), false, out TestStatus uncleaned ) );
+        Assert.Equal( TestStatus.None, uncleaned );
+        Assert.False( CharSpanParser.TryParse<TestStatus>( "\"Fail\"".AsSpan(), false, out uncleaned ) );
+        Assert.Equal( TestStatus.None, uncleaned );
+        Assert.False( CharSpanParser.TryParse<TestStatus?>( " Running ".AsSpan(), false, out TestStatus? uncleanedNullable ) );
+        Assert.Null( uncleanedNullable );
+        Assert.True( CharSpanParser.TryParse<TestStatus>( " Success ".AsSpan(), true, out TestStatus cleaned ) );
+        Assert.Equal( TestStatus.Success, cleaned );
+    }
+
+    /// <summary>
+    /// 测试解析枚举 - 嵌套引号只剥一层
+    /// </summary>
+    [Fact]
+    public void TestTryParse_Enum_NestedQuotes() {
+        Assert.False( CharSpanParser.TryParse<TestStatus>( "\"\"Running\"\"".AsSpan(), out TestStatus nested ) );
+        Assert.Equal( TestStatus.None, nested );
+        Assert.False( CharSpanParser.TryParse<TestStatus>( "\" 'Running' \"".AsSpan(), out nested ) );
+        Assert.Equal( TestStatus.None, nested );
+        Assert.True( CharSpanParser.TryParse<TestStatus>( "\"Running\"".AsSpan(), out TestStatus single ) );
+        Assert.Equal( TestStatus.Running, single );
+    }
+
+    /// <summary>
+    /// 测试解析枚举 - 成功得零值与失败得默认值的返回值区分
+    /// </summary>
+    [Fact]
+    public void TestTryParse_Enum_ReturnValueAndDefault() {
+        Assert.True( CharSpanParser.TryParse<TestStatus>( "0".AsSpan(), out TestStatus zero ) );
+        Assert.Equal( TestStatus.None, zero );
+        Assert.True( CharSpanParser.TryParse<TestStatus>( "None".AsSpan(), out TestStatus named ) );
+        Assert.Equal( TestStatus.None, named );
+        string[] failures = [ "", "   ", "abc123", "0x1", "44444", "999" ];
+        foreach ( string text in failures ) {
+            Assert.False( CharSpanParser.TryParse<TestStatus>( text.AsSpan(), out TestStatus failed ) );
+            Assert.Equal( TestStatus.None, failed );
+        }
+        Assert.True( CharSpanParser.TryParse<TestStatus?>( "0".AsSpan(), out TestStatus? nullableZero ) );
+        Assert.Equal( TestStatus.None, nullableZero );
+        foreach ( string text in failures ) {
+            Assert.False( CharSpanParser.TryParse<TestStatus?>( text.AsSpan(), out TestStatus? failedNullable ) );
+            Assert.Null( failedNullable );
+        }
+    }
+
+    /// <summary>
+    /// 测试解析枚举 - 数值快路径与八种底层类型经链路入口与 BCL 差分
+    /// </summary>
+    [Fact]
+    public void TestTryParse_Enum_NumericFastPathAndUnderlyingTypes() {
+        static void AssertMatchesBcl<T>( string text ) where T : struct, Enum {
+            bool expectedOk = Enum.TryParse<T>( text, true, out T expected ) && Enum.IsDefined( typeof( T ), expected );
+            Assert.Equal( expectedOk, CharSpanParser.TryParse<T>( text.AsSpan(), out T parsed ) );
+            if ( expectedOk )
+                Assert.Equal( expected, parsed );
+        }
+        string[] texts = [
+            "0", "1", "+1", "-1", "0001", "1,0", "0x1", "1.5", "", "-", "+", "abc",
+            "127", "128", "-128", "-129", "255", "256", "65535", "65536",
+            "2147483647", "2147483648", "-2147483648", "-2147483649",
+            "4294967295", "4294967296",
+            "9223372036854775807", "9223372036854775808",
+            "-9223372036854775808", "-9223372036854775809",
+            "18446744073709551615", "18446744073709551616",
+            "99999999999999999999999999999999999999",
+        ];
+        foreach ( string text in texts ) {
+            AssertMatchesBcl<ByteRangeEnum>( text );
+            AssertMatchesBcl<SByteRangeEnum>( text );
+            AssertMatchesBcl<Int16RangeEnum>( text );
+            AssertMatchesBcl<UInt16RangeEnum>( text );
+            AssertMatchesBcl<Int32RangeEnum>( text );
+            AssertMatchesBcl<UInt32RangeEnum>( text );
+            AssertMatchesBcl<Int64RangeEnum>( text );
+            AssertMatchesBcl<UInt64RangeEnum>( text );
+        }
+    }
+
+    /// <summary>
+    /// 测试解析枚举 - 大名称桶、大小写冲突、非 ASCII、Flags 组合与未注册枚举
+    /// </summary>
+    [Fact]
+    public void TestTryParse_Enum_NameBucketAndEdgeCases() {
+        for ( int i = 1; i <= 16; i++ ) {
+            string name = "Member" + i.ToString( "00" );
+            Assert.True( CharSpanParser.TryParse<EnumBucketLookupTest.LargeLookupEnum>( name.AsSpan(), out var value ) );
+            Assert.Equal( (EnumBucketLookupTest.LargeLookupEnum)i, value );
+            Assert.True( CharSpanParser.TryParse<EnumBucketLookupTest.LargeLookupEnum>( name.ToLowerInvariant().AsSpan(), out value ) );
+            Assert.Equal( (EnumBucketLookupTest.LargeLookupEnum)i, value );
+        }
+        Assert.False( CharSpanParser.TryParse<EnumBucketLookupTest.LargeLookupEnum>( "Member17".AsSpan(), out _ ) );
+        Assert.True( CharSpanParser.TryParse<EnumBucketLookupTest.LargeCaseConflictEnum>( "ALPHA".AsSpan(), out var conflict ) );
+        Assert.Equal( EnumBucketLookupTest.LargeCaseConflictEnum.Alpha, conflict );
+        Assert.False( CharSpanParser.TryParse<EnumBucketLookupTest.LargeLookupEnum>( "Ｍember01".AsSpan(), out _ ) );
+        Assert.True( CharSpanParser.TryParse<TestFlags>( "A, B".AsSpan(), out var flags ) );
+        Assert.Equal( TestFlags.A | TestFlags.B, flags );
+        Assert.False( CharSpanParser.TryParse<IgnoredColor>( "Yellow".AsSpan(), out var ignored ) );
+        Assert.Equal( default( IgnoredColor ), ignored );
+        string longText = new string( 'z', 70_000 );
+        Assert.False( CharSpanParser.TryParse<TestStatus>( longText.AsSpan(), out var longValue ) );
+        Assert.Equal( TestStatus.None, longValue );
+        string longCombination = string.Concat( Enumerable.Repeat( "A, ", 100 ) ) + "B";
+        Assert.True( CharSpanParser.TryParse<TestFlags>( longCombination.AsSpan(), out var longFlags ) );
+        Assert.Equal( TestFlags.A | TestFlags.B, longFlags );
+    }
+
+    /// <summary>
     /// 测试解析为 TimeSpan
     /// </summary>
     [Fact]
@@ -1594,6 +1930,36 @@ public class CharSpanParserTest {
         Assert.Equal( TimeSpan.FromDays( 10 ), TryParseOrDefault<TimeSpan?>( "10" ) );
     }
 
+    /// <summary>
+    /// 测试 TimeSpan 返回值、默认值区分与清洗两态
+    /// </summary>
+    [Fact]
+    public void TestTryParse_TimeSpan_ReturnValueAndDefault() {
+        Assert.True( CharSpanParser.TryParse<TimeSpan>( "0s".AsSpan(), out TimeSpan zero ) );
+        Assert.Equal( TimeSpan.Zero, zero );
+        Assert.True( CharSpanParser.TryParse<TimeSpan>( "10s".AsSpan(), out TimeSpan parsed ) );
+        Assert.Equal( TimeSpan.FromSeconds( 10 ), parsed );
+        string[] failures = [ "", "   ", "abc", "10x", "999999999999999999d" ];
+        foreach ( string text in failures ) {
+            Assert.False( CharSpanParser.TryParse<TimeSpan>( text.AsSpan(), out TimeSpan failed ) );
+            Assert.Equal( TimeSpan.Zero, failed );
+        }
+        Assert.True( CharSpanParser.TryParse<TimeSpan?>( "0s".AsSpan(), out TimeSpan? nullableZero ) );
+        Assert.Equal( TimeSpan.Zero, nullableZero );
+        foreach ( string text in failures ) {
+            Assert.False( CharSpanParser.TryParse<TimeSpan?>( text.AsSpan(), out TimeSpan? failedNullable ) );
+            Assert.Null( failedNullable );
+        }
+        Assert.True( CharSpanParser.TryParse<TimeSpan>( "\"10s\"".AsSpan(), true, out TimeSpan quoted ) );
+        Assert.Equal( TimeSpan.FromSeconds( 10 ), quoted );
+        Assert.False( CharSpanParser.TryParse<TimeSpan>( "\"10s\"".AsSpan(), false, out TimeSpan unclean ) );
+        Assert.Equal( TimeSpan.Zero, unclean );
+        Assert.True( CharSpanParser.TryParse<TimeSpan>( " 10s ".AsSpan(), true, out TimeSpan spacedClean ) );
+        Assert.Equal( TimeSpan.FromSeconds( 10 ), spacedClean );
+        Assert.True( CharSpanParser.TryParse<TimeSpan>( " 10s ".AsSpan(), false, out TimeSpan spacedRaw ) );
+        Assert.Equal( TimeSpan.FromSeconds( 10 ), spacedRaw );
+    }
+
 
     /// <summary>
     /// 测试解析为 byte[] - 空输入和纯空白失败,非空输入返回清洗后的字节副本
@@ -1637,5 +2003,20 @@ public class CharSpanParserTest {
         Assert.IsType<int>( parsed );
         Assert.Equal( 123, parsed );
         Assert.IsType<double>( TryParseOrDefault<object>( "1.5" ) );
+        Assert.IsType<DateTime>( TryParseOrDefault<object>( "2023-01-15" ) );
+        Assert.IsType<DateTime>( TryParseOrDefault<object>( "2023-01-15T12:34:56" ) );
+        Assert.IsType<int>( TryParseOrDefault<object>( "20230115" ) );
+    }
+
+    /// <summary>
+    /// 测试解析为 DateTimeOffset - 时间戳与 DateTime 路径一致
+    /// </summary>
+    [Fact]
+    public void TestTryParse_DateTimeOffset_Timestamp() {
+        Assert.True( CharSpanParser.TryParse<DateTime>( "1698314400".AsSpan(), out DateTime date ) );
+        Assert.True( CharSpanParser.TryParse<DateTimeOffset>( "1698314400".AsSpan(), out DateTimeOffset offset ) );
+        Assert.Equal( date, offset.DateTime );
+        Assert.True( CharSpanParser.TryParse<DateTimeOffset>( "1698314400000".AsSpan(), out DateTimeOffset millisecondOffset ) );
+        Assert.Equal( date, millisecondOffset.DateTime );
     }
 }

@@ -9,11 +9,24 @@ public static class EnumResolvers<T> {
     /// 解析器缓存项
     /// </summary>
     private static readonly Lazy<IEnumResolver<T>> _cache = new( Resolve, LazyThreadSafetyMode.PublicationOnly );
+    /// <summary>
+    /// 已解析的解析器
+    /// </summary>
+    private static IEnumResolver<T> _resolver;
 
     /// <summary>
     /// 枚举解析器
     /// </summary>
-    public static IEnumResolver<T> Resolver => _cache.Value;
+    public static IEnumResolver<T> Resolver {
+        get {
+            IEnumResolver<T> resolver = _resolver;
+            if( resolver == null ) {
+                resolver = _cache.Value;
+                _resolver = resolver;
+            }
+            return resolver;
+        }
+    }
 
     /// <summary>
     /// 从目录解析缓存项

@@ -76,5 +76,17 @@ public class EnumHelperTest {
         Assert.Equal( (Int128)1, longValue );
     }
 
+    /// <summary>
+    /// 测试 UTF-8 回退解析 - 去除首尾空白并拒绝超大输入
+    /// </summary>
+    [Fact]
+    public void TestTryParseUtf8Fallback_TrimsAndRejectsOversize() {
+        IEnumResolver resolver = EnumResolvers<TestColor>.Resolver;
+        string padded = new string( ' ', 5_000 ) + "Green";
+        Assert.True( EnumHelper.TryParseUtf8Fallback( resolver, Encoding.UTF8.GetBytes( padded ), out Int128 paddedValue ) );
+        Assert.Equal( (Int128)2, paddedValue );
+        Assert.False( EnumHelper.TryParseUtf8Fallback( resolver, Encoding.UTF8.GetBytes( new string( 'z', 10_000 ) ), out _ ) );
+    }
+
     #endregion
 }

@@ -14,7 +14,7 @@ public static class EnumHelper {
     /// <summary>
     /// 栈缓冲区上限
     /// </summary>
-    private const int StackAllocThreshold = 256;
+    private const int StackAllocThreshold = 4096;
 
     #endregion
 
@@ -93,19 +93,32 @@ public static class EnumHelper {
         value = default;
         if( resolver == null || input.IsEmpty || input.Length > MaxInputBytes )
             return false;
-        if( input.Length <= StackAllocThreshold ) {
-            Span<char> charBuffer = stackalloc char[input.Length];
-            int written = Encoding.UTF8.GetChars( input, charBuffer );
-            return resolver.TryParseValue( charBuffer.Slice( 0, written ), out value );
-        }
-        char[] poolBuffer = ArrayPool<char>.Shared.Rent( input.Length );
-        try {
-            int written = Encoding.UTF8.GetChars( input, poolBuffer );
-            return resolver.TryParseValue( poolBuffer.AsSpan( 0, written ), out value );
-        }
-        finally {
-            ArrayPool<char>.Shared.Return( poolBuffer );
-        }
+        input = TrimAsciiWhitespace( input );
+        if( input.Length > StackAllocThreshold )
+            return false;
+        Span<char> charBuffer = stackalloc char[input.Length];
+        int written = Encoding.UTF8.GetChars( input, charBuffer );
+        return resolver.TryParseValue( charBuffer.Slice( 0, written ), out value );
+    }
+
+    /// <summary>
+    /// 去除首尾 ASCII 空白
+    /// </summary>
+    private static ReadOnlySpan<byte> TrimAsciiWhitespace( ReadOnlySpan<byte> value ) {
+        int start = 0;
+        int end = value.Length;
+        while( start < end && IsAsciiWhitespace( value[start] ) )
+            start++;
+        while( end > start && IsAsciiWhitespace( value[end - 1] ) )
+            end--;
+        return value.Slice( start, end - start );
+    }
+
+    /// <summary>
+    /// 判断是否为 ASCII 空白字节
+    /// </summary>
+    private static bool IsAsciiWhitespace( byte value ) {
+        return value == (byte)' ' || value == (byte)'\t' || value == (byte)'\n' || value == (byte)'\r';
     }
 
     #endregion

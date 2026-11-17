@@ -99,6 +99,29 @@ public class EnumParserTest {
 
     #endregion
 
+    #region TryParse
+
+    /// <summary>
+    /// 测试解析枚举 - Span 入口清理开关与两参重载等价
+    /// </summary>
+    [Fact]
+    public void TestTryParse_SpanIsClean() {
+        Assert.True( EnumParser.TryParse<TestColor>( " Green ".AsSpan(), out TestColor cleaned ) );
+        Assert.Equal( TestColor.Green, cleaned );
+        Assert.True( EnumParser.TryParse<TestColor>( " Green ".AsSpan(), true, out TestColor explicitCleaned ) );
+        Assert.Equal( cleaned, explicitCleaned );
+        Assert.False( EnumParser.TryParse<TestColor>( " Green ".AsSpan(), false, out TestColor uncleaned ) );
+        Assert.Equal( default( TestColor ), uncleaned );
+        Assert.True( EnumParser.TryParse<TestColor>( "Green"u8, false, out TestColor utf8 ) );
+        Assert.Equal( TestColor.Green, utf8 );
+        Assert.True( EnumParser.TryParse<TestColor>( " Green "u8, out TestColor utf8Cleaned ) );
+        Assert.Equal( TestColor.Green, utf8Cleaned );
+        Assert.False( EnumParser.TryParse<TestColor>( " Green "u8, false, out TestColor utf8Uncleaned ) );
+        Assert.Equal( default( TestColor ), utf8Uncleaned );
+    }
+
+    #endregion
+
     #region TryGetNumericValue
 
     /// <summary>

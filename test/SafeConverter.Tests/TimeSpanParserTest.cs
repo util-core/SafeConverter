@@ -4,7 +4,11 @@ namespace SafeConverter.Tests;
 /// <summary>
 /// 时间跨度解析器测试
 /// </summary>
+[Collection( "ZeroAllocation" )]
 public class TimeSpanParserTest {
+
+    #region TryParse
+
     /// <summary>
     /// 测试空输入与空白输入
     /// </summary>
@@ -183,12 +187,22 @@ public class TimeSpanParserTest {
     }
 
     /// <summary>
-    /// 测试超长字节输入走 ArrayPool 路径
+    /// 测试超长字节输入的解析与栈阈值边界
     /// </summary>
     [Fact]
     public void TestTryParse_ByteOverThreshold() {
         string longInput = "1h" + new string( ' ', 300 );
-        Assert.True( TimeSpanParser.TryParse( Encoding.UTF8.GetBytes( longInput ), out var result ) );
+        Assert.True( TimeSpanParser.TryParse( Encoding.UTF8.GetBytes( longInput ), out TimeSpan result ) );
         Assert.Equal( TimeSpan.FromHours( 1 ), result );
+        Assert.False( TimeSpanParser.TryParse( Encoding.UTF8.GetBytes( new string( 'x', 300 ) ), out TimeSpan asciiLong ) );
+        Assert.Equal( TimeSpan.Zero, asciiLong );
+        Assert.False( TimeSpanParser.TryParse( Encoding.UTF8.GetBytes( new string( 'ａ', 300 ) ), out TimeSpan wideLong ) );
+        Assert.Equal( TimeSpan.Zero, wideLong );
+        Assert.False( TimeSpanParser.TryParse( Encoding.UTF8.GetBytes( new string( 'x', 5000 ) ), out TimeSpan overLimit ) );
+        Assert.Equal( TimeSpan.Zero, overLimit );
+        Assert.False( TimeSpanParser.TryParse( Encoding.UTF8.GetBytes( new string( 'ａ', 5000 ) ), out TimeSpan wideOverLimit ) );
+        Assert.Equal( TimeSpan.Zero, wideOverLimit );
     }
+
+    #endregion
 }

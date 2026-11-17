@@ -272,6 +272,161 @@ public sealed class EnumResolverGenerator : IIncrementalGenerator {
     private const string GeneratedFileExtension = ".g.cs";
 
     /// <summary>
+    /// 名称桶启用分桶查找的最小成员数
+    /// </summary>
+    private const int NameBucketThreshold = 8;
+
+    /// <summary>
+    /// 枚举数值文本快速解析辅助类
+    /// </summary>
+    private const string NumericHelperSource = @"
+/// <summary>
+/// 枚举数值文本快速解析
+/// </summary>
+internal static class EnumNumericParser {
+    /// <summary>
+    /// 解析 char 整数
+    /// </summary>
+    public static bool TryParseInt32( ReadOnlySpan<char> input, out int value ) {
+        value = 0;
+        if( input.IsEmpty )
+            return false;
+        int index = 0;
+        bool negative = false;
+        char first = input[0];
+        if( first == '-' ) {
+            negative = true;
+            index = 1;
+        }
+        else if( first == '+' ) {
+            index = 1;
+        }
+        ulong limit = negative ? 2147483648UL : int.MaxValue;
+        ulong accumulator = 0;
+        int start = index;
+        for( ; index < input.Length; index++ ) {
+            uint digit = (uint)( input[index] - '0' );
+            if( digit > 9 )
+                return false;
+            accumulator = accumulator * 10 + digit;
+            if( accumulator > limit )
+                return false;
+        }
+        if( index == start )
+            return false;
+        value = negative ? (int)( -(long)accumulator ) : (int)accumulator;
+        return true;
+    }
+
+    /// <summary>
+    /// 解析 char 长整数
+    /// </summary>
+    public static bool TryParseInt64( ReadOnlySpan<char> input, out long value ) {
+        value = 0;
+        if( input.IsEmpty )
+            return false;
+        int index = 0;
+        bool negative = false;
+        char first = input[0];
+        if( first == '-' ) {
+            negative = true;
+            index = 1;
+        }
+        else if( first == '+' ) {
+            index = 1;
+        }
+        ulong limit = negative ? 9223372036854775808UL : long.MaxValue;
+        ulong accumulator = 0;
+        int start = index;
+        for( ; index < input.Length; index++ ) {
+            uint digit = (uint)( input[index] - '0' );
+            if( digit > 9 )
+                return false;
+            if( accumulator > 1844674407370955161UL || ( accumulator == 1844674407370955161UL && digit > 5 ) )
+                return false;
+            accumulator = accumulator * 10 + digit;
+            if( accumulator > limit )
+                return false;
+        }
+        if( index == start )
+            return false;
+        value = negative ? unchecked( (long)( 0UL - accumulator ) ) : (long)accumulator;
+        return true;
+    }
+
+    /// <summary>
+    /// 解析 UTF-8 整数
+    /// </summary>
+    public static bool TryParseInt32( ReadOnlySpan<byte> input, out int value ) {
+        value = 0;
+        if( input.IsEmpty )
+            return false;
+        int index = 0;
+        bool negative = false;
+        byte first = input[0];
+        if( first == (byte)'-' ) {
+            negative = true;
+            index = 1;
+        }
+        else if( first == (byte)'+' ) {
+            index = 1;
+        }
+        ulong limit = negative ? 2147483648UL : int.MaxValue;
+        ulong accumulator = 0;
+        int start = index;
+        for( ; index < input.Length; index++ ) {
+            uint digit = (uint)( input[index] - (byte)'0' );
+            if( digit > 9 )
+                return false;
+            accumulator = accumulator * 10 + digit;
+            if( accumulator > limit )
+                return false;
+        }
+        if( index == start )
+            return false;
+        value = negative ? (int)( -(long)accumulator ) : (int)accumulator;
+        return true;
+    }
+
+    /// <summary>
+    /// 解析 UTF-8 长整数
+    /// </summary>
+    public static bool TryParseInt64( ReadOnlySpan<byte> input, out long value ) {
+        value = 0;
+        if( input.IsEmpty )
+            return false;
+        int index = 0;
+        bool negative = false;
+        byte first = input[0];
+        if( first == (byte)'-' ) {
+            negative = true;
+            index = 1;
+        }
+        else if( first == (byte)'+' ) {
+            index = 1;
+        }
+        ulong limit = negative ? 9223372036854775808UL : long.MaxValue;
+        ulong accumulator = 0;
+        int start = index;
+        for( ; index < input.Length; index++ ) {
+            uint digit = (uint)( input[index] - (byte)'0' );
+            if( digit > 9 )
+                return false;
+            if( accumulator > 1844674407370955161UL || ( accumulator == 1844674407370955161UL && digit > 5 ) )
+                return false;
+            accumulator = accumulator * 10 + digit;
+            if( accumulator > limit )
+                return false;
+        }
+        if( index == start )
+            return false;
+        value = negative ? unchecked( (long)( 0UL - accumulator ) ) : (long)accumulator;
+        return true;
+    }
+}
+";
+
+    /// <summary>
     /// 生成枚举解析器实现与模块初始化器,同一枚举只生成一次,被忽略的枚举跳过
     /// </summary>
     private static void Generate( SourceProductionContext context, CompilationIndex index, EnumInfoCollection collection, EnumResolverIgnoreFilter.IgnorePatterns patterns ) {
@@ -306,6 +461,7 @@ public sealed class EnumResolverGenerator : IIncrementalGenerator {
             GeneratedSource.AppendInitializer( initializer, EnumResolverNames.InitializerClass,
                 "枚举解析器源生成初始化器", "注册枚举解析器", registrations );
             context.AddSource( EnumResolverNames.InitializerClass + GeneratedFileExtension, SourceText.From( Wrap( initializer.ToString(), fileScope.Imports ), Encoding.UTF8 ) );
+            context.AddSource( "EnumNumericParser" + GeneratedFileExtension, SourceText.From( Wrap( NumericHelperSource, fileScope.Imports ), Encoding.UTF8 ) );
         }
         catch( Exception exception ) {
             context.ReportDiagnostic( Diagnostic.Create( GenerationFailed, Location.None, "<unknown>", exception.Message ) );
@@ -570,13 +726,12 @@ public sealed class EnumResolverGenerator : IIncrementalGenerator {
         if( buckets.Length > 0 ) {
             builder.AppendLine( "        switch( input.Length ) {" );
             foreach( var bucket in buckets ) {
+                var members = bucket.OrderBy( member => ToUnsignedSortKey( member.Value ) ).ToArray();
                 builder.AppendLine( $"        case {bucket.Key}:" );
-                foreach( var member in bucket.OrderBy( member => ToUnsignedSortKey( member.Value ) ) ) {
-                    builder.AppendLine( $"            if( input.Equals( {DefaultValueFormatter.Quote( member.Name )}, {stringComparisonRef}.OrdinalIgnoreCase ) ) {{" );
-                    builder.AppendLine( $"                value = ({int128Ref})({underlyingRef}){enumRef}.{MemberReference( member.Name )};" );
-                    builder.AppendLine( "                return true;" );
-                    builder.AppendLine( "            }" );
-                }
+                if( members.Length >= NameBucketThreshold && TryChooseDiscriminator( members, out int position ) )
+                    AppendNameDiscriminatedChar( builder, enumRef, underlyingRef, int128Ref, stringComparisonRef, members, position );
+                else
+                    AppendNameLinearChar( builder, enumRef, underlyingRef, int128Ref, stringComparisonRef, members, "            " );
                 builder.AppendLine( "            break;" );
             }
             builder.AppendLine( "        }" );
@@ -598,13 +753,14 @@ public sealed class EnumResolverGenerator : IIncrementalGenerator {
         if( buckets.Length > 0 ) {
             builder.AppendLine( "        switch( input.Length ) {" );
             foreach( var bucket in buckets ) {
+                var members = bucket.OrderBy( member => ToUnsignedSortKey( member.Value ) ).ToArray();
                 builder.AppendLine( $"        case {bucket.Key}:" );
-                foreach( var member in bucket.OrderBy( member => ToUnsignedSortKey( member.Value ) ) ) {
-                    builder.AppendLine( $"            if( {enumHelperRef}.EqualsAsciiIgnoreCase( input, {DefaultValueFormatter.Quote( member.Name )}u8 ) ) {{" );
-                    builder.AppendLine( $"                value = ({int128Ref})({underlyingRef}){enumRef}.{MemberReference( member.Name )};" );
-                    builder.AppendLine( "                return true;" );
-                    builder.AppendLine( "            }" );
-                }
+                if( members.Length >= NameBucketThreshold
+                    && members.All( member => IsAsciiName( member ) )
+                    && TryChooseDiscriminator( members, out int position ) )
+                    AppendNameDiscriminatedUtf8( builder, enumRef, underlyingRef, int128Ref, enumHelperRef, members, position );
+                else
+                    AppendNameLinearUtf8( builder, enumRef, underlyingRef, int128Ref, enumHelperRef, members, "            " );
                 builder.AppendLine( "            break;" );
             }
             builder.AppendLine( "        }" );
@@ -612,6 +768,149 @@ public sealed class EnumResolverGenerator : IIncrementalGenerator {
         builder.AppendLine( "        value = default;" );
         builder.AppendLine( "        return false;" );
         builder.AppendLine( "    }" );
+    }
+
+    /// <summary>
+    /// 生成 char 名称线性比较
+    /// </summary>
+    private static void AppendNameLinearChar( StringBuilder builder, string enumRef, string underlyingRef, string int128Ref,
+            string stringComparisonRef, IEnumerable<EnumMember> members, string indent ) {
+        foreach( var member in members ) {
+            builder.AppendLine( $"{indent}if( input.Equals( {DefaultValueFormatter.Quote( member.Name )}, {stringComparisonRef}.OrdinalIgnoreCase ) ) {{" );
+            builder.AppendLine( $"{indent}    value = ({int128Ref})({underlyingRef}){enumRef}.{MemberReference( member.Name )};" );
+            builder.AppendLine( $"{indent}    return true;" );
+            builder.AppendLine( $"{indent}}}" );
+        }
+    }
+
+    /// <summary>
+    /// 生成 UTF-8 名称线性比较
+    /// </summary>
+    private static void AppendNameLinearUtf8( StringBuilder builder, string enumRef, string underlyingRef, string int128Ref,
+            string enumHelperRef, IEnumerable<EnumMember> members, string indent ) {
+        foreach( var member in members ) {
+            builder.AppendLine( $"{indent}if( {enumHelperRef}.EqualsAsciiIgnoreCase( input, {DefaultValueFormatter.Quote( member.Name )}u8 ) ) {{" );
+            builder.AppendLine( $"{indent}    value = ({int128Ref})({underlyingRef}){enumRef}.{MemberReference( member.Name )};" );
+            builder.AppendLine( $"{indent}    return true;" );
+            builder.AppendLine( $"{indent}}}" );
+        }
+    }
+
+    /// <summary>
+    /// 生成 char 名称分桶比较
+    /// </summary>
+    private static void AppendNameDiscriminatedChar( StringBuilder builder, string enumRef, string underlyingRef, string int128Ref,
+            string stringComparisonRef, EnumMember[] members, int position ) {
+        builder.AppendLine( $"            char key = input[{position}];" );
+        builder.AppendLine( "            if( (uint)( key - 'a' ) <= 25 )" );
+        builder.AppendLine( "                key = (char)( key - 32 );" );
+        builder.AppendLine( "            else if( key >= (char)128 )" );
+        builder.AppendLine( "                key = char.ToUpperInvariant( key );" );
+        builder.AppendLine( "            switch( key ) {" );
+        foreach( var group in members.GroupBy( member => AsciiUpper( member.Name[position] ) ).OrderBy( group => group.Key ) ) {
+            builder.AppendLine( $"            case {CharLiteral( group.Key )}:" );
+            AppendNameLinearChar( builder, enumRef, underlyingRef, int128Ref, stringComparisonRef, group, "                " );
+            builder.AppendLine( "                break;" );
+        }
+        builder.AppendLine( "            }" );
+    }
+
+    /// <summary>
+    /// 生成 UTF-8 名称分桶比较
+    /// </summary>
+    private static void AppendNameDiscriminatedUtf8( StringBuilder builder, string enumRef, string underlyingRef, string int128Ref,
+            string enumHelperRef, EnumMember[] members, int position ) {
+        builder.AppendLine( $"            byte key = input[{position}];" );
+        builder.AppendLine( "            if( (uint)( key - 'A' ) <= 25 )" );
+        builder.AppendLine( "                key = (byte)( key + 32 );" );
+        builder.AppendLine( "            switch( key ) {" );
+        foreach( var group in members.GroupBy( member => AsciiLower( member.Name[position] ) ).OrderBy( group => group.Key ) ) {
+            builder.AppendLine( $"            case (byte){CharLiteral( group.Key )}:" );
+            AppendNameLinearUtf8( builder, enumRef, underlyingRef, int128Ref, enumHelperRef, group, "                " );
+            builder.AppendLine( "                break;" );
+        }
+        builder.AppendLine( "            }" );
+    }
+
+    /// <summary>
+    /// 选择名称桶内区分度最高的 ASCII 字符位置
+    /// </summary>
+    private static bool TryChooseDiscriminator( EnumMember[] members, out int position ) {
+        position = -1;
+        int length = members[0].Name.Length;
+        int bestMaxGroup = int.MaxValue;
+        int bestDistinct = 0;
+        for( int candidate = 0; candidate < length; candidate++ ) {
+            var counts = new Dictionary<char, int>();
+            bool ascii = true;
+            foreach( var member in members ) {
+                char value = member.Name[candidate];
+                if( value >= 128 ) {
+                    ascii = false;
+                    break;
+                }
+                char key = AsciiLower( value );
+                counts.TryGetValue( key, out int count );
+                counts[key] = count + 1;
+            }
+            if( ascii == false || counts.Count < 2 )
+                continue;
+            int maxGroup = 0;
+            foreach( var count in counts.Values ) {
+                if( count > maxGroup )
+                    maxGroup = count;
+            }
+            if( maxGroup < bestMaxGroup || ( maxGroup == bestMaxGroup && counts.Count > bestDistinct ) ) {
+                bestMaxGroup = maxGroup;
+                bestDistinct = counts.Count;
+                position = candidate;
+            }
+        }
+        return position >= 0;
+    }
+
+    /// <summary>
+    /// 名称是否全为 ASCII
+    /// </summary>
+    private static bool IsAsciiName( EnumMember member ) {
+        foreach( char value in member.Name ) {
+            if( value >= 128 )
+                return false;
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// ASCII 小写折叠
+    /// </summary>
+    private static char AsciiLower( char value ) {
+        return value >= 'A' && value <= 'Z' ? (char)( value + 32 ) : value;
+    }
+
+    /// <summary>
+    /// ASCII 大写折叠
+    /// </summary>
+    private static char AsciiUpper( char value ) {
+        return value >= 'a' && value <= 'z' ? (char)( value - 32 ) : value;
+    }
+
+    /// <summary>
+    /// char 字面量
+    /// </summary>
+    private static string CharLiteral( char value ) {
+        if( value == '\'' )
+            return "'\\''";
+        if( value == '\\' )
+            return "'\\\\'";
+        if( value == '\0' )
+            return "'\\0'";
+        if( value == '\n' )
+            return "'\\n'";
+        if( value == '\r' )
+            return "'\\r'";
+        if( value == '\t' )
+            return "'\\t'";
+        return "'" + value + "'";
     }
 
     /// <summary>
@@ -687,6 +986,7 @@ public sealed class EnumResolverGenerator : IIncrementalGenerator {
         builder.AppendLine( "    /// 解析底层类型数值" );
         builder.AppendLine( "    /// </summary>" );
         builder.AppendLine( $"    private bool TryParseNumeric( {readOnlySpanRef}<char> input, out {int128Ref} value ) {{" );
+        AppendFastNumeric( builder, underlyingRef );
         builder.AppendLine( $"        if( {underlyingRef}.TryParse( input, {numberStylesRef}.Integer, {cultureInfoRef}.InvariantCulture, out {underlyingRef} numeric ) ) {{" );
         builder.AppendLine( "            value = numeric;" );
         builder.AppendLine( "            return true;" );
@@ -705,6 +1005,7 @@ public sealed class EnumResolverGenerator : IIncrementalGenerator {
         builder.AppendLine( "    /// 解析底层类型数值" );
         builder.AppendLine( "    /// </summary>" );
         builder.AppendLine( $"    private bool TryParseNumeric( {readOnlySpanRef}<byte> input, out {int128Ref} value ) {{" );
+        AppendFastNumeric( builder, underlyingRef );
         builder.AppendLine( $"        if( {utf8ParserRef}.TryParse( input, out {underlyingRef} numeric, out int consumed ) && consumed == input.Length ) {{" );
         builder.AppendLine( "            value = numeric;" );
         builder.AppendLine( "            return true;" );
@@ -712,6 +1013,44 @@ public sealed class EnumResolverGenerator : IIncrementalGenerator {
         builder.AppendLine( "        value = default;" );
         builder.AppendLine( "        return false;" );
         builder.AppendLine( "    }" );
+    }
+
+    /// <summary>
+    /// 生成数值快路径:ASCII 符号与数字直接解析,其余输入回退 BCL
+    /// </summary>
+    private static void AppendFastNumeric( StringBuilder builder, string underlyingRef ) {
+        string method;
+        string type;
+        if( underlyingRef is "int" or "short" or "sbyte" or "byte" or "ushort" ) {
+            method = "TryParseInt32";
+            type = "int";
+        }
+        else if( underlyingRef is "long" or "uint" or "ulong" ) {
+            method = "TryParseInt64";
+            type = "long";
+        }
+        else {
+            return;
+        }
+        builder.AppendLine( $"        if( EnumNumericParser.{method}( input, out {type} fast ) ) {{" );
+        string range = underlyingRef switch {
+            "short" => "fast < short.MinValue || fast > short.MaxValue",
+            "sbyte" => "fast < sbyte.MinValue || fast > sbyte.MaxValue",
+            "byte" => "fast < 0 || fast > byte.MaxValue",
+            "ushort" => "fast < 0 || fast > ushort.MaxValue",
+            "uint" => "fast < 0 || fast > uint.MaxValue",
+            "ulong" => "fast < 0",
+            _ => null,
+        };
+        if( range != null ) {
+            builder.AppendLine( $"            if( {range} ) {{" );
+            builder.AppendLine( "                value = default;" );
+            builder.AppendLine( "                return false;" );
+            builder.AppendLine( "            }" );
+        }
+        builder.AppendLine( "            value = fast;" );
+        builder.AppendLine( "            return true;" );
+        builder.AppendLine( "        }" );
     }
 
     /// <summary>

@@ -62,6 +62,12 @@ public static class ByteSpanParser {
             result = default;
             return false;
         }
+        if( typeof( T ) == typeof( string ) ) {
+            result = GenericTypeConverter.FromString<T>( Encoding.UTF8.GetString( input ) );
+            return true;
+        }
+        if( typeof( T ) == typeof( object ) )
+            return TryParseObject( input, out result );
         if ( typeof( T ) == typeof( int ) || typeof( T ) == typeof( int? ) )
             return TryParseInt( input, out result );
         if ( typeof( T ) == typeof( long ) || typeof( T ) == typeof( long? ) )
@@ -74,10 +80,6 @@ public static class ByteSpanParser {
             return TryParseDateTime( input, out result );
         if ( typeof( T ) == typeof( Guid ) || typeof( T ) == typeof( Guid? ) )
             return TryParseGuid( input, out result );
-        if( typeof( T ) == typeof( string ) )
-            return TryParseString( input, out result );
-        if( typeof( T ) == typeof( object ) )
-            return TryParseObject( input, out result );
         if( typeof( T ) == typeof( decimal ) || typeof( T ) == typeof( decimal? ) )
             return TryParseDecimal( input, out result );
         if ( TypeMeta<T>.IsEnum )
@@ -221,31 +223,40 @@ public static class ByteSpanParser {
     /// </summary>
     private static bool TryParseByte<T>( ReadOnlySpan<byte> value, out T result, bool truncateFraction = true ) {
         result = default;
-        if ( AsciiNumberParser.TryParse( value, byte.MaxValue, out ulong digits ) ) {
-            result = GenericTypeConverter.FromByte<T>( (byte)digits );
-            return true;
-        }
-        byte resultValue;
-        if ( byte.TryParse( value, IntegerStyle, InvariantCulture, out resultValue ) ) {
-            result = GenericTypeConverter.FromByte<T>( resultValue );
-            return true;
-        }
-        if ( Validation.IsHexPrefix( value ) ) {
-            var hexSpan = value.Slice( 2 );
-            if ( byte.TryParse( hexSpan, HexStyle, InvariantCulture, out resultValue ) ) {
-                result = GenericTypeConverter.FromByte<T>( resultValue );
-                return true;
-            }
-        }
-        if ( truncateFraction == false )
-            return false;
-        if ( AsciiNumberParser.TryGetIntegerPart( value, out ReadOnlySpan<byte> byteInteger ) == false )
-            return false;
-        if ( byte.TryParse( byteInteger, IntegerStyle, InvariantCulture, out resultValue ) ) {
+        if ( TryParseByteCore( value, out byte resultValue, truncateFraction ) ) {
             result = GenericTypeConverter.FromByte<T>( resultValue );
             return true;
         }
         return false;
+    }
+
+    /// <summary>
+    /// 解析为 byte 类型核心
+    /// </summary>
+    private static bool TryParseByteCore( ReadOnlySpan<byte> value, out byte result, bool truncateFraction = true ) {
+        IntParseStatus status = AsciiNumberParser.TryParseByte( value, truncateFraction, out result );
+        if( status == IntParseStatus.Success )
+            return true;
+        if( status == IntParseStatus.Overflow || status == IntParseStatus.Invalid )
+            return false;
+        if( status == IntParseStatus.Grouped ) {
+            status = AsciiNumberParser.TryParseByteGrouped( value, truncateFraction, out result );
+            if( status == IntParseStatus.Success )
+                return true;
+            if( status == IntParseStatus.Overflow )
+                return false;
+        }
+        if ( Validation.IsHexPrefix( value ) ) {
+            var hexSpan = value.Slice( 2 );
+            return byte.TryParse( hexSpan, HexStyle, InvariantCulture, out result );
+        }
+        if ( byte.TryParse( value, IntegerStyle, InvariantCulture, out result ) )
+            return true;
+        if ( truncateFraction == false )
+            return false;
+        if ( AsciiNumberParser.TryGetIntegerPart( value, out ReadOnlySpan<byte> byteInteger ) == false )
+            return false;
+        return byte.TryParse( byteInteger, IntegerStyle, InvariantCulture, out result );
     }
 
     /// <summary>
@@ -253,27 +264,7 @@ public static class ByteSpanParser {
     /// </summary>
     private static bool TryParseShort<T>( ReadOnlySpan<byte> value, out T result, bool truncateFraction = true ) {
         result = default;
-        if ( AsciiNumberParser.TryParse( value, (ulong)short.MaxValue, out ulong digits ) ) {
-            result = GenericTypeConverter.FromShort<T>( (short)digits );
-            return true;
-        }
-        short resultValue;
-        if ( short.TryParse( value, IntegerStyle, InvariantCulture, out resultValue ) ) {
-            result = GenericTypeConverter.FromShort<T>( resultValue );
-            return true;
-        }
-        if ( Validation.IsHexPrefix( value ) ) {
-            var hexSpan = value.Slice( 2 );
-            if ( short.TryParse( hexSpan, HexStyle, InvariantCulture, out resultValue ) ) {
-                result = GenericTypeConverter.FromShort<T>( resultValue );
-                return true;
-            }
-        }
-        if ( truncateFraction == false )
-            return false;
-        if ( AsciiNumberParser.TryGetIntegerPart( value, out ReadOnlySpan<byte> shortInteger ) == false )
-            return false;
-        if ( short.TryParse( shortInteger, IntegerStyle, InvariantCulture, out resultValue ) ) {
+        if ( TryParseShortCore( value, out short resultValue, truncateFraction ) ) {
             result = GenericTypeConverter.FromShort<T>( resultValue );
             return true;
         }
@@ -281,35 +272,73 @@ public static class ByteSpanParser {
     }
 
     /// <summary>
+    /// 解析为 short 类型核心
+    /// </summary>
+    private static bool TryParseShortCore( ReadOnlySpan<byte> value, out short result, bool truncateFraction = true ) {
+        IntParseStatus status = AsciiNumberParser.TryParseInt16( value, truncateFraction, out result );
+        if( status == IntParseStatus.Success )
+            return true;
+        if( status == IntParseStatus.Overflow || status == IntParseStatus.Invalid )
+            return false;
+        if( status == IntParseStatus.Grouped ) {
+            status = AsciiNumberParser.TryParseInt16Grouped( value, truncateFraction, out result );
+            if( status == IntParseStatus.Success )
+                return true;
+            if( status == IntParseStatus.Overflow )
+                return false;
+        }
+        if ( Validation.IsHexPrefix( value ) ) {
+            var hexSpan = value.Slice( 2 );
+            return short.TryParse( hexSpan, HexStyle, InvariantCulture, out result );
+        }
+        if ( short.TryParse( value, IntegerStyle, InvariantCulture, out result ) )
+            return true;
+        if ( truncateFraction == false )
+            return false;
+        if ( AsciiNumberParser.TryGetIntegerPart( value, out ReadOnlySpan<byte> shortInteger ) == false )
+            return false;
+        return short.TryParse( shortInteger, IntegerStyle, InvariantCulture, out result );
+    }
+
+    /// <summary>
     /// 解析为 ushort 类型
     /// </summary>
     private static bool TryParseUShort<T>( ReadOnlySpan<byte> value, out T result, bool truncateFraction = true ) {
         result = default;
-        if ( AsciiNumberParser.TryParse( value, ushort.MaxValue, out ulong digits ) ) {
-            result = GenericTypeConverter.FromUShort<T>( (ushort)digits );
-            return true;
-        }
-        ushort resultValue;
-        if ( ushort.TryParse( value, IntegerStyle, InvariantCulture, out resultValue ) ) {
-            result = GenericTypeConverter.FromUShort<T>( resultValue );
-            return true;
-        }
-        if ( Validation.IsHexPrefix( value ) ) {
-            var hexSpan = value.Slice( 2 );
-            if ( ushort.TryParse( hexSpan, HexStyle, InvariantCulture, out resultValue ) ) {
-                result = GenericTypeConverter.FromUShort<T>( resultValue );
-                return true;
-            }
-        }
-        if ( truncateFraction == false )
-            return false;
-        if ( AsciiNumberParser.TryGetIntegerPart( value, out ReadOnlySpan<byte> ushortInteger ) == false )
-            return false;
-        if ( ushort.TryParse( ushortInteger, IntegerStyle, InvariantCulture, out resultValue ) ) {
+        if ( TryParseUShortCore( value, out ushort resultValue, truncateFraction ) ) {
             result = GenericTypeConverter.FromUShort<T>( resultValue );
             return true;
         }
         return false;
+    }
+
+    /// <summary>
+    /// 解析为 ushort 类型核心
+    /// </summary>
+    private static bool TryParseUShortCore( ReadOnlySpan<byte> value, out ushort result, bool truncateFraction = true ) {
+        IntParseStatus status = AsciiNumberParser.TryParseUInt16( value, truncateFraction, out result );
+        if( status == IntParseStatus.Success )
+            return true;
+        if( status == IntParseStatus.Overflow || status == IntParseStatus.Invalid )
+            return false;
+        if( status == IntParseStatus.Grouped ) {
+            status = AsciiNumberParser.TryParseUInt16Grouped( value, truncateFraction, out result );
+            if( status == IntParseStatus.Success )
+                return true;
+            if( status == IntParseStatus.Overflow )
+                return false;
+        }
+        if ( Validation.IsHexPrefix( value ) ) {
+            var hexSpan = value.Slice( 2 );
+            return ushort.TryParse( hexSpan, HexStyle, InvariantCulture, out result );
+        }
+        if ( ushort.TryParse( value, IntegerStyle, InvariantCulture, out result ) )
+            return true;
+        if ( truncateFraction == false )
+            return false;
+        if ( AsciiNumberParser.TryGetIntegerPart( value, out ReadOnlySpan<byte> ushortInteger ) == false )
+            return false;
+        return ushort.TryParse( ushortInteger, IntegerStyle, InvariantCulture, out result );
     }
 
     /// <summary>
@@ -489,7 +518,13 @@ public static class ByteSpanParser {
     /// </summary>
     private static bool TryParseDecimal<T>( ReadOnlySpan<byte> value, out T result ) {
         result = default;
-        decimal resultValue;
+        DecimalParseStatus status = AsciiNumberParser.TryParseDecimalSimple( value, out decimal resultValue );
+        if ( status == DecimalParseStatus.Success ) {
+            result = GenericTypeConverter.FromDecimal<T>( resultValue );
+            return true;
+        }
+        if ( status == DecimalParseStatus.Invalid )
+            return false;
         if ( decimal.TryParse( value, DecimalStyle, InvariantCulture, out resultValue ) ) {
             result = GenericTypeConverter.FromDecimal<T>( resultValue );
             return true;
@@ -608,11 +643,37 @@ public static class ByteSpanParser {
         result = default;
         if ( typeof( T ) != typeof( DateTimeOffset ) && typeof( T ) != typeof( DateTimeOffset? ) )
             return false;
-        if ( TryParseUnixTimestamp( value, out DateTime date ) ) {
-            DateTimeOffset offset = new DateTimeOffset( TimeConvert.Normalize( date ) );
-            result = GenericTypeConverter.FromDateTimeOffset<T>( offset );
+        if ( TryParseDateTimeOffsetCore( value, out DateTimeOffset dateTimeOffset ) ) {
+            result = GenericTypeConverter.FromDateTimeOffset<T>( dateTimeOffset );
             return true;
         }
+        return false;
+    }
+
+    /// <summary>
+    /// 解析为 DateTimeOffset 类型核心逻辑
+    /// </summary>
+    private static bool TryParseDateTimeOffsetCore( ReadOnlySpan<byte> value, out DateTimeOffset result ) {
+        result = default;
+        if ( TryParseUnixTimestamp( value, out DateTime date ) ) {
+            result = new DateTimeOffset( TimeConvert.Normalize( date ) );
+            return true;
+        }
+        bool isCompact = value.Length == 8 || value.Length == 14;
+        if ( isCompact && DateTextParser.TryParseCompact( value, out date ) )
+            return TimeConvert.TryNormalizeLocal( date, out result );
+        if ( DateTextParser.TryParseIsoOffset( value, out date, out TimeSpan offset ) )
+            return TimeConvert.TryNormalizeOffset( date, offset, out result );
+        if ( DateTextParser.IsIsoOffsetStructure( value ) )
+            return false;
+        if ( DateTextParser.TryParseIso( value, out date ) )
+            return TimeConvert.TryNormalizeLocal( date, out result );
+        if ( DateTextParser.IsIsoDateTimeStructure( value ) )
+            return false;
+        if ( DateTextParser.TryParseIsoDate( value, out date ) )
+            return TimeConvert.TryNormalizeLocal( date, out result );
+        if ( DateTextParser.IsIsoDateStructure( value ) )
+            return false;
         int maxCharCount = value.Length;
         if ( maxCharCount > StackAllocThreshold )
             return false;
@@ -620,11 +681,11 @@ public static class ByteSpanParser {
         int written = System.Text.Encoding.UTF8.GetChars( value, buffer );
         ReadOnlySpan<char> charSpan = buffer.Slice( 0, written );
         if ( DateTimeOffset.TryParse( charSpan, InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out DateTimeOffset dateTimeOffset ) ) {
-            result = GenericTypeConverter.FromDateTimeOffset<T>( TimeConvert.Normalize( dateTimeOffset ) );
+            result = TimeConvert.Normalize( dateTimeOffset );
             return true;
         }
         if ( DateTimeOffset.TryParseExact( charSpan, DatePatterns, InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out dateTimeOffset ) ) {
-            result = GenericTypeConverter.FromDateTimeOffset<T>( TimeConvert.Normalize( dateTimeOffset ) );
+            result = TimeConvert.Normalize( dateTimeOffset );
             return true;
         }
         return false;
@@ -637,6 +698,33 @@ public static class ByteSpanParser {
         result = default;
         if ( typeof( T ) != typeof( DateOnly ) && typeof( T ) != typeof( DateOnly? ) )
             return false;
+        if ( TryParseDateOnlyCore( value, out DateOnly dateOnly ) ) {
+            result = GenericTypeConverter.FromDateOnly<T>( dateOnly );
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// 解析为 DateOnly 类型核心逻辑
+    /// </summary>
+    private static bool TryParseDateOnlyCore( ReadOnlySpan<byte> value, out DateOnly result ) {
+        result = default;
+        int length = value.Length;
+        if ( ( length == 8 || length == 14 ) && DateTextParser.TryParseCompactDateOnly( value, out result ) )
+            return true;
+        if ( DateTextParser.TryParseIsoDateOnly( value, out result ) )
+            return true;
+        if ( DateTextParser.IsIsoDateStructure( value ) )
+            return false;
+        if ( length == 19 ) {
+            if ( ( value[10] | 0x20 ) == (byte)'t' && DateTextParser.TryParseIso( value, out DateTime dateTime ) ) {
+                result = DateOnly.FromDateTime( dateTime );
+                return true;
+            }
+            if ( DateTextParser.IsIsoDateTimeStructure( value ) )
+                return false;
+        }
         int maxCharCount = value.Length;
         if ( maxCharCount > StackAllocThreshold )
             return false;
@@ -644,11 +732,11 @@ public static class ByteSpanParser {
         int written = System.Text.Encoding.UTF8.GetChars( value, buffer );
         ReadOnlySpan<char> charSpan = buffer.Slice( 0, written );
         if ( DateOnly.TryParse( charSpan, InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out DateOnly dateOnly ) ) {
-            result = GenericTypeConverter.FromDateOnly<T>( dateOnly );
+            result = dateOnly;
             return true;
         }
         if ( DateOnly.TryParseExact( charSpan, DatePatterns, InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out dateOnly ) ) {
-            result = GenericTypeConverter.FromDateOnly<T>( dateOnly );
+            result = dateOnly;
             return true;
         }
         return false;
@@ -661,14 +749,40 @@ public static class ByteSpanParser {
         result = default;
         if ( typeof( T ) != typeof( TimeOnly ) && typeof( T ) != typeof( TimeOnly? ) )
             return false;
+        if ( TryParseTimeOnlyCore( value, out TimeOnly timeOnly ) ) {
+            result = GenericTypeConverter.FromTimeOnly<T>( timeOnly );
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// 解析为 TimeOnly 类型核心逻辑
+    /// </summary>
+    private static bool TryParseTimeOnlyCore( ReadOnlySpan<byte> value, out TimeOnly result ) {
+        result = default;
+        int length = value.Length;
+        if ( length == 19 && ( value[10] | 0x20 ) == (byte)'t' && DateTextParser.TryParseIso( value, out DateTime dateTime ) ) {
+            result = TimeOnly.FromDateTime( dateTime );
+            return true;
+        }
+        if ( length == 19 && DateTextParser.IsIsoDateTimeStructure( value ) )
+            return false;
+        TimeParseStatus status = TimeTextParser.TryParse( value, out TimeOnly timeOnly );
+        if ( status == TimeParseStatus.Success ) {
+            result = timeOnly;
+            return true;
+        }
+        if ( status == TimeParseStatus.Invalid )
+            return false;
         int maxCharCount = value.Length;
         if ( maxCharCount > StackAllocThreshold )
             return false;
         Span<char> buffer = stackalloc char[maxCharCount];
-        int written = System.Text.Encoding.UTF8.GetChars( value, buffer );
+        int written = Encoding.UTF8.GetChars( value, buffer );
         ReadOnlySpan<char> charSpan = buffer.Slice( 0, written );
-        if ( TimeOnly.TryParse( charSpan, InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out TimeOnly timeOnly ) ) {
-            result = GenericTypeConverter.FromTimeOnly<T>( timeOnly );
+        if ( TimeOnly.TryParse( charSpan, InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out timeOnly ) ) {
+            result = timeOnly;
             return true;
         }
         return false;
@@ -693,26 +807,7 @@ public static class ByteSpanParser {
         result = default;
         if ( typeof( T ) != typeof( Guid ) && typeof( T ) != typeof( Guid? ) )
             return false;
-        Guid guid;
-#if NET10_0_OR_GREATER
-        bool parsed = Guid.TryParse( input, out guid );
-#else
-        bool parsed = Guid.TryParse( System.Text.Encoding.UTF8.GetString( input ), out guid );
-#endif
-        if ( parsed ) {
-            result = GenericTypeConverter.FromGuid<T>( guid );
-            return true;
-        }
-        if ( input.Length < 2 || Validation.IsHexPrefix( input ) == false )
-            return false;
-        ReadOnlySpan<byte> hex = input.Slice( 2 );
-        if ( hex.Length != 32 )
-            return false;
-        int maxCharCount = hex.Length;
-        Span<char> buffer = stackalloc char[maxCharCount];
-        int written = System.Text.Encoding.UTF8.GetChars( hex, buffer );
-        ReadOnlySpan<char> charSpan = buffer.Slice( 0, written );
-        if ( Guid.TryParseExact( charSpan, "N", out guid ) ) {
+        if ( GuidTextParser.TryParse( input, out Guid guid ) ) {
             result = GenericTypeConverter.FromGuid<T>( guid );
             return true;
         }
@@ -724,7 +819,7 @@ public static class ByteSpanParser {
     /// </summary>
     private static bool TryParseEnum<T>( ReadOnlySpan<byte> value, out T result ) {
         result = default;
-        if ( EnumParser.TryParse( value, out T enumResult ) ) {
+        if ( EnumParser.TryParse( value, false, out T enumResult ) ) {
             result = enumResult;
             return true;
         }
@@ -732,7 +827,7 @@ public static class ByteSpanParser {
     }
 
     /// <summary>
-    /// 解析 UTF-8 字节为 byte[],返回清洗后的字节副本
+    /// 解析 UTF-8 字节为 byte[]
     /// </summary>
     private static bool TryParseByteArray<T>( ReadOnlySpan<byte> value, out T result ) {
         result = GenericTypeConverter.FromByteArray<T>( value.ToArray() );
@@ -746,25 +841,8 @@ public static class ByteSpanParser {
         result = default;
         if ( typeof( T ) != typeof( string ) )
             return false;
-        int maxCharCount = value.Length;
-        if ( maxCharCount <= StackAllocThreshold ) {
-            Span<char> charBuffer = stackalloc char[maxCharCount];
-            int written = System.Text.Encoding.UTF8.GetChars( value, charBuffer );
-            ReadOnlySpan<char> charSpan = charBuffer.Slice( 0, written );
-            result = GenericTypeConverter.FromString<T>( charSpan.ToString() );
-            return true;
-        }
-        char[] poolBuffer = ArrayPool<char>.Shared.Rent( maxCharCount );
-        try {
-            Span<char> charBuffer = poolBuffer.AsSpan();
-            int written = System.Text.Encoding.UTF8.GetChars( value, charBuffer );
-            ReadOnlySpan<char> charSpan = charBuffer.Slice( 0, written );
-            result = GenericTypeConverter.FromString<T>( charSpan.ToString() );
-            return true;
-        }
-        finally {
-            ArrayPool<char>.Shared.Return( poolBuffer );
-        }
+        result = GenericTypeConverter.FromString<T>( Encoding.UTF8.GetString( value ) );
+        return true;
     }
 
     /// <summary>
