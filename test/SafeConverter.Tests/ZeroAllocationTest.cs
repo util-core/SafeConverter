@@ -282,5 +282,69 @@ public class ZeroAllocationTest {
         Assert.True( allocated == 0, $"ByteSpanParser.TryParse<int> 分配 {allocated} B" );
     }
 
+    /// <summary>
+    /// 测试字符跨度 long 入口零分配
+    /// </summary>
+    [Fact]
+    public void TestTryParse_CharSpanLong_NoAllocation() {
+        for( int i = 0; i < 2_000; i++ )
+            CharSpanParser.TryParse<long>( "1234567890123".AsSpan(), out _ );
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for( int i = 0; i < 1_000; i++ )
+            CharSpanParser.TryParse<long>( "1234567890123".AsSpan(), out _ );
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.True( allocated == 0, $"CharSpanParser.TryParse<long> 分配 {allocated} B" );
+    }
+
+    /// <summary>
+    /// 测试字节跨度 long 入口零分配
+    /// </summary>
+    [Fact]
+    public void TestTryParse_ByteSpanLong_NoAllocation() {
+        for( int i = 0; i < 2_000; i++ )
+            ByteSpanParser.TryParse<long>( "1234567890123"u8, out _ );
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for( int i = 0; i < 1_000; i++ )
+            ByteSpanParser.TryParse<long>( "1234567890123"u8, out _ );
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.True( allocated == 0, $"ByteSpanParser.TryParse<long> 分配 {allocated} B" );
+    }
+
+    /// <summary>
+    /// 测试字符跨度 bool 入口零分配
+    /// </summary>
+    [Fact]
+    public void TestTryParse_CharSpanBool_NoAllocation() {
+        for( int i = 0; i < 2_000; i++ ) {
+            CharSpanParser.TryParse<bool>( "true".AsSpan(), out _ );
+            CharSpanParser.TryParse<bool>( "false".AsSpan(), out _ );
+        }
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for( int i = 0; i < 1_000; i++ ) {
+            CharSpanParser.TryParse<bool>( "true".AsSpan(), out _ );
+            CharSpanParser.TryParse<bool>( "false".AsSpan(), out _ );
+        }
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.True( allocated == 0, $"CharSpanParser.TryParse<bool> 分配 {allocated} B" );
+    }
+
+    /// <summary>
+    /// 测试字节跨度 bool 入口零分配
+    /// </summary>
+    [Fact]
+    public void TestTryParse_ByteSpanBool_NoAllocation() {
+        for( int i = 0; i < 2_000; i++ ) {
+            ByteSpanParser.TryParse<bool>( "true"u8, out _ );
+            ByteSpanParser.TryParse<bool>( "false"u8, out _ );
+        }
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for( int i = 0; i < 1_000; i++ ) {
+            ByteSpanParser.TryParse<bool>( "true"u8, out _ );
+            ByteSpanParser.TryParse<bool>( "false"u8, out _ );
+        }
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.True( allocated == 0, $"ByteSpanParser.TryParse<bool> 分配 {allocated} B" );
+    }
+
     #endregion
 }

@@ -176,6 +176,223 @@ public class AsciiNumberParserTest {
 
     #endregion
 
+    #region TryParseInt64
+
+    /// <summary>
+    /// 测试 long 快速解析成功路径与边界
+    /// </summary>
+    [Fact]
+    public void TestTryParseInt64_Success() {
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseInt64( "1234567890123".AsSpan(), true, out long value ) );
+        Assert.Equal( 1234567890123L, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseInt64( "-1234567890123".AsSpan(), true, out value ) );
+        Assert.Equal( -1234567890123L, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseInt64( "+1234567890123".AsSpan(), true, out value ) );
+        Assert.Equal( 1234567890123L, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseInt64( "1234567890123.45".AsSpan(), true, out value ) );
+        Assert.Equal( 1234567890123L, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseInt64( "-1234567890123.45".AsSpan(), true, out value ) );
+        Assert.Equal( -1234567890123L, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseInt64( "9000000000000000000".AsSpan(), true, out value ) );
+        Assert.Equal( 9000000000000000000L, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseInt64( "9223372036854775807".AsSpan(), true, out value ) );
+        Assert.Equal( long.MaxValue, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseInt64( "-9223372036854775808".AsSpan(), true, out value ) );
+        Assert.Equal( long.MinValue, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseInt64( ToUtf8( "-9223372036854775808.9" ), true, out value ) );
+        Assert.Equal( long.MinValue, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseInt64( ToUtf8( "00000000000000000000123" ), true, out value ) );
+        Assert.Equal( 123L, value );
+    }
+
+    /// <summary>
+    /// 测试 long 快速解析越界与无符号回绕防护
+    /// </summary>
+    [Fact]
+    public void TestTryParseInt64_Overflow() {
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseInt64( "9223372036854775808".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseInt64( "-9223372036854775809".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseInt64( "9223372036854775808.5".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseInt64( "18446744073709551616".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseInt64( "20000000000000000000".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseInt64( "-20000000000000000000".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseInt64( "999999999999999999999".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseInt64( ToUtf8( "18446744073709551616" ), true, out _ ) );
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseInt64( ToUtf8( "20000000000000000000" ), true, out _ ) );
+    }
+
+    /// <summary>
+    /// 测试 long 快速解析千分位分流与非法结构
+    /// </summary>
+    [Fact]
+    public void TestTryParseInt64_Fallback() {
+        Assert.Equal( IntParseStatus.Grouped, AsciiNumberParser.TryParseInt64( "1,234,567,890,123".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Grouped, AsciiNumberParser.TryParseInt64( ToUtf8( "1,234,567,890,123" ), true, out _ ) );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseInt64( "0x10".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseInt64( " 123 ".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseInt64( "123 ".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseInt64( "12.9".AsSpan(), false, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseInt64( "abc".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseInt64( "1.2.3".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseInt64( "1.2a".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseInt64( ".5".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseInt64( "-.5".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseInt64( ToUtf8( "abc" ), true, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseInt64( ToUtf8( "1234567890123abc" ), true, out _ ) );
+    }
+
+    /// <summary>
+    /// 测试带千分位分隔符的 long 快速解析
+    /// </summary>
+    [Fact]
+    public void TestTryParseInt64Grouped() {
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseInt64Grouped( "1,234,567,890,123".AsSpan(), true, out long value ) );
+        Assert.Equal( 1234567890123L, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseInt64Grouped( "-1,234,567,890,123.45".AsSpan(), true, out value ) );
+        Assert.Equal( -1234567890123L, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseInt64Grouped( "9,223,372,036,854,775,807".AsSpan(), true, out value ) );
+        Assert.Equal( long.MaxValue, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseInt64Grouped( "-9,223,372,036,854,775,808".AsSpan(), true, out value ) );
+        Assert.Equal( long.MinValue, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseInt64Grouped( ToUtf8( "1,234.5" ), true, out value ) );
+        Assert.Equal( 1234L, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseInt64Grouped( "+1,234".AsSpan(), true, out value ) );
+        Assert.Equal( 1234L, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseInt64Grouped( "-1,234".AsSpan(), true, out value ) );
+        Assert.Equal( -1234L, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseInt64Grouped( "1,234.5".AsSpan(), true, out value ) );
+        Assert.Equal( 1234L, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseInt64Grouped( "1,,2".AsSpan(), true, out value ) );
+        Assert.Equal( 12L, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseInt64Grouped( "1,2345".AsSpan(), true, out value ) );
+        Assert.Equal( 12345L, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseInt64Grouped( "123,".AsSpan(), true, out value ) );
+        Assert.Equal( 123L, value );
+
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseInt64Grouped( "9,223,372,036,854,775,808".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseInt64Grouped( "-9,223,372,036,854,775,809".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseInt64Grouped( "20,000,000,000,000,000,000".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseInt64Grouped( ",123".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseInt64Grouped( "1,23a".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseInt64Grouped( "1, 234".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseInt64Grouped( "1,234.5a".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseInt64Grouped( "1,234.5.6".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseInt64Grouped( "12.9".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseInt64Grouped( "1,234.5".AsSpan(), false, out _ ) );
+    }
+
+    /// <summary>
+    /// 测试 long 千分位快路径不返回非法结构
+    /// </summary>
+    [Fact]
+    public void TestTryParseInt64Grouped_NeverInvalid() {
+        string[] cases = [ "", ",123", "1,23a", "1, 234", "1,234.5a", "1,234.5.6", "12.9", "9223372036854775808", "9,223,372,036,854,775,808" ];
+        foreach ( string text in cases ) {
+            IntParseStatus charStatus = AsciiNumberParser.TryParseInt64Grouped( text.AsSpan(), true, out _ );
+            Assert.NotEqual( IntParseStatus.Invalid, charStatus );
+            IntParseStatus byteStatus = AsciiNumberParser.TryParseInt64Grouped( ToUtf8( text ), true, out _ );
+            Assert.NotEqual( IntParseStatus.Invalid, byteStatus );
+        }
+        Assert.NotEqual( IntParseStatus.Invalid, AsciiNumberParser.TryParseInt64Grouped( "1,234.5".AsSpan(), false, out _ ) );
+        Assert.NotEqual( IntParseStatus.Invalid, AsciiNumberParser.TryParseInt64Grouped( ToUtf8( "1,234.5" ), false, out _ ) );
+    }
+
+    #endregion
+
+    #region TryParseDoubleSimple
+
+    /// <summary>
+    /// 测试 double 简单十进制快路径与 BCL 位级一致
+    /// </summary>
+    [Fact]
+    public void TestTryParseDoubleSimple_MatchesBcl() {
+        string[] cases = [ "0", "1", "-1", "+1", "123456789", "12345.678", "-12345.678", "0.0000001", "1.", ".5", "-.5", "-0", "-0.0", "9007199254740", "9007199254740992", "1234567890123456", "1,234.5", "12,345.678", "1,2,3.4", "1,,2", "123,", "0,000.5", "-1,234.5", "+1,234.5" ];
+        foreach ( string text in cases ) {
+            Assert.True( AsciiNumberParser.TryParseDoubleSimple( text.AsSpan(), out double value ), text );
+            Assert.True( double.TryParse( text.AsSpan(), NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out double expected ), text );
+            Assert.Equal( BitConverter.DoubleToInt64Bits( expected ), BitConverter.DoubleToInt64Bits( value ) );
+
+            Assert.True( AsciiNumberParser.TryParseDoubleSimple( ToUtf8( text ), out double utf8Value ), text );
+            Assert.Equal( BitConverter.DoubleToInt64Bits( value ), BitConverter.DoubleToInt64Bits( utf8Value ) );
+        }
+    }
+
+    /// <summary>
+    /// 测试 double 简单十进制快路径对复杂结构回退
+    /// </summary>
+    [Fact]
+    public void TestTryParseDoubleSimple_Declines() {
+        string[] cases = [ "", "-", "+", ".", "-.", "1e5", "1E5", "1,234e5", ",123", "1, 234", "1.2,3", "0x10", "abc", "1.2.3", "NaN", "Infinity", "9007199254740993", "9999999999999999", "0.00000000000000000000001" ];
+        foreach ( string text in cases ) {
+            Assert.False( AsciiNumberParser.TryParseDoubleSimple( text.AsSpan(), out _ ), text );
+            Assert.False( AsciiNumberParser.TryParseDoubleSimple( ToUtf8( text ), out _ ), text );
+        }
+    }
+
+    /// <summary>
+    /// 测试 double 简单十进制快路径随机输入与 BCL 位级一致
+    /// </summary>
+    [Fact]
+    public void TestTryParseDoubleSimple_RandomMatchesBcl() {
+        var random = new Random( 12345 );
+        for ( int i = 0; i < 20_000; i++ ) {
+            var builder = new StringBuilder();
+            if ( random.Next( 2 ) == 1 )
+                builder.Append( random.Next( 2 ) == 0 ? '-' : '+' );
+            int integerDigits = random.Next( 0, 18 );
+            for ( int j = 0; j < integerDigits; j++ )
+                builder.Append( (char)( '0' + random.Next( 10 ) ) );
+            if ( random.Next( 2 ) == 1 || integerDigits == 0 ) {
+                builder.Append( '.' );
+                int fractionDigits = random.Next( 0, 25 );
+                for ( int j = 0; j < fractionDigits; j++ )
+                    builder.Append( (char)( '0' + random.Next( 10 ) ) );
+            }
+            string text = builder.ToString();
+            if ( AsciiNumberParser.TryParseDoubleSimple( text.AsSpan(), out double value ) == false )
+                continue;
+            Assert.True( double.TryParse( text.AsSpan(), NumberStyles.Float, CultureInfo.InvariantCulture, out double expected ), text );
+            Assert.Equal( BitConverter.DoubleToInt64Bits( expected ), BitConverter.DoubleToInt64Bits( value ) );
+        }
+    }
+
+    /// <summary>
+    /// 测试 double 千分位随机输入与 BCL 位级一致
+    /// </summary>
+    [Fact]
+    public void TestTryParseDoubleSimple_CommaRandomMatchesBcl() {
+        var random = new Random( 67890 );
+        for ( int i = 0; i < 20_000; i++ ) {
+            var builder = new StringBuilder();
+            if ( random.Next( 2 ) == 1 )
+                builder.Append( random.Next( 2 ) == 0 ? '-' : '+' );
+            int integerDigits = random.Next( 1, 18 );
+            for ( int j = 0; j < integerDigits; j++ ) {
+                if ( j > 0 && random.Next( 3 ) == 0 )
+                    builder.Append( ',' );
+                builder.Append( (char)( '0' + random.Next( 10 ) ) );
+            }
+            if ( random.Next( 3 ) == 0 )
+                builder.Append( ',' );
+            if ( random.Next( 2 ) == 1 ) {
+                builder.Append( '.' );
+                int fractionDigits = random.Next( 0, 25 );
+                for ( int j = 0; j < fractionDigits; j++ )
+                    builder.Append( (char)( '0' + random.Next( 10 ) ) );
+            }
+            string text = builder.ToString();
+            if ( AsciiNumberParser.TryParseDoubleSimple( text.AsSpan(), out double value ) == false )
+                continue;
+            Assert.True( double.TryParse( text.AsSpan(), NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out double expected ), text );
+            Assert.Equal( BitConverter.DoubleToInt64Bits( expected ), BitConverter.DoubleToInt64Bits( value ) );
+
+            Assert.True( AsciiNumberParser.TryParseDoubleSimple( ToUtf8( text ), out double utf8Value ), text );
+            Assert.Equal( BitConverter.DoubleToInt64Bits( value ), BitConverter.DoubleToInt64Bits( utf8Value ) );
+        }
+    }
+
+    #endregion
+
     #region TryGetIntegerPart
 
     /// <summary>

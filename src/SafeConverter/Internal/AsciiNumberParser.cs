@@ -9,6 +9,25 @@ internal static class AsciiNumberParser {
     /// </summary>
     private const ulong MaxBeforeScale = 1844674407370955161UL;
     /// <summary>
+    /// long 负数取值的绝对值上限
+    /// </summary>
+    private const ulong Int64NegativeLimit = 9223372036854775808UL;
+    /// <summary>
+    /// long 十位累加前允许的最大值
+    /// </summary>
+    private const ulong MaxBeforeInt64Scale = 922337203685477580UL;
+    /// <summary>
+    /// double 可精确表示的最大整数(2^53)
+    /// </summary>
+    private const ulong MaxExactDoubleInteger = 1UL << 53;
+    /// <summary>
+    /// double 简单小数快路径使用的 10 的幂(10^22 仍可精确表示)
+    /// </summary>
+    private static readonly double[] DoublePowersOfTen = [
+        1e0, 1e1, 1e2, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11,
+        1e12, 1e13, 1e14, 1e15, 1e16, 1e17, 1e18, 1e19, 1e20, 1e21, 1e22,
+    ];
+    /// <summary>
     /// 字符小数点
     /// </summary>
     private const char DotChar = '.';
@@ -297,6 +316,364 @@ internal static class AsciiNumberParser {
         }
         result = negative ? (int)( -(long)accumulator ) : (int)accumulator;
         return IntParseStatus.Success;
+    }
+
+    /// <summary>
+    /// 尝试快速解析 long,支持可选正负号、纯数字和单个小数点的整数截断
+    /// </summary>
+    /// <param name="value">输入文本</param>
+    /// <param name="truncateFraction">是否截断小数部分</param>
+    /// <param name="result">解析结果</param>
+    public static IntParseStatus TryParseInt64( ReadOnlySpan<char> value, bool truncateFraction, out long result ) {
+        result = 0;
+        if( value.IsEmpty )
+            return IntParseStatus.NotNumeric;
+        int index = 0;
+        bool negative = false;
+        char first = value[0];
+        if( first == '-' ) {
+            negative = true;
+            index = 1;
+        }
+        else if( first == '+' ) {
+            index = 1;
+        }
+        ulong limit = negative ? Int64NegativeLimit : (ulong)long.MaxValue;
+        ulong accumulator = 0;
+        int start = index;
+        for( ; index < value.Length; index++ ) {
+            char c = value[index];
+            if( c == DotChar )
+                break;
+            uint digit = (uint)( c - '0' );
+            if( digit > 9 ) {
+                if( c == ',' )
+                    return index > start ? IntParseStatus.Grouped : IntParseStatus.NotNumeric;
+                if( c > 0x7F || c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' || c == '\v' )
+                    return IntParseStatus.NotNumeric;
+                if( ( c == 'x' || c == 'X' ) && index == 1 && first == '0' )
+                    return IntParseStatus.NotNumeric;
+                return IntParseStatus.Invalid;
+            }
+            if( accumulator > MaxBeforeInt64Scale )
+                return IntParseStatus.Overflow;
+            accumulator = accumulator * 10 + digit;
+            if( accumulator > limit )
+                return IntParseStatus.Overflow;
+        }
+        if( index == start )
+            return IntParseStatus.Invalid;
+        if( index < value.Length ) {
+            if( truncateFraction == false )
+                return IntParseStatus.NotNumeric;
+            index++;
+            for( ; index < value.Length; index++ ) {
+                if( (uint)( value[index] - '0' ) > 9 )
+                    return IntParseStatus.Invalid;
+            }
+        }
+        result = negative ? unchecked( (long)( 0UL - accumulator ) ) : (long)accumulator;
+        return IntParseStatus.Success;
+    }
+
+    /// <summary>
+    /// 尝试快速解析 UTF-8 long,支持可选正负号、纯数字和单个小数点的整数截断
+    /// </summary>
+    /// <param name="value">输入文本</param>
+    /// <param name="truncateFraction">是否截断小数部分</param>
+    /// <param name="result">解析结果</param>
+    public static IntParseStatus TryParseInt64( ReadOnlySpan<byte> value, bool truncateFraction, out long result ) {
+        result = 0;
+        if( value.IsEmpty )
+            return IntParseStatus.NotNumeric;
+        int index = 0;
+        bool negative = false;
+        byte first = value[0];
+        if( first == (byte)'-' ) {
+            negative = true;
+            index = 1;
+        }
+        else if( first == (byte)'+' ) {
+            index = 1;
+        }
+        ulong limit = negative ? Int64NegativeLimit : (ulong)long.MaxValue;
+        ulong accumulator = 0;
+        int start = index;
+        for( ; index < value.Length; index++ ) {
+            byte c = value[index];
+            if( c == DotByte )
+                break;
+            uint digit = (uint)( c - (byte)'0' );
+            if( digit > 9 ) {
+                if( c == (byte)',' )
+                    return index > start ? IntParseStatus.Grouped : IntParseStatus.NotNumeric;
+                if( c > 0x7F || c == (byte)' ' || c == (byte)'\t' || c == (byte)'\n' || c == (byte)'\r' || c == (byte)'\f' || c == (byte)'\v' )
+                    return IntParseStatus.NotNumeric;
+                if( ( c == (byte)'x' || c == (byte)'X' ) && index == 1 && first == (byte)'0' )
+                    return IntParseStatus.NotNumeric;
+                return IntParseStatus.Invalid;
+            }
+            if( accumulator > MaxBeforeInt64Scale )
+                return IntParseStatus.Overflow;
+            accumulator = accumulator * 10 + digit;
+            if( accumulator > limit )
+                return IntParseStatus.Overflow;
+        }
+        if( index == start )
+            return IntParseStatus.Invalid;
+        if( index < value.Length ) {
+            if( truncateFraction == false )
+                return IntParseStatus.NotNumeric;
+            index++;
+            for( ; index < value.Length; index++ ) {
+                if( (uint)( value[index] - (byte)'0' ) > 9 )
+                    return IntParseStatus.Invalid;
+            }
+        }
+        result = negative ? unchecked( (long)( 0UL - accumulator ) ) : (long)accumulator;
+        return IntParseStatus.Success;
+    }
+
+    /// <summary>
+    /// 尝试快速解析带千分位分隔符的 long
+    /// </summary>
+    /// <param name="value">输入文本</param>
+    /// <param name="truncateFraction">是否截断小数部分</param>
+    /// <param name="result">解析结果</param>
+    public static IntParseStatus TryParseInt64Grouped( ReadOnlySpan<char> value, bool truncateFraction, out long result ) {
+        result = 0;
+        if( value.IsEmpty )
+            return IntParseStatus.NotNumeric;
+        int index = 0;
+        bool negative = false;
+        char first = value[0];
+        if( first == '-' ) {
+            negative = true;
+            index = 1;
+        }
+        else if( first == '+' ) {
+            index = 1;
+        }
+        ulong limit = negative ? Int64NegativeLimit : (ulong)long.MaxValue;
+        ulong accumulator = 0;
+        int integerDigits = 0;
+        bool hasSeparator = false;
+        for( ; index < value.Length; index++ ) {
+            char c = value[index];
+            if( c == ',' ) {
+                if( integerDigits == 0 )
+                    return IntParseStatus.NotNumeric;
+                hasSeparator = true;
+                continue;
+            }
+            if( c == DotChar )
+                break;
+            uint digit = (uint)( c - '0' );
+            if( digit > 9 )
+                return IntParseStatus.NotNumeric;
+            if( accumulator > MaxBeforeInt64Scale )
+                return IntParseStatus.Overflow;
+            integerDigits++;
+            accumulator = accumulator * 10 + digit;
+            if( accumulator > limit )
+                return IntParseStatus.Overflow;
+        }
+        if( integerDigits == 0 || hasSeparator == false )
+            return IntParseStatus.NotNumeric;
+        if( index < value.Length ) {
+            if( truncateFraction == false )
+                return IntParseStatus.NotNumeric;
+            index++;
+            for( ; index < value.Length; index++ ) {
+                if( (uint)( value[index] - '0' ) > 9 )
+                    return IntParseStatus.NotNumeric;
+            }
+        }
+        result = negative ? unchecked( (long)( 0UL - accumulator ) ) : (long)accumulator;
+        return IntParseStatus.Success;
+    }
+
+    /// <summary>
+    /// 尝试快速解析带千分位分隔符的 UTF-8 long
+    /// </summary>
+    /// <param name="value">输入文本</param>
+    /// <param name="truncateFraction">是否截断小数部分</param>
+    /// <param name="result">解析结果</param>
+    public static IntParseStatus TryParseInt64Grouped( ReadOnlySpan<byte> value, bool truncateFraction, out long result ) {
+        result = 0;
+        if( value.IsEmpty )
+            return IntParseStatus.NotNumeric;
+        int index = 0;
+        bool negative = false;
+        byte first = value[0];
+        if( first == (byte)'-' ) {
+            negative = true;
+            index = 1;
+        }
+        else if( first == (byte)'+' ) {
+            index = 1;
+        }
+        ulong limit = negative ? Int64NegativeLimit : (ulong)long.MaxValue;
+        ulong accumulator = 0;
+        int integerDigits = 0;
+        bool hasSeparator = false;
+        for( ; index < value.Length; index++ ) {
+            byte c = value[index];
+            if( c == (byte)',' ) {
+                if( integerDigits == 0 )
+                    return IntParseStatus.NotNumeric;
+                hasSeparator = true;
+                continue;
+            }
+            if( c == DotByte )
+                break;
+            uint digit = (uint)( c - (byte)'0' );
+            if( digit > 9 )
+                return IntParseStatus.NotNumeric;
+            if( accumulator > MaxBeforeInt64Scale )
+                return IntParseStatus.Overflow;
+            integerDigits++;
+            accumulator = accumulator * 10 + digit;
+            if( accumulator > limit )
+                return IntParseStatus.Overflow;
+        }
+        if( integerDigits == 0 || hasSeparator == false )
+            return IntParseStatus.NotNumeric;
+        if( index < value.Length ) {
+            if( truncateFraction == false )
+                return IntParseStatus.NotNumeric;
+            index++;
+            for( ; index < value.Length; index++ ) {
+                if( (uint)( value[index] - (byte)'0' ) > 9 )
+                    return IntParseStatus.NotNumeric;
+            }
+        }
+        result = negative ? unchecked( (long)( 0UL - accumulator ) ) : (long)accumulator;
+        return IntParseStatus.Success;
+    }
+
+    /// <summary>
+    /// 尝试快速解析简单十进制 double(无指数,支持整数部分千分位,有效数字在 2^53 内)
+    /// </summary>
+    /// <param name="value">输入文本</param>
+    /// <param name="result">解析结果</param>
+    public static bool TryParseDoubleSimple( ReadOnlySpan<char> value, out double result ) {
+        result = 0;
+        if( value.IsEmpty )
+            return false;
+        int index = 0;
+        bool negative = false;
+        char first = value[0];
+        if( first == '-' ) {
+            negative = true;
+            index = 1;
+        }
+        else if( first == '+' ) {
+            index = 1;
+        }
+        ulong accumulator = 0;
+        int integerDigits = 0;
+        int fractionDigits = 0;
+        int digitCount = 0;
+        bool seenDot = false;
+        for( ; index < value.Length; index++ ) {
+            char c = value[index];
+            if( c == DotChar ) {
+                if( seenDot )
+                    return false;
+                seenDot = true;
+                continue;
+            }
+            if( c == ',' ) {
+                if( seenDot || integerDigits == 0 )
+                    return false;
+                continue;
+            }
+            uint digit = (uint)( c - '0' );
+            if( digit > 9 )
+                return false;
+            if( seenDot ) {
+                fractionDigits++;
+                if( fractionDigits > 22 )
+                    return false;
+            }
+            else {
+                integerDigits++;
+            }
+            accumulator = accumulator * 10 + digit;
+            if( accumulator > MaxExactDoubleInteger )
+                return false;
+            digitCount++;
+        }
+        if( digitCount == 0 )
+            return false;
+        double parsed = accumulator;
+        if( fractionDigits > 0 )
+            parsed /= DoublePowersOfTen[fractionDigits];
+        result = negative ? -parsed : parsed;
+        return true;
+    }
+
+    /// <summary>
+    /// 尝试快速解析简单十进制 UTF-8 double(无指数,支持整数部分千分位,有效数字在 2^53 内)
+    /// </summary>
+    /// <param name="value">输入文本</param>
+    /// <param name="result">解析结果</param>
+    public static bool TryParseDoubleSimple( ReadOnlySpan<byte> value, out double result ) {
+        result = 0;
+        if( value.IsEmpty )
+            return false;
+        int index = 0;
+        bool negative = false;
+        byte first = value[0];
+        if( first == (byte)'-' ) {
+            negative = true;
+            index = 1;
+        }
+        else if( first == (byte)'+' ) {
+            index = 1;
+        }
+        ulong accumulator = 0;
+        int integerDigits = 0;
+        int fractionDigits = 0;
+        int digitCount = 0;
+        bool seenDot = false;
+        for( ; index < value.Length; index++ ) {
+            byte c = value[index];
+            if( c == DotByte ) {
+                if( seenDot )
+                    return false;
+                seenDot = true;
+                continue;
+            }
+            if( c == (byte)',' ) {
+                if( seenDot || integerDigits == 0 )
+                    return false;
+                continue;
+            }
+            uint digit = (uint)( c - (byte)'0' );
+            if( digit > 9 )
+                return false;
+            if( seenDot ) {
+                fractionDigits++;
+                if( fractionDigits > 22 )
+                    return false;
+            }
+            else {
+                integerDigits++;
+            }
+            accumulator = accumulator * 10 + digit;
+            if( accumulator > MaxExactDoubleInteger )
+                return false;
+            digitCount++;
+        }
+        if( digitCount == 0 )
+            return false;
+        double parsed = accumulator;
+        if( fractionDigits > 0 )
+            parsed /= DoublePowersOfTen[fractionDigits];
+        result = negative ? -parsed : parsed;
+        return true;
     }
 
     /// <summary>

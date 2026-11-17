@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang='en'>
+<head>
+<meta charset='utf-8' />
+<title>SafeConverterBenchmarks.LongParserQuickBenchmarks-20261117-153621</title>
+
+<style type="text/css">
+	table { border-collapse: collapse; display: block; width: 100%; overflow: auto; }
+	td, th { padding: 6px 13px; border: 1px solid #ddd; text-align: right; }
+	tr { background-color: #fff; border-top: 1px solid #ccc; }
+	tr:nth-child(even) { background: #f8f8f8; }
+</style>
+</head>
+<body>
+<pre><code>
+BenchmarkDotNet v0.15.8, Windows 11 (10.0.26300.9974)
+Intel Core Ultra 7 270K Plus 3.70GHz, 1 CPU, 24 logical and 24 physical cores
+.NET SDK 11.0.100
+  [Host]   : .NET 10.0.15 (10.0.15, 10.0.1526.53008), X64 RyuJIT x86-64-v3
+  ShortRun : .NET 10.0.15 (10.0.15, 10.0.1526.53008), X64 RyuJIT x86-64-v3
+</code></pre>
+<pre><code>Job=ShortRun  IterationCount=3  LaunchCount=1  
+WarmupCount=3  
+</code></pre>
+
+<table>
+<thead><tr><th>Method           </th><th>Case     </th><th>Mean</th><th>Error</th><th>StdDev</th><th>Allocated</th>
+</tr>
+</thead><tbody><tr><td>Bcl_LongTryParse</td><td>digits</td><td>24.820 ns</td><td>25.1206 ns</td><td>1.3769 ns</td><td>-</td>
+</tr><tr><td>CharSpanParser_TryParse</td><td>digits</td><td>7.452 ns</td><td>0.6078 ns</td><td>0.0333 ns</td><td>-</td>
+</tr><tr><td>ByteSpanParser_TryParse</td><td>digits</td><td>7.496 ns</td><td>0.7970 ns</td><td>0.0437 ns</td><td>-</td>
+</tr><tr><td>Bcl_LongTryParse</td><td>fraction</td><td>22.436 ns</td><td>0.4050 ns</td><td>0.0222 ns</td><td>-</td>
+</tr><tr><td>CharSpanParser_TryParse</td><td>fraction</td><td>7.840 ns</td><td>0.6016 ns</td><td>0.0330 ns</td><td>-</td>
+</tr><tr><td>ByteSpanParser_TryParse</td><td>fraction</td><td>7.937 ns</td><td>0.9879 ns</td><td>0.0541 ns</td><td>-</td>
+</tr><tr><td>Bcl_LongTryParse</td><td>hex</td><td>9.015 ns</td><td>0.8853 ns</td><td>0.0485 ns</td><td>-</td>
+</tr><tr><td>CharSpanParser_TryParse</td><td>hex</td><td>9.936 ns</td><td>0.9371 ns</td><td>0.0514 ns</td><td>-</td>
+</tr><tr><td>ByteSpanParser_TryParse</td><td>hex</td><td>9.575 ns</td><td>2.6438 ns</td><td>0.1449 ns</td><td>-</td>
+</tr><tr><td>Bcl_LongTryParse</td><td>hex_min</td><td>9.023 ns</td><td>0.6792 ns</td><td>0.0372 ns</td><td>-</td>
+</tr><tr><td>CharSpanParser_TryParse</td><td>hex_min</td><td>9.435 ns</td><td>0.8359 ns</td><td>0.0458 ns</td><td>-</td>
+</tr><tr><td>ByteSpanParser_TryParse</td><td>hex_min</td><td>9.384 ns</td><td>0.8359 ns</td><td>0.0458 ns</td><td>-</td>
+</tr><tr><td>Bcl_LongTryParse</td><td>invalid</td><td>7.845 ns</td><td>0.8420 ns</td><td>0.0462 ns</td><td>-</td>
+</tr><tr><td>CharSpanParser_TryParse</td><td>invalid</td><td>2.083 ns</td><td>0.1864 ns</td><td>0.0102 ns</td><td>-</td>
+</tr><tr><td>ByteSpanParser_TryParse</td><td>invalid</td><td>1.381 ns</td><td>0.0840 ns</td><td>0.0046 ns</td><td>-</td>
+</tr><tr><td>Bcl_LongTryParse</td><td>max</td><td>38.751 ns</td><td>8.0152 ns</td><td>0.4393 ns</td><td>-</td>
+</tr><tr><td>CharSpanParser_TryParse</td><td>max</td><td>10.754 ns</td><td>0.0965 ns</td><td>0.0053 ns</td><td>-</td>
+</tr><tr><td>ByteSpanParser_TryParse</td><td>max</td><td>10.856 ns</td><td>0.6305 ns</td><td>0.0346 ns</td><td>-</td>
+</tr><tr><td>Bcl_LongTryParse</td><td>max_thousands</td><td>41.756 ns</td><td>5.2046 ns</td><td>0.2853 ns</td><td>-</td>
+</tr><tr><td>CharSpanParser_TryParse</td><td>max_thousands</td><td>13.825 ns</td><td>0.1022 ns</td><td>0.0056 ns</td><td>-</td>
+</tr><tr><td>ByteSpanParser_TryParse</td><td>max_thousands</td><td>13.525 ns</td><td>1.0132 ns</td><td>0.0555 ns</td><td>-</td>
+</tr><tr><td>Bcl_LongTryParse</td><td>min</td><td>36.416 ns</td><td>23.8271 ns</td><td>1.3060 ns</td><td>-</td>
+</tr><tr><td>CharSpanParser_TryParse</td><td>min</td><td>10.838 ns</td><td>0.8830 ns</td><td>0.0484 ns</td><td>-</td>
+</tr><tr><td>ByteSpanParser_TryParse</td><td>min</td><td>14.082 ns</td><td>8.6054 ns</td><td>0.4717 ns</td><td>-</td>
+</tr><tr><td>Bcl_LongTryParse</td><td>multidot</td><td>14.198 ns</td><td>2.1507 ns</td><td>0.1179 ns</td><td>-</td>
+</tr><tr><td>CharSpanParser_TryParse</td><td>multidot</td><td>3.790 ns</td><td>1.0724 ns</td><td>0.0588 ns</td><td>-</td>
+</tr><tr><td>ByteSpanParser_TryParse</td><td>multidot</td><td>4.781 ns</td><td>0.5785 ns</td><td>0.0317 ns</td><td>-</td>
+</tr><tr><td>Bcl_LongTryParse</td><td>overflow</td><td>49.186 ns</td><td>1.5457 ns</td><td>0.0847 ns</td><td>-</td>
+</tr><tr><td>CharSpanParser_TryParse</td><td>overflow</td><td>13.597 ns</td><td>1.0361 ns</td><td>0.0568 ns</td><td>-</td>
+</tr><tr><td>ByteSpanParser_TryParse</td><td>overflow</td><td>13.546 ns</td><td>5.3317 ns</td><td>0.2923 ns</td><td>-</td>
+</tr><tr><td>Bcl_LongTryParse</td><td>plus</td><td>33.330 ns</td><td>0.7976 ns</td><td>0.0437 ns</td><td>-</td>
+</tr><tr><td>CharSpanParser_TryParse</td><td>plus</td><td>10.460 ns</td><td>3.8701 ns</td><td>0.2121 ns</td><td>-</td>
+</tr><tr><td>ByteSpanParser_TryParse</td><td>plus</td><td>10.397 ns</td><td>2.5902 ns</td><td>0.1420 ns</td><td>-</td>
+</tr><tr><td>Bcl_LongTryParse</td><td>signed</td><td>40.038 ns</td><td>0.6097 ns</td><td>0.0334 ns</td><td>-</td>
+</tr><tr><td>CharSpanParser_TryParse</td><td>signed</td><td>10.356 ns</td><td>2.7248 ns</td><td>0.1494 ns</td><td>-</td>
+</tr><tr><td>ByteSpanParser_TryParse</td><td>signed</td><td>10.587 ns</td><td>6.9892 ns</td><td>0.3831 ns</td><td>-</td>
+</tr><tr><td>Bcl_LongTryParse</td><td>signed_fraction</td><td>32.562 ns</td><td>1.5158 ns</td><td>0.0831 ns</td><td>-</td>
+</tr><tr><td>CharSpanParser_TryParse</td><td>signed_fraction</td><td>10.938 ns</td><td>1.1379 ns</td><td>0.0624 ns</td><td>-</td>
+</tr><tr><td>ByteSpanParser_TryParse</td><td>signed_fraction</td><td>8.383 ns</td><td>1.3554 ns</td><td>0.0743 ns</td><td>-</td>
+</tr><tr><td>Bcl_LongTryParse</td><td>suffix</td><td>27.326 ns</td><td>3.5794 ns</td><td>0.1962 ns</td><td>-</td>
+</tr><tr><td>CharSpanParser_TryParse</td><td>suffix</td><td>7.360 ns</td><td>0.5552 ns</td><td>0.0304 ns</td><td>-</td>
+</tr><tr><td>ByteSpanParser_TryParse</td><td>suffix</td><td>7.425 ns</td><td>0.6907 ns</td><td>0.0379 ns</td><td>-</td>
+</tr><tr><td>Bcl_LongTryParse</td><td>thousands</td><td>29.040 ns</td><td>5.8640 ns</td><td>0.3214 ns</td><td>-</td>
+</tr><tr><td>CharSpanParser_TryParse</td><td>thousands</td><td>10.106 ns</td><td>0.6059 ns</td><td>0.0332 ns</td><td>-</td>
+</tr><tr><td>ByteSpanParser_TryParse</td><td>thousands</td><td>9.686 ns</td><td>0.8173 ns</td><td>0.0448 ns</td><td>-</td>
+</tr><tr><td>Bcl_LongTryParse</td><td>underflow</td><td>36.598 ns</td><td>16.5150 ns</td><td>0.9052 ns</td><td>-</td>
+</tr><tr><td>CharSpanParser_TryParse</td><td>underflow</td><td>10.131 ns</td><td>1.0951 ns</td><td>0.0600 ns</td><td>-</td>
+</tr><tr><td>ByteSpanParser_TryParse</td><td>underflow</td><td>10.181 ns</td><td>0.8216 ns</td><td>0.0450 ns</td><td>-</td>
+</tr><tr><td>Bcl_LongTryParse</td><td>whitespace</td><td>25.622 ns</td><td>4.6598 ns</td><td>0.2554 ns</td><td>-</td>
+</tr><tr><td>CharSpanParser_TryParse</td><td>whitespace</td><td>9.034 ns</td><td>0.9327 ns</td><td>0.0511 ns</td><td>-</td>
+</tr><tr><td>ByteSpanParser_TryParse</td><td>whitespace</td><td>10.513 ns</td><td>0.4747 ns</td><td>0.0260 ns</td><td>-</td>
+</tr></tbody></table>
+</body>
+</html>

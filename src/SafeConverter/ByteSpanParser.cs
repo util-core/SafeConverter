@@ -29,10 +29,6 @@ public static class ByteSpanParser {
     /// </summary>
     private const int StackAllocThreshold = 256;
     /// <summary>
-    /// 字符 .
-    /// </summary>
-    private const byte Dot = 0x2E;
-    /// <summary>
     /// 常见日期时间模式列表
     /// </summary>
     private static readonly string[] DatePatterns = [
@@ -122,6 +118,8 @@ public static class ByteSpanParser {
     public static bool TryParseBool<T>( ReadOnlySpan<byte> value, out T result ) {
         result = default;
         if ( typeof( T ) != typeof( bool ) && typeof( T ) != typeof( bool? ) )
+            return false;
+        if ( value.IsEmpty )
             return false;
         if ( value.Length == 1 ) {
             if ( value[0] == (byte)'1' ) {
@@ -392,29 +390,7 @@ public static class ByteSpanParser {
     /// </summary>
     private static bool TryParseLong<T>( ReadOnlySpan<byte> value, out T result, bool truncateFraction = true ) {
         result = default;
-        if ( AsciiNumberParser.TryParse( value, long.MaxValue, out ulong digits ) ) {
-            result = GenericTypeConverter.FromLong<T>( (long)digits );
-            return true;
-        }
-        if ( HasMultipleDots( value ) )
-            return false;
-        long resultValue;
-        if ( long.TryParse( value, IntegerStyle, InvariantCulture, out resultValue ) ) {
-            result = GenericTypeConverter.FromLong<T>( resultValue );
-            return true;
-        }
-        if ( Validation.IsHexPrefix( value ) ) {
-            var hexSpan = value.Slice( 2 );
-            if ( long.TryParse( hexSpan, HexStyle, InvariantCulture, out resultValue ) ) {
-                result = GenericTypeConverter.FromLong<T>( resultValue );
-                return true;
-            }
-        }
-        if ( truncateFraction == false )
-            return false;
-        if ( AsciiNumberParser.TryGetIntegerPart( value, out ReadOnlySpan<byte> longInteger ) == false )
-            return false;
-        if ( long.TryParse( longInteger, IntegerStyle, InvariantCulture, out resultValue ) ) {
+        if ( TryParseInt64( value, out long resultValue, truncateFraction ) ) {
             result = GenericTypeConverter.FromLong<T>( resultValue );
             return true;
         }
@@ -422,11 +398,32 @@ public static class ByteSpanParser {
     }
 
     /// <summary>
-    /// 是否包含多个小数点
+    /// 解析为 long 类型核心
     /// </summary>
-    private static bool HasMultipleDots( ReadOnlySpan<byte> value ) {
-        int firstDot = value.IndexOf( Dot );
-        return firstDot >= 0 && value.Slice( firstDot + 1 ).IndexOf( Dot ) >= 0;
+    private static bool TryParseInt64( ReadOnlySpan<byte> value, out long result, bool truncateFraction = true ) {
+        IntParseStatus status = AsciiNumberParser.TryParseInt64( value, truncateFraction, out result );
+        if ( status == IntParseStatus.Success )
+            return true;
+        if ( status == IntParseStatus.Overflow || status == IntParseStatus.Invalid )
+            return false;
+        if ( status == IntParseStatus.Grouped ) {
+            status = AsciiNumberParser.TryParseInt64Grouped( value, truncateFraction, out result );
+            if ( status == IntParseStatus.Success )
+                return true;
+            if ( status == IntParseStatus.Overflow )
+                return false;
+        }
+        if ( Validation.IsHexPrefix( value ) ) {
+            var hexSpan = value.Slice( 2 );
+            return long.TryParse( hexSpan, HexStyle, InvariantCulture, out result );
+        }
+        if ( long.TryParse( value, IntegerStyle, InvariantCulture, out result ) )
+            return true;
+        if ( truncateFraction == false )
+            return false;
+        if ( AsciiNumberParser.TryGetIntegerPart( value, out ReadOnlySpan<byte> longInteger ) == false )
+            return false;
+        return long.TryParse( longInteger, IntegerStyle, InvariantCulture, out result );
     }
 
     /// <summary>
@@ -479,8 +476,8 @@ public static class ByteSpanParser {
     /// </summary>
     private static bool TryParseDouble<T>( ReadOnlySpan<byte> value, out T result ) {
         result = default;
-        double resultValue;
-        if ( double.TryParse( value, FloatStyle, InvariantCulture, out resultValue ) ) {
+        if ( AsciiNumberParser.TryParseDoubleSimple( value, out double resultValue )
+            || double.TryParse( value, FloatStyle, InvariantCulture, out resultValue ) ) {
             result = GenericTypeConverter.FromDouble<T>( resultValue );
             return true;
         }

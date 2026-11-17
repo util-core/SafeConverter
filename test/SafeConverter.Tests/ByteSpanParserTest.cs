@@ -644,6 +644,15 @@ public class ByteSpanParserTest {
         Assert.Equal( long.MinValue, TryParseOrDefault<long>( ToByteSpan( "-9223372036854775808" ) ) );
         Assert.Equal( -100000L, TryParseOrDefault<long>( ToByteSpan( "-100000" ) ) );
 
+        // 带符号、千分位与小数截断
+        Assert.Equal( 1234567890123L, TryParseOrDefault<long>( ToByteSpan( "+1234567890123" ) ) );
+        Assert.Equal( -1234567890123L, TryParseOrDefault<long>( ToByteSpan( "-1234567890123" ) ) );
+        Assert.Equal( -12L, TryParseOrDefault<long>( ToByteSpan( "-12.9" ) ) );
+        Assert.Equal( 1234567890123L, TryParseOrDefault<long>( ToByteSpan( "1,234,567,890,123" ) ) );
+        Assert.Equal( -1234567890123L, TryParseOrDefault<long>( ToByteSpan( "-1,234,567,890,123" ) ) );
+        Assert.Equal( long.MaxValue, TryParseOrDefault<long>( ToByteSpan( "9,223,372,036,854,775,807" ) ) );
+        Assert.Equal( long.MinValue, TryParseOrDefault<long>( ToByteSpan( "-9,223,372,036,854,775,808" ) ) );
+
         // 合法十六进制大小写
         Assert.Equal( 16L, TryParseOrDefault<long>( ToByteSpan( "0x10" ) ) );
         Assert.Equal( 255L, TryParseOrDefault<long>( ToByteSpan( "0xFF" ) ) );
@@ -651,6 +660,45 @@ public class ByteSpanParserTest {
         Assert.Equal( 15L, TryParseOrDefault<long>( ToByteSpan( "0X0F" ) ) );
         Assert.Equal( 170L, TryParseOrDefault<long>( ToByteSpan( "0XAA" ) ) );
         Assert.Equal( long.MaxValue, TryParseOrDefault<long>( ToByteSpan( "0x7FFFFFFFFFFFFFFF" ) ) );
+    }
+
+    /// <summary>
+    /// 测试解析为 long - 多个小数点
+    /// </summary>
+    [Fact]
+    public void TestTryParse_Long_MultipleDots() {
+        Assert.Equal( 0L, TryParseOrDefault<long>( ToByteSpan( "1.2.3" ) ) );
+        Assert.Equal( 0L, TryParseOrDefault<long>( ToByteSpan( " 1.2.3" ), false ) );
+        Assert.Equal( 0L, TryParseOrDefault<long>( ToByteSpan( "1,234.5.6" ) ) );
+        Assert.Equal( 0L, TryParseOrDefault<long>( ToByteSpan( " 1,234.5.6" ), false ) );
+        Assert.Equal( 0L, TryParseOrDefault<long>( ToByteSpan( "1,234.5a" ) ) );
+        Assert.Equal( 0L, TryParseOrDefault<long>( ToByteSpan( "1.2a" ) ) );
+    }
+
+    /// <summary>
+    /// 测试解析为 long - 未清洗空白与小数
+    /// </summary>
+    [Fact]
+    public void TestTryParse_Long_WhitespaceFraction() {
+        Assert.Equal( 1234567890123L, TryParseOrDefault<long>( ToByteSpan( " 1234567890123.45" ), false ) );
+        Assert.Equal( 1234L, TryParseOrDefault<long>( ToByteSpan( " 1,234.5" ), false ) );
+        Assert.Equal( 1234L, TryParseOrDefault<long>( ToByteSpan( " 1,234" ), false ) );
+    }
+
+    /// <summary>
+    /// 测试解析为 long - 快路径边界与回绕防护
+    /// </summary>
+    [Fact]
+    public void TestTryParse_Long_Boundaries() {
+        Assert.Equal( long.MaxValue, TryParseOrDefault<long>( ToByteSpan( "9223372036854775807" ) ) );
+        Assert.Equal( long.MinValue, TryParseOrDefault<long>( ToByteSpan( "-9223372036854775808" ) ) );
+        Assert.Equal( 1234567890123L, TryParseOrDefault<long>( ToByteSpan( "+1234567890123" ) ) );
+        Assert.Equal( 1234567890123L, TryParseOrDefault<long>( ToByteSpan( "1,234,567,890,123" ) ) );
+        Assert.Equal( long.MaxValue, TryParseOrDefault<long>( ToByteSpan( "9,223,372,036,854,775,807" ) ) );
+        Assert.Equal( long.MinValue, TryParseOrDefault<long>( ToByteSpan( "-9,223,372,036,854,775,808" ) ) );
+        Assert.Equal( long.MaxValue, TryParseOrDefault<long>( ToByteSpan( "0x7FFFFFFFFFFFFFFF" ) ) );
+        Assert.Equal( 0L, TryParseOrDefault<long>( ToByteSpan( "20000000000000000000" ) ) );
+        Assert.Equal( 0L, TryParseOrDefault<long>( ToByteSpan( "18446744073709551616" ) ) );
     }
 
     /// <summary>
@@ -1092,6 +1140,31 @@ public class ByteSpanParserTest {
         Assert.False( TryParseOrDefault<bool>( ToByteSpan( "2" ) ) );
         Assert.False( TryParseOrDefault<bool>( ToByteSpan( "-1" ) ) );
         Assert.False( TryParseOrDefault<bool>( ToByteSpan( "100" ) ) );
+    }
+
+    /// <summary>
+    /// 测试解析为 bool - 非 ASCII 同形字符不误判
+    /// </summary>
+    [Fact]
+    public void TestTryParse_Bool_NonAsciiRejected() {
+        Assert.False( TryParseOrDefault<bool>( ToByteSpan( "１" ) ) );
+        Assert.False( TryParseOrDefault<bool>( ToByteSpan( "ＮＯ" ) ) );
+        Assert.False( TryParseOrDefault<bool>( ToByteSpan( "ＴＲＵＥ" ) ) );
+        byte[] highBytes = [ (byte)'t', (byte)'r', (byte)'u', 0xC5 ];
+        Assert.False( TryParseOrDefault<bool>( highBytes ) );
+        byte[] allHighBytes = [ 0xC4, 0xD2, 0xD5, 0xC5, 0xCB ];
+        Assert.False( TryParseOrDefault<bool>( allHighBytes ) );
+    }
+
+    /// <summary>
+    /// 测试解析为 bool - 未清洗空白的语义边界
+    /// </summary>
+    [Fact]
+    public void TestTryParse_Bool_UncleanWhitespace() {
+        Assert.False( TryParseOrDefault<bool>( ToByteSpan( " true " ), false ) );
+        Assert.False( TryParseOrDefault<bool>( ToByteSpan( " TRUE " ), false ) );
+        Assert.True( TryParseOrDefault<bool>( ToByteSpan( " true " ) ) );
+        Assert.True( TryParseOrDefault<bool>( ToByteSpan( " TRUE " ) ) );
     }
 
     /// <summary>
