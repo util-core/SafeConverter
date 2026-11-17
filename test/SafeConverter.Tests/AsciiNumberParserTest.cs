@@ -70,6 +70,96 @@ public class AsciiNumberParserTest {
 
     #endregion
 
+    #region TryParseInt32
+
+    /// <summary>
+    /// 测试 int 快速解析成功路径与小数截断
+    /// </summary>
+    [Fact]
+    public void TestTryParseInt32_Success() {
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseInt32( "123456789".AsSpan(), true, out int value ) );
+        Assert.Equal( 123456789, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseInt32( "-123".AsSpan(), true, out value ) );
+        Assert.Equal( -123, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseInt32( "+123".AsSpan(), true, out value ) );
+        Assert.Equal( 123, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseInt32( "12.9".AsSpan(), true, out value ) );
+        Assert.Equal( 12, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseInt32( "12.".AsSpan(), true, out value ) );
+        Assert.Equal( 12, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseInt32( "2147483647".AsSpan(), true, out value ) );
+        Assert.Equal( int.MaxValue, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseInt32( "-2147483648".AsSpan(), true, out value ) );
+        Assert.Equal( int.MinValue, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseInt32( ToUtf8( "-2147483648.9" ), true, out value ) );
+        Assert.Equal( int.MinValue, value );
+    }
+
+    /// <summary>
+    /// 测试 int 快速解析越界、千分位分流与非法结构
+    /// </summary>
+    [Fact]
+    public void TestTryParseInt32_OverflowAndFallback() {
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseInt32( "2147483648".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseInt32( "-2147483649".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseInt32( "2147483648.5".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseInt32( ToUtf8( "2147483648" ), true, out _ ) );
+        Assert.Equal( IntParseStatus.Grouped, AsciiNumberParser.TryParseInt32( "1,234".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Grouped, AsciiNumberParser.TryParseInt32( ToUtf8( "1,234" ), true, out _ ) );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseInt32( "0x10".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseInt32( " 123 ".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseInt32( "123 ".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseInt32( "12.9".AsSpan(), false, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseInt32( "abc".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseInt32( "12a3".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseInt32( ".5".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseInt32( "1.2.3".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseInt32( "1.2a".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseInt32( "-.5".AsSpan(), true, out _ ) );
+    }
+
+    /// <summary>
+    /// 测试带千分位分隔符的 int 快速解析
+    /// </summary>
+    [Fact]
+    public void TestTryParseInt32Grouped() {
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseInt32Grouped( "1,234".AsSpan(), true, out int value ) );
+        Assert.Equal( 1234, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseInt32Grouped( "+1,234".AsSpan(), true, out value ) );
+        Assert.Equal( 1234, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseInt32Grouped( "-1,234".AsSpan(), true, out value ) );
+        Assert.Equal( -1234, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseInt32Grouped( "1,,2".AsSpan(), true, out value ) );
+        Assert.Equal( 12, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseInt32Grouped( "1,2345".AsSpan(), true, out value ) );
+        Assert.Equal( 12345, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseInt32Grouped( "123,".AsSpan(), true, out value ) );
+        Assert.Equal( 123, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseInt32Grouped( "1,234.5".AsSpan(), true, out value ) );
+        Assert.Equal( 1234, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseInt32Grouped( "1,234,567,890".AsSpan(), true, out value ) );
+        Assert.Equal( 1234567890, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseInt32Grouped( "2,147,483,647".AsSpan(), true, out value ) );
+        Assert.Equal( int.MaxValue, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseInt32Grouped( "-2,147,483,648".AsSpan(), true, out value ) );
+        Assert.Equal( int.MinValue, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseInt32Grouped( ToUtf8( "1,234.5" ), true, out value ) );
+        Assert.Equal( 1234, value );
+
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseInt32Grouped( "2,147,483,648".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseInt32Grouped( "-2,147,483,649".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseInt32Grouped( "21,474,836,48".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseInt32Grouped( ",123".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseInt32Grouped( "1,23a".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseInt32Grouped( "1, 234".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseInt32Grouped( "1,234.5a".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseInt32Grouped( "1,234.5.6".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseInt32Grouped( "12.9".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseInt32Grouped( "1,234.5".AsSpan(), false, out _ ) );
+    }
+
+    #endregion
+
     #region TryGetIntegerPart
 
     /// <summary>

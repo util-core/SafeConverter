@@ -15,6 +15,7 @@ public static class EnumResolverCatalogVerifier {
     public static void Verify() {
         VerifyRegistered();
         VerifyIgnored();
+        VerifyAdd();
     }
 
     #endregion
@@ -55,6 +56,49 @@ public static class EnumResolverCatalogVerifier {
         Require( EnumResolvers<SampleIgnoredColor>.Resolver == null, "按类型忽略的枚举无解析器" );
         Require( EnumResolvers<SampleIgnoredAnimal>.Resolver == null, "按全名忽略的枚举无解析器" );
         Require( EnumResolverCatalog.GetResolver( typeof( SampleIgnoredColor ) ) == null, "忽略枚举目录查询返回 null" );
+        Require( EnumResolverCatalog.GetResolver( null ) == null, "目录查询 null 类型返回 null" );
+        Require( EnumResolverCatalog.GetResolver( typeof( int ) ) == null, "目录查询非枚举类型返回 null" );
+    }
+
+    #endregion
+
+    #region 手工注册
+
+    /// <summary>
+    /// 验证 EnumResolverCatalog.Add 注册边界与自定义解析器路由
+    /// </summary>
+    private static void VerifyAdd() {
+        EnumResolverCatalog.Add( null, SampleCustomEnumResolver.Instance );
+        Require( EnumResolverCatalog.GetResolver( typeof( SampleCustomResolverEnum ) ) == null, "Add null 类型不注册" );
+        EnumResolverCatalog.Add( typeof( SampleCustomResolverEnum ), null );
+        Require( EnumResolverCatalog.GetResolver( typeof( SampleCustomResolverEnum ) ) == null, "Add null 解析器不注册" );
+        bool thrown = false;
+        try {
+            EnumResolverCatalog.Add( typeof( int ), SampleCustomEnumResolver.Instance );
+        }
+        catch( ArgumentException ) {
+            thrown = true;
+        }
+        Require( thrown, "Add 非枚举类型抛出 ArgumentException" );
+        EnumResolverCatalog.Add( typeof( SampleCustomResolverEnum? ), SampleCustomEnumResolver.Instance );
+        Require( EnumResolverCatalog.GetResolver( typeof( SampleCustomResolverEnum ) ) == SampleCustomEnumResolver.Instance, "Add 可空类型注册到底层类型" );
+        Require( EnumResolvers<SampleCustomResolverEnum>.Resolver == SampleCustomEnumResolver.Instance, "泛型解析器缓存命中手工注册" );
+        Require( EnumParser.IsDefined<SampleCustomResolverEnum>( 10 ), "IsDefined 路由手工解析器" );
+        Require( EnumParser.IsDefined<SampleCustomResolverEnum>( 30 ) == false, "IsDefined 路由手工解析器未定义值" );
+        Require( EnumParser.IsDefined<SampleCustomResolverEnum>( "beta" ), "IsDefined(string) 路由手工解析器" );
+        Require( EnumParser.IsDefined<SampleCustomResolverEnum>( Encoding.UTF8.GetBytes( "alpha" ) ), "IsDefined(bytes) 路由手工解析器" );
+        Require( EnumParser.TryGetNumericValue( typeof( SampleCustomResolverEnum ), " Beta ", out var numeric ) && numeric == 20, "TryGetNumericValue(Type) 路由手工解析器" );
+        Require( EnumParser.TryGetNumericValue( typeof( SampleCustomResolverEnum ), (object)SampleCustomResolverEnum.Alpha, out numeric ) && numeric == 10, "TryGetNumericValue(Type,实例) 路由手工解析器" );
+        Require( EnumParser.TryGetValue( typeof( SampleCustomResolverEnum ), 20, out var value ) && value == 20, "TryGetValue(Type) 路由手工解析器" );
+        Require( EnumParser.TryGetDescription( typeof( SampleCustomResolverEnum ), SampleCustomResolverEnum.Alpha, out var description ) && description == "自定义甲", "TryGetDescription(Type) 路由手工解析器" );
+        Require( EnumParser.TryGetDescription( typeof( SampleCustomResolverEnum ), "beta", out description ) && description == "自定义乙", "TryGetDescription(Type,string) 路由手工解析器" );
+        Require( EnumParser.TryParse<SampleCustomResolverEnum>( "beta".AsSpan(), out var parsed ) && parsed == SampleCustomResolverEnum.Beta, "TryParse 路由手工解析器" );
+        Require( EnumParser.TryParse<SampleCustomResolverEnum>( "30".AsSpan(), out _ ) == false, "TryParse 路由手工解析器未定义值" );
+        Require( EnumParser.TryParse<SampleCustomResolverEnum>( Encoding.UTF8.GetBytes( "10" ), out var utf8Parsed ) && utf8Parsed == SampleCustomResolverEnum.Alpha, "TryParse(bytes) 路由手工解析器" );
+        Require( EnumParser.TryGetValue( SampleCustomResolverEnum.Beta, out value ) && value == 20, "TryGetValue(实例) 路由手工解析器" );
+        Require( EnumParser.TryGetDescription<SampleCustomResolverEnum>( SampleCustomResolverEnum.Beta, out description ) && description == "自定义乙", "TryGetDescription(实例) 路由手工解析器" );
+        var items = EnumParser.GetItems<SampleCustomResolverEnum>();
+        Require( items.Count == 2 && items[0].Name == "Alpha" && items[0].Description == "自定义甲", "GetItems 路由手工解析器" );
     }
 
     #endregion

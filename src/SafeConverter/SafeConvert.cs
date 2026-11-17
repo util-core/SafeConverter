@@ -1061,7 +1061,7 @@ public static partial class SafeConvert {
             return TryAssignValue( (bool?)(GenericTypeConverter.ToNullableBool( input )), out result );
         if( typeof( T ) == typeof( string ) ) {
             string value = GenericTypeConverter.ToString( input );
-            return TryAssignValue( (bool?)(CharSpanParser.Parse<bool?>( value )), out result );
+            return TryAssignValue( (bool?)(ParseOrDefault<bool?>( value )), out result );
         }
         if( typeof( T ) == typeof( int ) ) {
             int value = GenericTypeConverter.ToInt( input );
@@ -1095,7 +1095,7 @@ public static partial class SafeConvert {
         if( type == typeof( bool ) )
             return TryAssignValue( (bool?)((bool)input), out result );
         if( type == typeof( string ) )
-            return TryAssignValue( (bool?)(CharSpanParser.Parse<bool?>( (string)input )), out result );
+            return TryAssignValue( (bool?)(ParseOrDefault<bool?>( (string)input )), out result );
         if( type == typeof( int ) )
             return TryAssignValue( (bool?)((int)input != 0), out result );
         if( type.IsEnum ) {
@@ -1294,7 +1294,7 @@ public static partial class SafeConvert {
         }
         if( typeof( T ) == typeof( string ) ) {
             string value = GenericTypeConverter.ToString( input );
-            return TryAssignValue( (byte?)(CharSpanParser.Parse<byte?>( value )), out result );
+            return TryAssignValue( (byte?)(ParseOrDefault<byte?>( value )), out result );
         }
         if( typeof( T ) == typeof( long ) ) {
             long value = GenericTypeConverter.ToLong( input );
@@ -1331,7 +1331,7 @@ public static partial class SafeConvert {
         if( type == typeof( byte ) )
             return TryAssignValue( (byte?)((byte)input), out result );
         if( type == typeof( string ) )
-            return TryAssignValue( (byte?)(CharSpanParser.Parse<byte?>( (string)input )), out result );
+            return TryAssignValue( (byte?)(ParseOrDefault<byte?>( (string)input )), out result );
         if( type == typeof( int ) )
             return TryAssignValue( (byte?)(ConvertToByte( (int)input )), out result );
         if( type.IsEnum ) {
@@ -1638,7 +1638,7 @@ public static partial class SafeConvert {
         }
         if( typeof( T ) == typeof( string ) ) {
             string value = GenericTypeConverter.ToString( input );
-            return TryAssignValue( (sbyte?)(CharSpanParser.Parse<sbyte?>( value )), out result );
+            return TryAssignValue( (sbyte?)(ParseOrDefault<sbyte?>( value )), out result );
         }
         if( typeof( T ) == typeof( char ) ) {
             char value = GenericTypeConverter.ToChar( input );
@@ -1667,7 +1667,7 @@ public static partial class SafeConvert {
         if( type == typeof( sbyte ) )
             return TryAssignValue( (sbyte?)((sbyte)input), out result );
         if( type == typeof( string ) )
-            return TryAssignValue( (sbyte?)(CharSpanParser.Parse<sbyte?>( (string)input )), out result );
+            return TryAssignValue( (sbyte?)(ParseOrDefault<sbyte?>( (string)input )), out result );
         if( type == typeof( int ) )
             return TryAssignValue( (sbyte?)(ConvertToSByte( (int)input )), out result );
         if( type.IsEnum ) {
@@ -1974,7 +1974,7 @@ public static partial class SafeConvert {
         }
         if( typeof( T ) == typeof( string ) ) {
             string value = GenericTypeConverter.ToString( input );
-            return TryAssignValue( (short?)(CharSpanParser.Parse<short?>( value )), out result );
+            return TryAssignValue( (short?)(ParseOrDefault<short?>( value )), out result );
         }
         if( typeof( T ) == typeof( char ) ) {
             char value = GenericTypeConverter.ToChar( input );
@@ -2003,7 +2003,7 @@ public static partial class SafeConvert {
         if( type == typeof( short ) )
             return TryAssignValue( (short?)((short)input), out result );
         if( type == typeof( string ) )
-            return TryAssignValue( (short?)(CharSpanParser.Parse<short?>( (string)input )), out result );
+            return TryAssignValue( (short?)(ParseOrDefault<short?>( (string)input )), out result );
         if( type == typeof( int ) )
             return TryAssignValue( (short?)(ConvertToShort( (int)input )), out result );
         if( type.IsEnum ) {
@@ -2285,7 +2285,7 @@ public static partial class SafeConvert {
         }
         if( typeof( T ) == typeof( string ) ) {
             string value = GenericTypeConverter.ToString( input );
-            return TryAssignValue( (ushort?)(CharSpanParser.Parse<ushort?>( value )), out result );
+            return TryAssignValue( (ushort?)(ParseOrDefault<ushort?>( value )), out result );
         }
         if( typeof( T ) == typeof( char ) ) {
             char value = GenericTypeConverter.ToChar( input );
@@ -2314,7 +2314,7 @@ public static partial class SafeConvert {
         if( type == typeof( ushort ) )
             return TryAssignValue( (ushort?)((ushort)input), out result );
         if( type == typeof( string ) )
-            return TryAssignValue( (ushort?)(CharSpanParser.Parse<ushort?>( (string)input )), out result );
+            return TryAssignValue( (ushort?)(ParseOrDefault<ushort?>( (string)input )), out result );
         if( type == typeof( int ) )
             return TryAssignValue( (ushort?)(ConvertToUShort( (int)input )), out result );
         if( type.IsEnum ) {
@@ -2607,7 +2607,7 @@ public static partial class SafeConvert {
         }
         if( typeof( T ) == typeof( string ) ) {
             string value = GenericTypeConverter.ToString( input );
-            return TryAssignValue( (uint?)(CharSpanParser.Parse<uint?>( value )), out result );
+            return TryAssignValue( (uint?)(ParseOrDefault<uint?>( value )), out result );
         }
         if( typeof( T ) == typeof( char ) ) {
             char value = GenericTypeConverter.ToChar( input );
@@ -2635,7 +2635,7 @@ public static partial class SafeConvert {
         if( type == typeof( uint ) )
             return TryAssignValue( (uint?)((uint)input), out result );
         if( type == typeof( string ) )
-            return TryAssignValue( (uint?)(CharSpanParser.Parse<uint?>( (string)input )), out result );
+            return TryAssignValue( (uint?)(ParseOrDefault<uint?>( (string)input )), out result );
         if( type == typeof( int ) )
             return TryAssignValue( (uint?)(ConvertToUInt( (int)input )), out result );
         if( type.IsEnum ) {
@@ -2910,7 +2910,7 @@ public static partial class SafeConvert {
             return TryAssignValue( (long?)(GenericTypeConverter.ToNullableInt( input ).Value), out result );
         if( typeof( T ) == typeof( string ) ) {
             string value = GenericTypeConverter.ToString( input );
-            return TryAssignValue( (long?)(CharSpanParser.Parse<long?>( value )), out result );
+            return TryAssignValue( (long?)(ParseOrDefault<long?>( value )), out result );
         }
         if( typeof( T ) == typeof( char ) ) {
             char value = GenericTypeConverter.ToChar( input );
@@ -2936,7 +2936,7 @@ public static partial class SafeConvert {
         if( type == typeof( long ) )
             return TryAssignValue( (long?)((long)input), out result );
         if( type == typeof( string ) )
-            return TryAssignValue( (long?)(CharSpanParser.Parse<long?>( (string)input )), out result );
+            return TryAssignValue( (long?)(ParseOrDefault<long?>( (string)input )), out result );
         if( type == typeof( int ) )
             return TryAssignValue( (long?)((int)input), out result );
         if( type.IsEnum )
@@ -3165,7 +3165,7 @@ public static partial class SafeConvert {
         }
         if( typeof( T ) == typeof( string ) ) {
             string value = GenericTypeConverter.ToString( input );
-            return TryAssignValue( (ulong?)(CharSpanParser.Parse<ulong?>( value )), out result );
+            return TryAssignValue( (ulong?)(ParseOrDefault<ulong?>( value )), out result );
         }
         if( typeof( T ) == typeof( char ) ) {
             char value = GenericTypeConverter.ToChar( input );
@@ -3191,7 +3191,7 @@ public static partial class SafeConvert {
         if( type == typeof( ulong ) )
             return TryAssignValue( (ulong?)((ulong)input), out result );
         if( type == typeof( string ) )
-            return TryAssignValue( (ulong?)(CharSpanParser.Parse<ulong?>( (string)input )), out result );
+            return TryAssignValue( (ulong?)(ParseOrDefault<ulong?>( (string)input )), out result );
         if( type == typeof( int ) )
             return TryAssignValue( (ulong?)(ConvertToULong( (int)input )), out result );
         if( type.IsEnum )
@@ -3635,7 +3635,7 @@ public static partial class SafeConvert {
             value = GenericTypeConverter.ToNullableFloat( input );
         } else if( typeof( T ) == typeof( string ) ) {
             string text = GenericTypeConverter.ToString( input );
-            value = CharSpanParser.Parse<float?>( text );
+            value = ParseOrDefault<float?>( text );
         } else if( typeof( T ) == typeof( double ) ) {
             double number = GenericTypeConverter.ToDouble( input );
             value = ConvertToFloat( number );
@@ -3674,7 +3674,7 @@ public static partial class SafeConvert {
         if( type == typeof( float ) )
             value = (float)input;
         else if( type == typeof( string ) )
-            value = CharSpanParser.Parse<float?>( (string)input );
+            value = ParseOrDefault<float?>( (string)input );
         else if( type == typeof( double ) )
             value = ConvertToFloat( (double)input );
         else if( type == typeof( int ) )
@@ -3699,7 +3699,7 @@ public static partial class SafeConvert {
         result = default;
         if( input == null )
             return false;
-        return TryAssignValue( (float?)(Rounding( CharSpanParser.Parse<float?>( input ), digits )), out result );
+        return TryAssignValue( (float?)(Rounding( ParseOrDefault<float?>( input ), digits )), out result );
     }
 
     /// <summary>
@@ -3710,7 +3710,7 @@ public static partial class SafeConvert {
     /// <param name="result">转换结果</param>
     public static bool TryToSingle( ReadOnlySpan<char> input, int? digits, out float result ) {
         result = default;
-        float? parsedValue = CharSpanParser.Parse<float?>( input );
+        float? parsedValue = ParseOrDefault<float?>( input );
         return TryAssignValue( (float?)(Rounding( parsedValue, digits )), out result );
     }
 
@@ -3924,7 +3924,7 @@ public static partial class SafeConvert {
             value = GenericTypeConverter.ToNullableDouble( input );
         } else if( typeof( T ) == typeof( string ) ) {
             string stringValue = GenericTypeConverter.ToString( input );
-            value = CharSpanParser.Parse<double?>( stringValue );
+            value = ParseOrDefault<double?>( stringValue );
         } else if( typeof( T ) == typeof( int ) ) {
             value = GenericTypeConverter.ToInt( input );
         } else if( typeof( T ) == typeof( int? ) ) {
@@ -3957,7 +3957,7 @@ public static partial class SafeConvert {
         if( type == typeof( double ) )
             value = (double)input;
         else if( type == typeof( string ) )
-            value = CharSpanParser.Parse<double?>( (string)input );
+            value = ParseOrDefault<double?>( (string)input );
         else if( type == typeof( int ) )
             value = (int)input;
         else if( type == typeof( float ) )
@@ -3982,7 +3982,7 @@ public static partial class SafeConvert {
         result = default;
         if( input == null )
             return false;
-        return TryAssignValue( (double?)(Rounding( CharSpanParser.Parse<double?>( input ), digits )), out result );
+        return TryAssignValue( (double?)(Rounding( ParseOrDefault<double?>( input ), digits )), out result );
     }
 
     /// <summary>
@@ -3993,7 +3993,7 @@ public static partial class SafeConvert {
     /// <param name="result">转换结果</param>
     public static bool TryToDouble( ReadOnlySpan<char> input, int? digits, out double result ) {
         result = default;
-        double? parsedValue = CharSpanParser.Parse<double?>( input );
+        double? parsedValue = ParseOrDefault<double?>( input );
         return TryAssignValue( (double?)(Rounding( parsedValue, digits )), out result );
     }
 
@@ -4238,7 +4238,7 @@ public static partial class SafeConvert {
             value = ConvertToDecimal( number );
         } else if( typeof( T ) == typeof( string ) ) {
             string text = GenericTypeConverter.ToString( input );
-            value = CharSpanParser.Parse<decimal?>( text );
+            value = ParseOrDefault<decimal?>( text );
         } else if( typeof( T ) == typeof( int ) ) {
             value = GenericTypeConverter.ToInt( input );
         } else if( typeof( T ) == typeof( int? ) ) {
@@ -4271,7 +4271,7 @@ public static partial class SafeConvert {
         if( type == typeof( decimal ) )
             value = (decimal)input;
         else if( type == typeof( string ) )
-            value = CharSpanParser.Parse<decimal?>( (string)input );
+            value = ParseOrDefault<decimal?>( (string)input );
         else if( type == typeof( int ) )
             value = (int)input;
         else if( type == typeof( float ) )
@@ -4345,7 +4345,7 @@ public static partial class SafeConvert {
             return TryAssignValue( (DateTime?)(GenericTypeConverter.ToNullableDateTime( input )), out result );
         if( typeof( T ) == typeof( string ) ) {
             string value = GenericTypeConverter.ToString( input );
-            return TryAssignValue( (DateTime?)(CharSpanParser.Parse<DateTime?>( value )), out result );
+            return TryAssignValue( (DateTime?)(ParseOrDefault<DateTime?>( value )), out result );
         }
         if( typeof( T ) == typeof( long ) )
             return TryAssignValue( (DateTime?)(ConvertToDateTime( GenericTypeConverter.ToLong( input ) )), out result );
@@ -4389,7 +4389,7 @@ public static partial class SafeConvert {
         if( type == typeof( DateOnly ) )
             return TryAssignValue( (DateTime?)(( (DateOnly)input ).ToDateTime( TimeOnly.MinValue )), out result );
         if( type == typeof( string ) )
-            return TryAssignValue( (DateTime?)(CharSpanParser.Parse<DateTime?>( (string)input )), out result );
+            return TryAssignValue( (DateTime?)(ParseOrDefault<DateTime?>( (string)input )), out result );
         if( type == typeof( long ) )
             return TryAssignValue( (DateTime?)(ConvertToDateTime( (long)input )), out result );
         if( type == typeof( int ) )
@@ -4539,7 +4539,7 @@ public static partial class SafeConvert {
         if( type == typeof( Guid ) )
             return TryAssignValue( (Guid?)((Guid)input), out result );
         if( type == typeof( string ) )
-            return TryAssignValue( (Guid?)(CharSpanParser.Parse<Guid?>( (string)input )), out result );
+            return TryAssignValue( (Guid?)(ParseOrDefault<Guid?>( (string)input )), out result );
         if( type.IsEnum ) {
             Int128? value = EnumParser.GetNumericValueFromObject( input );
             return TryAssignValue( (Guid?)(value.HasValue ? new Guid( unchecked( (uint)value.Value ), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ) : null), out result );
@@ -4750,7 +4750,7 @@ public static partial class SafeConvert {
         if( input is DateOnly dateOnly )
             return TryAssignValue( (DateTimeOffset?)(new DateTimeOffset( dateOnly.ToDateTime( TimeOnly.MinValue ) )), out result );
         if( input is string text )
-            return TryAssignValue( (DateTimeOffset?)(CharSpanParser.Parse<DateTimeOffset?>( text )), out result );
+            return TryAssignValue( (DateTimeOffset?)(ParseOrDefault<DateTimeOffset?>( text )), out result );
         return false;
     }
 
@@ -4832,7 +4832,7 @@ public static partial class SafeConvert {
         if( input is DateTimeOffset offset )
             return TryAssignValue( (DateOnly?)(DateOnly.FromDateTime( offset.DateTime )), out result );
         if( input is string text )
-            return TryAssignValue( (DateOnly?)(CharSpanParser.Parse<DateOnly?>( text )), out result );
+            return TryAssignValue( (DateOnly?)(ParseOrDefault<DateOnly?>( text )), out result );
         return false;
     }
 
@@ -4923,7 +4923,7 @@ public static partial class SafeConvert {
         if( input is TimeSpan timeSpan )
             return TryAssignValue( (TimeOnly?)(timeSpan >= TimeSpan.Zero && timeSpan < TimeSpan.FromDays( 1 ) ? TimeOnly.FromTimeSpan( timeSpan ) : null), out result );
         if( input is string text )
-            return TryAssignValue( (TimeOnly?)(CharSpanParser.Parse<TimeOnly?>( text )), out result );
+            return TryAssignValue( (TimeOnly?)(ParseOrDefault<TimeOnly?>( text )), out result );
         return false;
     }
 
@@ -4998,7 +4998,7 @@ public static partial class SafeConvert {
         if( input is char charValue )
             return TryAssignValue( (char?)(charValue), out result );
         if( input is string text )
-            return TryAssignValue( (char?)(CharSpanParser.Parse<char?>( text )), out result );
+            return TryAssignValue( (char?)(ParseOrDefault<char?>( text )), out result );
         if( input is byte[] bytes )
             return TryAssignValue( (char?)(BufferConvert.ReadCharOrNull( bytes )), out result );
         return false;
@@ -5251,6 +5251,18 @@ public static partial class SafeConvert {
             return true;
         result = System.Convert.ToBase64String( Encoding.UTF8.GetBytes( input ) );
         return true;
+    }
+
+    #endregion
+
+    #region 辅助操作
+
+    /// <summary>
+    /// 解析指定类型,失败返回默认值
+    /// </summary>
+    private static T ParseOrDefault<T>( ReadOnlySpan<char> input ) {
+        CharSpanParser.TryParse<T>( input, out var result );
+        return result;
     }
 
     #endregion

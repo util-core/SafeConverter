@@ -23,13 +23,13 @@ public class NumericTextBenchmarks {
     [BenchmarkCategory( "digits->int" )]
     [Benchmark]
     public int CharSpanParser_Generic() {
-        return CharSpanParser.Parse<int>( BenchmarkInputs.Number );
+        return CharSpanParser.TryParse<int>( BenchmarkInputs.Number, out var parsed ) ? parsed : default;
     }
 
     [BenchmarkCategory( "digits->int" )]
     [Benchmark]
     public int ByteSpanParser_Utf8() {
-        return ByteSpanParser.Parse<int>( BenchmarkInputs.Utf8Number );
+        return ByteSpanParser.TryParse<int>( BenchmarkInputs.Utf8Number, out var parsed ) ? parsed : default;
     }
 
     [BenchmarkCategory( "digits->int" )]
@@ -47,19 +47,19 @@ public class NumericTextBenchmarks {
     [BenchmarkCategory( "digits->long" )]
     [Benchmark]
     public long ByteSpanParser_Utf8Long() {
-        return ByteSpanParser.Parse<long>( BenchmarkInputs.Utf8Number );
+        return ByteSpanParser.TryParse<long>( BenchmarkInputs.Utf8Number, out var parsed ) ? parsed : default;
     }
 
     [BenchmarkCategory( "multiple-dots" )]
     [Benchmark]
     public int MultipleDots_CharGeneric() {
-        return CharSpanParser.Parse<int>( BenchmarkInputs.MultipleDotsNumber );
+        return CharSpanParser.TryParse<int>( BenchmarkInputs.MultipleDotsNumber, out var parsed ) ? parsed : default;
     }
 
     [BenchmarkCategory( "multiple-dots" )]
     [Benchmark]
     public int MultipleDots_Utf8() {
-        return ByteSpanParser.Parse<int>( BenchmarkInputs.Utf8MultipleDots );
+        return ByteSpanParser.TryParse<int>( BenchmarkInputs.Utf8MultipleDots, out var parsed ) ? parsed : default;
     }
 
     [BenchmarkCategory( "enum-variants" )]
@@ -71,6 +71,6 @@ public class NumericTextBenchmarks {
     [BenchmarkCategory( "enum-variants" )]
     [Benchmark]
     public ProbeColor ByteSpanParser_Utf8Name() {
-        return ByteSpanParser.Parse<ProbeColor>( BenchmarkInputs.Utf8EnumName );
+        return ByteSpanParser.TryParse<ProbeColor>( BenchmarkInputs.Utf8EnumName, out var parsed ) ? parsed : default;
     }
 }

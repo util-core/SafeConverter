@@ -51,25 +51,25 @@ public class PipelineBenchmarks {
     [BenchmarkCategory( "utf8-primitives" )]
     [Benchmark]
     public bool Utf8_Bool() {
-        return ByteSpanParser.Parse<bool>( _utf8True );
+        return ByteSpanParser.TryParse<bool>( _utf8True, out var parsed ) ? parsed : default;
     }
 
     [BenchmarkCategory( "utf8-primitives" )]
     [Benchmark]
     public decimal Utf8_Decimal() {
-        return ByteSpanParser.Parse<decimal>( BenchmarkInputs.Utf8Decimal );
+        return ByteSpanParser.TryParse<decimal>( BenchmarkInputs.Utf8Decimal, out var parsed ) ? parsed : default;
     }
 
     [BenchmarkCategory( "utf8-primitives" )]
     [Benchmark]
     public Guid Utf8_Guid() {
-        return ByteSpanParser.Parse<Guid>( BenchmarkInputs.Utf8Guid );
+        return ByteSpanParser.TryParse<Guid>( BenchmarkInputs.Utf8Guid, out var parsed ) ? parsed : default;
     }
 
     [BenchmarkCategory( "utf8-primitives" )]
     [Benchmark]
     public ProbeColor Utf8_Enum() {
-        return ByteSpanParser.Parse<ProbeColor>( BenchmarkInputs.Utf8EnumName );
+        return ByteSpanParser.TryParse<ProbeColor>( BenchmarkInputs.Utf8EnumName, out var parsed ) ? parsed : default;
     }
 
     [BenchmarkCategory( "allocating-apis" )]

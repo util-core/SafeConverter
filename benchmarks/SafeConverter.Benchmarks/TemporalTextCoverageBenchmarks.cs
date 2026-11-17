@@ -26,7 +26,7 @@ public class TemporalTextCoverageBenchmarks {
     [BenchmarkCategory( "datetime-text" )]
     [Benchmark]
     public DateTime ByteSpanParser_DateTime() {
-        return ByteSpanParser.Parse<DateTime>( CoverageInputs.Utf8DateTimeText );
+        return ByteSpanParser.TryParse<DateTime>( CoverageInputs.Utf8DateTimeText, out var parsed ) ? parsed : default;
     }
 
     #endregion
@@ -42,7 +42,7 @@ public class TemporalTextCoverageBenchmarks {
     [BenchmarkCategory( "datetimeoffset-text" )]
     [Benchmark]
     public DateTimeOffset ByteSpanParser_DateTimeOffset() {
-        return ByteSpanParser.Parse<DateTimeOffset>( CoverageInputs.Utf8DateTimeOffsetText );
+        return ByteSpanParser.TryParse<DateTimeOffset>( CoverageInputs.Utf8DateTimeOffsetText, out var parsed ) ? parsed : default;
     }
 
     #endregion
@@ -58,7 +58,7 @@ public class TemporalTextCoverageBenchmarks {
     [BenchmarkCategory( "dateonly-text" )]
     [Benchmark]
     public DateOnly ByteSpanParser_DateOnly() {
-        return ByteSpanParser.Parse<DateOnly>( CoverageInputs.Utf8DateOnlyText );
+        return ByteSpanParser.TryParse<DateOnly>( CoverageInputs.Utf8DateOnlyText, out var parsed ) ? parsed : default;
     }
 
     #endregion
@@ -74,7 +74,7 @@ public class TemporalTextCoverageBenchmarks {
     [BenchmarkCategory( "timeonly-text" )]
     [Benchmark]
     public TimeOnly ByteSpanParser_TimeOnly() {
-        return ByteSpanParser.Parse<TimeOnly>( CoverageInputs.Utf8TimeOnlyText );
+        return ByteSpanParser.TryParse<TimeOnly>( CoverageInputs.Utf8TimeOnlyText, out var parsed ) ? parsed : default;
     }
 
     #endregion
@@ -90,7 +90,7 @@ public class TemporalTextCoverageBenchmarks {
     [BenchmarkCategory( "timespan-text" )]
     [Benchmark]
     public TimeSpan ByteSpanParser_TimeSpan() {
-        return ByteSpanParser.Parse<TimeSpan>( CoverageInputs.Utf8TimeSpanText );
+        return ByteSpanParser.TryParse<TimeSpan>( CoverageInputs.Utf8TimeSpanText, out var parsed ) ? parsed : default;
     }
 
     #endregion
@@ -106,7 +106,7 @@ public class TemporalTextCoverageBenchmarks {
     [BenchmarkCategory( "guid-text" )]
     [Benchmark]
     public Guid ByteSpanParser_Guid() {
-        return ByteSpanParser.Parse<Guid>( CoverageInputs.Utf8GuidText );
+        return ByteSpanParser.TryParse<Guid>( CoverageInputs.Utf8GuidText, out var parsed ) ? parsed : default;
     }
 
     #endregion

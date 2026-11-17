@@ -1,12 +1,6 @@
 using SafeConverter;
 namespace SafeConverter.Tests;
 
-public enum ByteSpanParserParseProbeEnum {
-    None = 0,
-    One = 1,
-    Two = 2
-}
-
 public enum ByteSpanParserTryParseProbeEnum {
     None = 0,
     One = 1,
@@ -14,12 +8,6 @@ public enum ByteSpanParserTryParseProbeEnum {
 }
 
 public enum ByteSpanParserTryParseCleanProbeEnum {
-    None = 0,
-    One = 1,
-    Two = 2
-}
-
-public enum CharSpanParserParseProbeEnum {
     None = 0,
     One = 1,
     Two = 2

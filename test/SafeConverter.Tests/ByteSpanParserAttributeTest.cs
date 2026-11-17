@@ -6,19 +6,6 @@ namespace SafeConverter.Tests;
 /// </summary>
 public class ByteSpanParserAttributeTest {
 
-    #region Parse
-
-    /// <summary>
-    /// 测试解析 - 字节入口专用探针枚举仅经本重载调用点注册,移除该重载的EnumParse特性后本用例必失败
-    /// </summary>
-    [Fact]
-    public void TestParse_Entry_RegistersProbeEnum() {
-        var input = ToBytes( "Two" );
-        Assert.Equal( ByteSpanParserParseProbeEnum.Two, ByteSpanParser.Parse<ByteSpanParserParseProbeEnum>( input.AsSpan() ) );
-    }
-
-    #endregion
-
     #region TryParse
 
     /// <summary>

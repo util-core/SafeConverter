@@ -150,12 +150,16 @@ public class CoverageGapTest {
     /// </summary>
     [Fact]
     public void ByteSpanParser_TextTypes_Work() {
-        Assert.Equal( new DateOnly( 2023, 1, 1 ), ByteSpanParser.Parse<DateOnly>( "2023-01-01"u8 ) );
-        Assert.Equal( new TimeOnly( 12, 30 ), ByteSpanParser.Parse<TimeOnly>( "12:30"u8 ) );
-        DateTimeOffset offset = ByteSpanParser.Parse<DateTimeOffset>( "2023-01-01T12:30:00+08:00"u8 );
+        Assert.True( ByteSpanParser.TryParse<DateOnly>( "2023-01-01"u8, out var dateOnly ) );
+        Assert.Equal( new DateOnly( 2023, 1, 1 ), dateOnly );
+        Assert.True( ByteSpanParser.TryParse<TimeOnly>( "12:30"u8, out var timeOnly ) );
+        Assert.Equal( new TimeOnly( 12, 30 ), timeOnly );
+        Assert.True( ByteSpanParser.TryParse<DateTimeOffset>( "2023-01-01T12:30:00+08:00"u8, out var offset ) );
         Assert.Equal( new DateTime( 2023, 1, 1, 12, 30, 0 ), offset.DateTime );
-        Assert.Equal( "hello", ByteSpanParser.Parse<string>( "hello"u8 ) );
-        Assert.IsType<double>( ByteSpanParser.Parse<object>( "1.5"u8 ) );
+        Assert.True( ByteSpanParser.TryParse<string>( "hello"u8, out var text ) );
+        Assert.Equal( "hello", text );
+        Assert.True( ByteSpanParser.TryParse<object>( "1.5"u8, out var obj ) );
+        Assert.IsType<double>( obj );
     }
 
     #endregion

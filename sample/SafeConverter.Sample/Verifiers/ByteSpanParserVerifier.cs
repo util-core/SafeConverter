@@ -21,7 +21,6 @@ public static class ByteSpanParserVerifier {
     /// </summary>
     public static void Verify() {
         Span<byte> writable = stackalloc byte[64];
-        ByteSpanParser.Parse<int>( _bytes, true );
         ByteSpanParser.TryParse<int>( _bytes, out _ );
         ByteSpanParser.TryParse<int>( _bytes, true, out _ );
         ByteSpanParser.TryParseBool<bool>( _bytes, out _ );

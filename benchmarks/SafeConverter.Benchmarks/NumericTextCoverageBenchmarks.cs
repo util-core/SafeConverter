@@ -26,7 +26,7 @@ public class NumericTextCoverageBenchmarks {
     [BenchmarkCategory( "byte-text" )]
     [Benchmark]
     public byte ByteSpanParser_Byte() {
-        return ByteSpanParser.Parse<byte>( CoverageInputs.Utf8ByteText );
+        return ByteSpanParser.TryParse<byte>( CoverageInputs.Utf8ByteText, out var parsed ) ? parsed : default;
     }
 
     #endregion
@@ -42,7 +42,7 @@ public class NumericTextCoverageBenchmarks {
     [BenchmarkCategory( "sbyte-text" )]
     [Benchmark]
     public sbyte ByteSpanParser_SByte() {
-        return ByteSpanParser.Parse<sbyte>( CoverageInputs.Utf8SByteText );
+        return ByteSpanParser.TryParse<sbyte>( CoverageInputs.Utf8SByteText, out var parsed ) ? parsed : default;
     }
 
     #endregion
@@ -58,7 +58,7 @@ public class NumericTextCoverageBenchmarks {
     [BenchmarkCategory( "short-text" )]
     [Benchmark]
     public short ByteSpanParser_Short() {
-        return ByteSpanParser.Parse<short>( CoverageInputs.Utf8ShortText );
+        return ByteSpanParser.TryParse<short>( CoverageInputs.Utf8ShortText, out var parsed ) ? parsed : default;
     }
 
     #endregion
@@ -74,7 +74,7 @@ public class NumericTextCoverageBenchmarks {
     [BenchmarkCategory( "ushort-text" )]
     [Benchmark]
     public ushort ByteSpanParser_UShort() {
-        return ByteSpanParser.Parse<ushort>( CoverageInputs.Utf8UShortText );
+        return ByteSpanParser.TryParse<ushort>( CoverageInputs.Utf8UShortText, out var parsed ) ? parsed : default;
     }
 
     #endregion
@@ -90,7 +90,7 @@ public class NumericTextCoverageBenchmarks {
     [BenchmarkCategory( "int-text" )]
     [Benchmark]
     public int ByteSpanParser_Int() {
-        return ByteSpanParser.Parse<int>( CoverageInputs.Utf8IntText );
+        return ByteSpanParser.TryParse<int>( CoverageInputs.Utf8IntText, out var parsed ) ? parsed : default;
     }
 
     #endregion
@@ -106,7 +106,7 @@ public class NumericTextCoverageBenchmarks {
     [BenchmarkCategory( "uint-text" )]
     [Benchmark]
     public uint ByteSpanParser_UInt() {
-        return ByteSpanParser.Parse<uint>( CoverageInputs.Utf8UIntText );
+        return ByteSpanParser.TryParse<uint>( CoverageInputs.Utf8UIntText, out var parsed ) ? parsed : default;
     }
 
     #endregion
@@ -122,7 +122,7 @@ public class NumericTextCoverageBenchmarks {
     [BenchmarkCategory( "long-text" )]
     [Benchmark]
     public long ByteSpanParser_Long() {
-        return ByteSpanParser.Parse<long>( CoverageInputs.Utf8LongText );
+        return ByteSpanParser.TryParse<long>( CoverageInputs.Utf8LongText, out var parsed ) ? parsed : default;
     }
 
     #endregion
@@ -138,7 +138,7 @@ public class NumericTextCoverageBenchmarks {
     [BenchmarkCategory( "ulong-text" )]
     [Benchmark]
     public ulong ByteSpanParser_ULong() {
-        return ByteSpanParser.Parse<ulong>( CoverageInputs.Utf8ULongText );
+        return ByteSpanParser.TryParse<ulong>( CoverageInputs.Utf8ULongText, out var parsed ) ? parsed : default;
     }
 
     #endregion
@@ -154,7 +154,7 @@ public class NumericTextCoverageBenchmarks {
     [BenchmarkCategory( "float-text" )]
     [Benchmark]
     public float ByteSpanParser_Float() {
-        return ByteSpanParser.Parse<float>( CoverageInputs.Utf8FloatText );
+        return ByteSpanParser.TryParse<float>( CoverageInputs.Utf8FloatText, out var parsed ) ? parsed : default;
     }
 
     #endregion
@@ -170,7 +170,7 @@ public class NumericTextCoverageBenchmarks {
     [BenchmarkCategory( "double-text" )]
     [Benchmark]
     public double ByteSpanParser_Double() {
-        return ByteSpanParser.Parse<double>( CoverageInputs.Utf8DoubleText );
+        return ByteSpanParser.TryParse<double>( CoverageInputs.Utf8DoubleText, out var parsed ) ? parsed : default;
     }
 
     #endregion
@@ -186,7 +186,7 @@ public class NumericTextCoverageBenchmarks {
     [BenchmarkCategory( "decimal-text" )]
     [Benchmark]
     public decimal ByteSpanParser_Decimal() {
-        return ByteSpanParser.Parse<decimal>( CoverageInputs.Utf8DecimalText );
+        return ByteSpanParser.TryParse<decimal>( CoverageInputs.Utf8DecimalText, out var parsed ) ? parsed : default;
     }
 
     #endregion
@@ -202,7 +202,7 @@ public class NumericTextCoverageBenchmarks {
     [BenchmarkCategory( "bool-text" )]
     [Benchmark]
     public bool ByteSpanParser_Bool() {
-        return ByteSpanParser.Parse<bool>( CoverageInputs.Utf8BoolText );
+        return ByteSpanParser.TryParse<bool>( CoverageInputs.Utf8BoolText, out var parsed ) ? parsed : default;
     }
 
     #endregion
@@ -218,7 +218,7 @@ public class NumericTextCoverageBenchmarks {
     [BenchmarkCategory( "char-text" )]
     [Benchmark]
     public char ByteSpanParser_Char() {
-        return ByteSpanParser.Parse<char>( CoverageInputs.Utf8CharText );
+        return ByteSpanParser.TryParse<char>( CoverageInputs.Utf8CharText, out var parsed ) ? parsed : default;
     }
 
     #endregion
@@ -234,13 +234,13 @@ public class NumericTextCoverageBenchmarks {
     [BenchmarkCategory( "enum-text" )]
     [Benchmark]
     public ProbeColor CharSpanParser_Enum() {
-        return CharSpanParser.Parse<ProbeColor>( CoverageInputs.EnumText.AsSpan() );
+        return CharSpanParser.TryParse<ProbeColor>( CoverageInputs.EnumText.AsSpan(), out var parsed ) ? parsed : default;
     }
 
     [BenchmarkCategory( "enum-text" )]
     [Benchmark]
     public ProbeColor ByteSpanParser_Enum() {
-        return ByteSpanParser.Parse<ProbeColor>( CoverageInputs.Utf8EnumText );
+        return ByteSpanParser.TryParse<ProbeColor>( CoverageInputs.Utf8EnumText, out var parsed ) ? parsed : default;
     }
 
     #endregion

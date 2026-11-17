@@ -3,11 +3,6 @@ namespace SafeConverter;
 /// <summary>
 /// 字符 Span 解析器
 /// </summary>
-/// <remarks>
-/// 与 <see cref="ByteSpanParser"/> 保持独立实现是性能设计决策:UTF-16 与 UTF-8 的字符比较、
-/// 空白/引号清洗和数字快路径不同,泛型抽象会引入类型分支、装箱或转码开销。
-/// 修改解析规则时需同步两份实现,并由双方测试共同覆盖。
-/// </remarks>
 public static class CharSpanParser {
     /// <summary>
     /// 十进制数字解析样式
@@ -42,19 +37,6 @@ public static class CharSpanParser {
     /// </summary>
     /// <typeparam name="T">目标类型</typeparam>
     /// <param name="input">输入值</param>
-    /// <param name="isClean">是否清理,默认值: true</param>
-    [EnumParse]
-    public static T Parse<T>( ReadOnlySpan<char> input, bool isClean = true ) {
-        if ( TryParse<T>( input, isClean, out var result ) )
-            return result;
-        return default;
-    }
-
-    /// <summary>
-    /// 解析指定类型
-    /// </summary>
-    /// <typeparam name="T">目标类型</typeparam>
-    /// <param name="input">输入值</param>
     /// <param name="result">解析结果</param>
     [EnumParse]
     public static bool TryParse<T>( ReadOnlySpan<char> input, out T result ) {
@@ -66,24 +48,16 @@ public static class CharSpanParser {
     /// </summary>
     /// <typeparam name="T">目标类型</typeparam>
     /// <param name="input">输入值</param>
-    /// <param name="isClean">是否清理,默认值: true</param>
+    /// <param name="isClean">是否清理</param>
     /// <param name="result">解析结果</param>
     [EnumParse]
     public static bool TryParse<T>( ReadOnlySpan<char> input, bool isClean, out T result ) {
-        if ( input.IsEmpty ) {
-            if ( typeof( T ) == typeof( string ) ) {
-                result = GenericTypeConverter.FromString<T>( string.Empty );
-                return true;
-            }
-            if ( typeof( T ) == typeof( byte[] ) ) {
-                result = GenericTypeConverter.FromByteArray<T>( Array.Empty<byte>() );
-                return true;
-            }
+        if ( isClean )
+            input = SpanCleaner.Clean( input );
+        if( input.IsEmpty ) {
             result = default;
             return false;
         }
-        if ( isClean )
-            input = SpanCleaner.Clean( input );
         if ( typeof( T ) == typeof( int ) || typeof( T ) == typeof( int? ) )
             return TryParseInt( input, out result );
         if ( typeof( T ) == typeof( long ) || typeof( T ) == typeof( long? ) )
@@ -96,57 +70,42 @@ public static class CharSpanParser {
             return TryParseDateTime( input, out result );
         if ( typeof( T ) == typeof( Guid ) || typeof( T ) == typeof( Guid? ) )
             return TryParseGuid( input, out result );
+        if( typeof( T ) == typeof( string ) )
+            return TryParseString( input, out result );
+        if( typeof( T ) == typeof( object ) )
+            return TryParseObject( input, out result );
+        if( typeof( T ) == typeof( decimal ) || typeof( T ) == typeof( decimal? ) )
+            return TryParseDecimal( input, out result );
         if ( TypeMeta<T>.IsEnum )
             return TryParseEnum( input, out result );
-        return TryParseRest( input, out result );
-    }
-
-    /// <summary>
-    /// 解析字符串为指定类型
-    /// </summary>
-    private static bool TryParseRest<T>( ReadOnlySpan<char> value, out T result ) {
-        result = default;
         if ( typeof( T ) == typeof( DateTimeOffset ) || typeof( T ) == typeof( DateTimeOffset? ) )
-            return TryParseDateTimeOffset( value, out result );
+            return TryParseDateTimeOffset( input, out result );
         if ( typeof( T ) == typeof( DateOnly ) || typeof( T ) == typeof( DateOnly? ) )
-            return TryParseDateOnly( value, out result );
+            return TryParseDateOnly( input, out result );
         if ( typeof( T ) == typeof( TimeOnly ) || typeof( T ) == typeof( TimeOnly? ) )
-            return TryParseTimeOnly( value, out result );
+            return TryParseTimeOnly( input, out result );
         if ( typeof( T ) == typeof( TimeSpan ) || typeof( T ) == typeof( TimeSpan? ) )
-            return TryParseTimeSpan( value, out result );
+            return TryParseTimeSpan( input, out result );
         if ( typeof( T ) == typeof( short ) || typeof( T ) == typeof( short? ) )
-            return TryParseShort( value, out result );
+            return TryParseShort( input, out result );
         if ( typeof( T ) == typeof( ushort ) || typeof( T ) == typeof( ushort? ) )
-            return TryParseUShort( value, out result );
+            return TryParseUShort( input, out result );
         if ( typeof( T ) == typeof( byte ) || typeof( T ) == typeof( byte? ) )
-            return TryParseByte( value, out result );
+            return TryParseByte( input, out result );
         if ( typeof( T ) == typeof( sbyte ) || typeof( T ) == typeof( sbyte? ) )
-            return TryParseSByte( value, out result );
+            return TryParseSByte( input, out result );
         if ( typeof( T ) == typeof( uint ) || typeof( T ) == typeof( uint? ) )
-            return TryParseUInt( value, out result );
+            return TryParseUInt( input, out result );
         if ( typeof( T ) == typeof( ulong ) || typeof( T ) == typeof( ulong? ) )
-            return TryParseULong( value, out result );
+            return TryParseULong( input, out result );
         if ( typeof( T ) == typeof( float ) || typeof( T ) == typeof( float? ) )
-            return TryParseFloat( value, out result );
-        if ( typeof( T ) == typeof( decimal ) || typeof( T ) == typeof( decimal? ) )
-            return TryParseDecimal( value, out result );
+            return TryParseFloat( input, out result );
         if ( typeof( T ) == typeof( char ) || typeof( T ) == typeof( char? ) )
-            return TryParseChar( value, out result );
-        if ( typeof( T ) == typeof( byte[] ) )
-            return TryParseByteArray( value, out result );
-        if ( typeof( T ) == typeof( string ) )
-            return TryParseString( value, out result );
-        if ( typeof( T ) == typeof( object ) )
-            return TryParseObject( value, out result );
+            return TryParseChar( input, out result );
+        if( typeof( T ) == typeof( byte[] ) )
+            return TryParseByteArray( input, out result );
+        result = default;
         return false;
-    }
-
-    /// <summary>
-    /// 是否包含多个小数点
-    /// </summary>
-    private static bool HasMultipleDots( ReadOnlySpan<char> value ) {
-        int firstDot = value.IndexOf( '.' );
-        return firstDot >= 0 && value.Slice( firstDot + 1 ).IndexOf( '.' ) >= 0;
     }
 
     /// <summary>
@@ -360,28 +319,45 @@ public static class CharSpanParser {
     }
 
     /// <summary>
-    /// 解析为 int 类型核心,不经过泛型桥接
+    /// 解析为 int 类型核心
     /// </summary>
     private static bool TryParseInt32( ReadOnlySpan<char> value, out int result, bool truncateFraction = true ) {
         result = 0;
-        if ( AsciiNumberParser.TryParse( value, int.MaxValue, out ulong digits ) ) {
-            result = (int)digits;
+        IntParseStatus status = AsciiNumberParser.TryParseInt32( value, truncateFraction, out result );
+        if( status == IntParseStatus.Success )
             return true;
-        }
-        if ( HasMultipleDots( value ) )
+        if( status == IntParseStatus.Overflow || status == IntParseStatus.Invalid )
             return false;
-        if ( int.TryParse( value, IntegerStyle, InvariantCulture, out result ) )
-            return true;
-        if ( Validation.IsHexPrefix( value ) ) {
-            var hexSpan = value.Slice( 2 );
-            if ( int.TryParse( hexSpan, HexStyle, InvariantCulture, out result ) )
+        if( status == IntParseStatus.Grouped ) {
+            status = AsciiNumberParser.TryParseInt32Grouped( value, truncateFraction, out result );
+            if( status == IntParseStatus.Success )
                 return true;
+            if( status == IntParseStatus.Overflow || status == IntParseStatus.Invalid )
+                return false;
         }
-        if ( truncateFraction == false )
+        if( Validation.IsHexPrefix( value ) ) {
+            var hexSpan = value.Slice( 2 );
+            if( int.TryParse( hexSpan, HexStyle, InvariantCulture, out result ) )
+                return true;
             return false;
-        if ( AsciiNumberParser.TryGetIntegerPart( value, out ReadOnlySpan<char> intInteger ) == false )
+        }
+        if( HasMultipleDots( value ) )
+            return false;
+        if( int.TryParse( value, IntegerStyle, InvariantCulture, out result ) )
+            return true;
+        if( truncateFraction == false )
+            return false;
+        if( AsciiNumberParser.TryGetIntegerPart( value, out ReadOnlySpan<char> intInteger ) == false )
             return false;
         return int.TryParse( intInteger, IntegerStyle, InvariantCulture, out result );
+    }
+
+    /// <summary>
+    /// 是否包含多个小数点
+    /// </summary>
+    private static bool HasMultipleDots( ReadOnlySpan<char> value ) {
+        int firstDot = value.IndexOf( '.' );
+        return firstDot >= 0 && value.Slice( firstDot + 1 ).IndexOf( '.' ) >= 0;
     }
 
     /// <summary>
@@ -860,7 +836,6 @@ public static class CharSpanParser {
             result = (T)obj;
             return true;
         }
-        // string 兜底恒成功,不存在不可达的 false 分支
         result = (T)(object)value.ToString();
         return true;
     }

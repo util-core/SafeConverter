@@ -1,3 +1,5 @@
+using SafeConverter.Enums;
+
 namespace SafeConverter.Sample.Verifiers;
 
 /// <summary>
@@ -12,7 +14,9 @@ public static class EnumParserApiVerifier {
     /// </summary>
     public static void Verify() {
         VerifyIsDefined();
+        VerifyIsDefinedUtf8();
         VerifyTryGetValue();
+        VerifyTryGetNumericValueByType();
         VerifyTryGetDescription();
         VerifyGetItems();
         VerifyParse();
@@ -52,7 +56,24 @@ public static class EnumParserApiVerifier {
 
     #endregion
 
+    #region IsDefined UTF-8
 
+    /// <summary>
+    /// 验证 IsDefined UTF-8 字节重载
+    /// </summary>
+    private static void VerifyIsDefinedUtf8() {
+        Require( EnumParser.IsDefined<SampleStatus>( Encoding.UTF8.GetBytes( "Running" ) ), "IsDefined(bytes) 名称命中" );
+        Require( EnumParser.IsDefined<SampleStatus>( Encoding.UTF8.GetBytes( "RUNNING" ) ), "IsDefined(bytes) 忽略大小写" );
+        Require( EnumParser.IsDefined<SampleStatus>( Encoding.UTF8.GetBytes( " 2 " ) ), "IsDefined(bytes) 清理空白与数值" );
+        Require( EnumParser.IsDefined<SampleStatus>( Encoding.UTF8.GetBytes( "\"failed\"" ) ), "IsDefined(bytes) 去除引号" );
+        Require( EnumParser.IsDefined<SampleLanguageEnum>( Encoding.UTF8.GetBytes( "中文" ) ), "IsDefined(bytes) 非 ASCII 回退" );
+        Require( EnumParser.IsDefined<SampleStatus>( Encoding.UTF8.GetBytes( "Nope" ) ) == false, "IsDefined(bytes) 未知名称" );
+        Require( EnumParser.IsDefined<SampleStatus>( Encoding.UTF8.GetBytes( "99" ) ) == false, "IsDefined(bytes) 未定义值" );
+        Require( EnumParser.IsDefined<SampleStatus>( Encoding.UTF8.GetBytes( "   " ) ) == false, "IsDefined(bytes) 空白输入" );
+        Require( EnumParser.IsDefined<SampleStatus>( Array.Empty<byte>() ) == false, "IsDefined(bytes) 空缓冲区" );
+    }
+
+    #endregion
 
     #region TryGetValue
 
@@ -90,6 +111,31 @@ public static class EnumParserApiVerifier {
         Require( EnumParser.TryGetValue( typeof( SampleColor ), SampleStatus.Running, out _ ) == false, "TryGetValue(Type,其它枚举) 拒绝" );
         Require( EnumParser.TryGetValue( typeof( int ), 2, out _ ) == false, "TryGetValue(Type 非枚举) 返回 false" );
         Require( EnumParser.TryGetValue( typeof( SampleColor ), null, out _ ) == false, "TryGetValue(Type,null) 返回 false" );
+    }
+
+    #endregion
+
+    #region TryGetNumericValue Type
+
+    /// <summary>
+    /// 验证 TryGetNumericValue 的 Type + object 重载
+    /// </summary>
+    private static void VerifyTryGetNumericValueByType() {
+        Int128 numeric;
+        Require( EnumParser.TryGetNumericValue( typeof( SampleColor ), "green", out numeric ) && numeric == 2, "TryGetNumericValue(Type,string) 忽略大小写" );
+        Require( EnumParser.TryGetNumericValue( typeof( SampleColor ), " Green ", out numeric ) && numeric == 2, "TryGetNumericValue(Type,string) 清理空白" );
+        Require( EnumParser.TryGetNumericValue( typeof( SampleColor ), "2", out numeric ) && numeric == 2, "TryGetNumericValue(Type,string) 数值文本" );
+        Require( EnumParser.TryGetNumericValue( typeof( SampleLongEnum ), "1099511627776", out numeric ) && numeric == 1L << 40, "TryGetNumericValue(Type,string) long 大值" );
+        Require( EnumParser.TryGetNumericValue( typeof( SampleColor ), SampleColor.Green, out numeric ) && numeric == 2, "TryGetNumericValue(Type,枚举实例)" );
+        Require( EnumParser.TryGetNumericValue( typeof( SampleColor ), (object)(SampleColor)9, out numeric ) && numeric == 9, "TryGetNumericValue(Type,装箱未定义实例) 直接取值" );
+        Require( EnumParser.TryGetNumericValue( typeof( SampleColor ), 2, out numeric ) && numeric == 2, "TryGetNumericValue(Type,int)" );
+        Require( EnumParser.TryGetNumericValue( typeof( SampleColor ), 9, out numeric ) == false, "TryGetNumericValue(Type,int 未定义值) 校验拒绝" );
+        Require( EnumParser.TryGetNumericValue( typeof( SampleStatus ), SampleColor.Green, out _ ) == false, "TryGetNumericValue(Type,其它枚举) 拒绝" );
+        Require( EnumParser.TryGetNumericValue( typeof( SampleColor ), null, out _ ) == false, "TryGetNumericValue(Type,null) 返回 false" );
+        Require( EnumParser.TryGetNumericValue( typeof( int ), 2, out _ ) == false, "TryGetNumericValue(Type 非枚举) 返回 false" );
+        Require( EnumParser.TryGetNumericValue( null, 2, out _ ) == false, "TryGetNumericValue(null) 返回 false" );
+        Require( EnumParser.TryGetNumericValue( typeof( SampleIgnoredColor ), SampleIgnoredColor.White, out _ ) == false, "TryGetNumericValue(Type 忽略枚举) 返回 false" );
+        Require( EnumParser.TryGetNumericValue( typeof( SampleBytePermissions ), (object)(byte)3, out numeric ) && numeric == 3, "TryGetNumericValue(Type,byte Flags 组合)" );
     }
 
     #endregion
@@ -136,6 +182,8 @@ public static class EnumParserApiVerifier {
         Require( items[1].Name == "Running" && items[1].Value == 1 && items[1].Description == "运行中", "GetItems 名称/值/描述" );
         Require( EnumParser.GetItems<SampleColor>()[0].Description == "Red", "GetItems 无描述回退成员名" );
         Require( EnumParser.GetItems<SampleULongEnum>()[1].Value == (Int128)( 1UL << 62 ), "GetItems ulong 大值不丢失" );
+        var item = new EnumItem( "Custom", 42, "自定义" );
+        Require( item.Name == "Custom" && item.Value == 42 && item.Description == "自定义", "EnumItem 构造与属性" );
     }
 
     #endregion
@@ -163,6 +211,24 @@ public static class EnumParserApiVerifier {
         Require( EnumParser.TryParse<ulong, SampleULongEnum>( 1UL << 62, out var p154 ) && p154 == SampleULongEnum.Big, "TryParse<TInput,TEnum> ulong 大值" );
         Require( EnumParser.TryParse<int, SampleColor>( 2, out var p155 ) && p155 == SampleColor.Green, "TryParse<TInput,TEnum> int" );
         Require( EnumParser.TryParse<long, SampleColor>( 1, out var p156 ) && p156 == SampleColor.Red, "TryParse<TInput,TEnum> long 窄转换" );
+        Require( EnumParser.TryParse<int, SampleColor>( 99, out _ ) == false, "TryParse<TInput,TEnum> 未定义值拒绝" );
+        Require( EnumParser.TryParse<string, SampleColor>( "green", out var stringParsed ) && stringParsed == SampleColor.Green, "TryParse<TInput,TEnum> string 名称" );
+        Require( EnumParser.TryParse<string, SampleColor>( null, out _ ) == false, "TryParse<TInput,TEnum> string null" );
+        Require( EnumParser.TryParse<int?, SampleColor>( 2, out var nullableIntParsed ) && nullableIntParsed == SampleColor.Green, "TryParse<TInput,TEnum> int?" );
+        Require( EnumParser.TryParse<int?, SampleColor>( null, out _ ) == false, "TryParse<TInput,TEnum> int? null" );
+        Require( EnumParser.TryParse<byte?, SampleByteEnum>( byte.MaxValue, out var nullableByteParsed ) && nullableByteParsed == SampleByteEnum.Max, "TryParse<TInput,TEnum> byte?" );
+        Require( EnumParser.TryParse<sbyte, SampleSByteEnum>( (sbyte)-2, out var sbyteParsed ) && sbyteParsed == SampleSByteEnum.Negative, "TryParse<TInput,TEnum> sbyte" );
+        Require( EnumParser.TryParse<short?, SampleShortEnum>( (short)-300, out var nullableShortParsed ) && nullableShortParsed == SampleShortEnum.Negative, "TryParse<TInput,TEnum> short?" );
+        Require( EnumParser.TryParse<ushort, SampleUShortEnum>( ushort.MaxValue, out var ushortParsed ) && ushortParsed == SampleUShortEnum.Max, "TryParse<TInput,TEnum> ushort" );
+        Require( EnumParser.TryParse<uint, SampleUIntEnum>( uint.MaxValue, out var uintParsed ) && uintParsed == SampleUIntEnum.Max, "TryParse<TInput,TEnum> uint 上界" );
+        Require( EnumParser.TryParse<uint, SampleColor>( (uint)2, out var uintNarrowParsed ) && uintNarrowParsed == SampleColor.Green, "TryParse<TInput,TEnum> uint 窄转换" );
+        Require( EnumParser.TryParse<ulong?, SampleULongEnum>( 1UL << 62, out var nullableUlongParsed ) && nullableUlongParsed == SampleULongEnum.Big, "TryParse<TInput,TEnum> ulong?" );
+        Require( EnumParser.TryParse<long?, SampleLongEnum>( 1L << 40, out var nullableLongParsed ) && nullableLongParsed == SampleLongEnum.Big, "TryParse<TInput,TEnum> long?" );
+        Require( EnumParser.TryParse<SampleColor, SampleColor>( (SampleColor)9, out var sameTypeParsed ) && sameTypeParsed == (SampleColor)9, "TryParse<TInput,TEnum> 同类型实例透传" );
+        Require( EnumParser.TryParse<SampleStatus, SampleColor>( SampleStatus.Succeeded, out var crossEnumParsed ) && crossEnumParsed == SampleColor.Green, "TryParse<TInput,TEnum> 其它枚举实例按值校验" );
+        Require( EnumParser.TryParse<bool, SampleColor>( true, out _ ) == false, "TryParse<TInput,TEnum> 不支持的输入类型" );
+        Require( EnumParser.TryParse<object, SampleStatus>( (object)"running", out var objectNameParsed ) && objectNameParsed == SampleStatus.Running, "TryParse<TInput,TEnum> object 名称" );
+        Require( EnumParser.TryParse<object, SampleStatus>( null, out _ ) == false, "TryParse<TInput,TEnum> object null" );
     }
 
     #endregion
@@ -174,11 +240,14 @@ public static class EnumParserApiVerifier {
     /// </summary>
     private static void VerifyTryParseFromObject() {
         Require( EnumParser.TryParseFromObject<SampleStatus>( (object)"failed", out var p167 ) && p167 == SampleStatus.Failed, "TryParseFromObject 名称" );
+        Require( EnumParser.TryParseFromObject<SampleStatus>( (object)"  RUNNING  ", out var spacedParsed ) && spacedParsed == SampleStatus.Running, "TryParseFromObject 清理空白" );
         Require( EnumParser.TryParseFromObject<SampleStatus>( (object)1, out var p168 ) && p168 == SampleStatus.Running, "TryParseFromObject 数值" );
         Require( EnumParser.TryParseFromObject<SampleStatus>( (object)(byte)2, out var p169 ) && p169 == SampleStatus.Succeeded, "TryParseFromObject byte" );
         Require( EnumParser.TryParseFromObject<SamplePermissions>( (object)3, out var p170 ) && p170 == (SamplePermissions)( SamplePermissions.Read | SamplePermissions.Write ), "TryParseFromObject Flags 组合" );
         Require( EnumParser.TryParseFromObject<SampleBytePermissions>( (object)(byte)3, out var byteFlagsParsed ) && byteFlagsParsed == ( SampleBytePermissions.Read | SampleBytePermissions.Write ), "TryParseFromObject byte Flags 组合" );
         Require( EnumParser.TryParseFromObject<SampleIntEnum>( (object)SampleIntEnum.Min, out var intMinParsed ) && intMinParsed == SampleIntEnum.Min, "TryParseFromObject int 枚举实例" );
+        Require( EnumParser.TryParseFromObject<SampleColor>( (object)SampleColor.Green, out var colorInstanceParsed ) && colorInstanceParsed == SampleColor.Green, "TryParseFromObject 枚举实例" );
+        Require( EnumParser.TryParseFromObject<SampleSByteEnum>( (object)SampleSByteEnum.Negative, out var sbyteInstanceParsed ) && sbyteInstanceParsed == SampleSByteEnum.Negative, "TryParseFromObject sbyte 枚举实例" );
         Require( EnumParser.TryParseFromObject<SampleLongEnum>( (object)SampleLongEnum.Big, out var p171 ) && p171 == SampleLongEnum.Big, "TryParseFromObject long 枚举实例" );
         Require( EnumParser.TryParseFromObject<SampleULongEnum>( (object)( 1UL << 62 ), out var p172 ) && p172 == SampleULongEnum.Big, "TryParseFromObject ulong 大值" );
         Require( !EnumParser.TryParseFromObject<SampleColor>( (object)42, out _ ), "TryParseFromObject 未定义值" );

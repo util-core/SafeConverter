@@ -1,3 +1,4 @@
+using System.Text;
 using SafeConverter.Enums;
 using Xunit;
 
@@ -32,4 +33,48 @@ public class EnumHelperTest {
         Assert.True( EnumHelper.EqualsAsciiIgnoreCase( "Café"u8, "Café"u8 ) );
         Assert.False( EnumHelper.EqualsAsciiIgnoreCase( "Café"u8, "CAFÉ"u8 ) );
     }
+
+    #region ContainsNonAscii
+
+    /// <summary>
+    /// 非 ASCII 判定:空输入与纯 ASCII 返回 false,任一高位字节返回 true
+    /// </summary>
+    [Fact]
+    public void ContainsNonAscii_ScansAllBytes() {
+        Assert.False( EnumHelper.ContainsNonAscii( ReadOnlySpan<byte>.Empty ) );
+        Assert.False( EnumHelper.ContainsNonAscii( "Green"u8 ) );
+        Assert.True( EnumHelper.ContainsNonAscii( "Café"u8 ) );
+        Assert.True( EnumHelper.ContainsNonAscii( new byte[] { 0x47, 0x80 } ) );
+    }
+
+    #endregion
+
+    #region TryParseUtf8Fallback
+
+    /// <summary>
+    /// UTF-8 回退解析守卫:空解析器、空输入与超限输入返回 false,零抛错
+    /// </summary>
+    [Fact]
+    public void TryParseUtf8Fallback_Guards_ReturnFalse() {
+        Assert.False( EnumHelper.TryParseUtf8Fallback( null, "Green"u8, out _ ) );
+        IEnumResolver resolver = EnumResolvers<TestColor>.Resolver;
+        Assert.False( EnumHelper.TryParseUtf8Fallback( resolver, ReadOnlySpan<byte>.Empty, out _ ) );
+        Assert.False( EnumHelper.TryParseUtf8Fallback( resolver, new byte[EnumHelper.MaxInputBytes + 1], out _ ) );
+    }
+
+    /// <summary>
+    /// UTF-8 回退解析:短输入走栈缓冲,超栈阈值输入走池缓冲,均正确解析
+    /// </summary>
+    [Fact]
+    public void TryParseUtf8Fallback_ShortAndLongInputs_Parse() {
+        IEnumResolver resolver = EnumResolvers<TestColor>.Resolver;
+        Assert.True( EnumHelper.TryParseUtf8Fallback( resolver, "Green"u8, out Int128 shortValue ) );
+        Assert.Equal( (Int128)2, shortValue );
+
+        string longName = typeof( LongNameEnum ).GetEnumNames()[0];
+        Assert.True( EnumHelper.TryParseUtf8Fallback( EnumResolvers<LongNameEnum>.Resolver, Encoding.UTF8.GetBytes( longName ), out Int128 longValue ) );
+        Assert.Equal( (Int128)1, longValue );
+    }
+
+    #endregion
 }

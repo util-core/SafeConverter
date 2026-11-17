@@ -138,15 +138,14 @@ public class ProductionFixRuntimeTest {
     #region P3-2 空输入一致性
 
     /// <summary>
-    /// ByteSpanParser.Parse&lt;string&gt;(empty) 应与 CharSpanParser 一致返回空字符串
+    /// ByteSpanParser.TryParse&lt;string&gt;(empty) 应返回 false
     /// </summary>
     [Fact]
-    public void P3_2_ByteSpanParser_EmptyString_IsConsistent() {
-        Assert.Equal( string.Empty, ByteSpanParser.Parse<string>( ReadOnlySpan<byte>.Empty ) );
-        Assert.Equal( string.Empty, CharSpanParser.Parse<string>( ReadOnlySpan<char>.Empty ) );
-        Assert.True( ByteSpanParser.TryParse<string>( ReadOnlySpan<byte>.Empty, out string value ) );
-        Assert.Equal( string.Empty, value );
-        Assert.Empty( ByteSpanParser.Parse<byte[]>( ReadOnlySpan<byte>.Empty ) );
+    public void P3_2_ByteSpanParser_EmptyInput_ReturnsFalse() {
+        Assert.False( ByteSpanParser.TryParse<string>( ReadOnlySpan<byte>.Empty, out string value ) );
+        Assert.Null( value );
+        Assert.False( ByteSpanParser.TryParse<byte[]>( ReadOnlySpan<byte>.Empty, out var buffer ) );
+        Assert.Null( buffer );
     }
 
     #endregion

@@ -21,7 +21,6 @@ public static class CharSpanParserVerifier {
     /// </summary>
     public static void Verify() {
         Span<byte> writable = stackalloc byte[64];
-        CharSpanParser.Parse<int>( "42".AsSpan(), true );
         CharSpanParser.TryParse<int>( "42".AsSpan(), out _ );
         CharSpanParser.TryParse<int>( "42".AsSpan(), true, out _ );
     }

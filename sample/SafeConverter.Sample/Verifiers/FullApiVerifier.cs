@@ -14,8 +14,10 @@ public static class FullApiVerifier {
         EnumParserApiVerifier.Verify();
         EnumResolverCatalogVerifier.Verify();
         EnumParserVerifier.Verify();
+        EnumHelperVerifier.Verify();
         GenericTypeConverterVerifier.Verify();
         SafeConvertVerifier.Verify();
+        SafeConvertEnumVerifier.Verify();
         SpanCleanerVerifier.Verify();
         TimeConvertVerifier.Verify();
         TimeSpanParserVerifier.Verify();

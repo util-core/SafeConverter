@@ -25,13 +25,13 @@ public class DateTextBenchmarks {
     [BenchmarkCategory( "compact-date-8" )]
     [Benchmark]
     public DateTime CompactDate8_Generic() {
-        return CharSpanParser.Parse<DateTime>( BenchmarkInputs.CompactDate );
+        return CharSpanParser.TryParse<DateTime>( BenchmarkInputs.CompactDate, out var parsed ) ? parsed : default;
     }
 
     [BenchmarkCategory( "compact-date-8" )]
     [Benchmark]
     public DateTime CompactDate8_Utf8() {
-        return ByteSpanParser.Parse<DateTime>( BenchmarkInputs.Utf8CompactDate );
+        return ByteSpanParser.TryParse<DateTime>( BenchmarkInputs.Utf8CompactDate, out var parsed ) ? parsed : default;
     }
 
     [BenchmarkCategory( "compact-datetime-14" )]
@@ -43,7 +43,7 @@ public class DateTextBenchmarks {
     [BenchmarkCategory( "compact-datetime-14" )]
     [Benchmark]
     public DateTime CompactDateTime14_Utf8() {
-        return ByteSpanParser.Parse<DateTime>( BenchmarkInputs.Utf8CompactDateTime );
+        return ByteSpanParser.TryParse<DateTime>( BenchmarkInputs.Utf8CompactDateTime, out var parsed ) ? parsed : default;
     }
 
     [BenchmarkCategory( "iso-datetime" )]
@@ -55,19 +55,19 @@ public class DateTextBenchmarks {
     [BenchmarkCategory( "iso-datetime" )]
     [Benchmark]
     public DateTime Iso_Utf8() {
-        return ByteSpanParser.Parse<DateTime>( BenchmarkInputs.Utf8DateTimeText );
+        return ByteSpanParser.TryParse<DateTime>( BenchmarkInputs.Utf8DateTimeText, out var parsed ) ? parsed : default;
     }
 
     [BenchmarkCategory( "unix-timestamp" )]
     [Benchmark]
     public DateTime Unix_Utf8Seconds() {
-        return ByteSpanParser.Parse<DateTime>( BenchmarkInputs.Utf8UnixSeconds );
+        return ByteSpanParser.TryParse<DateTime>( BenchmarkInputs.Utf8UnixSeconds, out var parsed ) ? parsed : default;
     }
 
     [BenchmarkCategory( "unix-timestamp" )]
     [Benchmark]
     public DateTime Unix_Utf8Milliseconds() {
-        return ByteSpanParser.Parse<DateTime>( BenchmarkInputs.Utf8UnixMilliseconds );
+        return ByteSpanParser.TryParse<DateTime>( BenchmarkInputs.Utf8UnixMilliseconds, out var parsed ) ? parsed : default;
     }
 
     [BenchmarkCategory( "dateonly" )]
@@ -79,7 +79,7 @@ public class DateTextBenchmarks {
     [BenchmarkCategory( "dateonly" )]
     [Benchmark]
     public DateOnly DateOnly_Utf8() {
-        return ByteSpanParser.Parse<DateOnly>( BenchmarkInputs.Utf8DateOnlyText );
+        return ByteSpanParser.TryParse<DateOnly>( BenchmarkInputs.Utf8DateOnlyText, out var parsed ) ? parsed : default;
     }
 
     [BenchmarkCategory( "timeonly" )]
@@ -91,7 +91,7 @@ public class DateTextBenchmarks {
     [BenchmarkCategory( "timeonly" )]
     [Benchmark]
     public TimeOnly TimeOnly_Utf8() {
-        return ByteSpanParser.Parse<TimeOnly>( BenchmarkInputs.Utf8TimeOnlyText );
+        return ByteSpanParser.TryParse<TimeOnly>( BenchmarkInputs.Utf8TimeOnlyText, out var parsed ) ? parsed : default;
     }
 
     [BenchmarkCategory( "timespan" )]
@@ -109,7 +109,7 @@ public class DateTextBenchmarks {
     [BenchmarkCategory( "duration-text" )]
     [Benchmark]
     public TimeSpan Duration_Utf8() {
-        return ByteSpanParser.Parse<TimeSpan>( BenchmarkInputs.Utf8TimeSpanText );
+        return ByteSpanParser.TryParse<TimeSpan>( BenchmarkInputs.Utf8TimeSpanText, out var parsed ) ? parsed : default;
     }
 
     [BenchmarkCategory( "datetimeoffset" )]
@@ -121,6 +121,6 @@ public class DateTextBenchmarks {
     [BenchmarkCategory( "datetimeoffset" )]
     [Benchmark]
     public DateTimeOffset Offset_Utf8() {
-        return ByteSpanParser.Parse<DateTimeOffset>( BenchmarkInputs.Utf8DateTimeText );
+        return ByteSpanParser.TryParse<DateTimeOffset>( BenchmarkInputs.Utf8DateTimeText, out var parsed ) ? parsed : default;
     }
 }
