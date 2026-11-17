@@ -4,6 +4,7 @@
 [Dd]ebug/
 [Rr]elease/
 artifacts/
+benchmarks/artifacts-*/
 
 # Visual Studio / VS Code
 .vs/
