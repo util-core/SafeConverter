@@ -103,6 +103,38 @@ public class ByteSpanParserTest {
     }
 
     /// <summary>
+    /// 测试 sbyte 解析返回值与失败默认值
+    /// </summary>
+    [Fact]
+    public void TestTryParse_SByte_ReturnValueAndDefault() {
+        Assert.True( ByteSpanParser.TryParse<sbyte>( ToByteSpan( "0" ), out sbyte zero ) );
+        Assert.Equal( (sbyte)0, zero );
+        string[] success = [ "+123", "-0", "-128", "-123.45", "0,127", "-0,128", "123.45", "0x7F", "0x80", "127" ];
+        sbyte[] expected = [ 123, 0, sbyte.MinValue, -123, sbyte.MaxValue, sbyte.MinValue, 123, sbyte.MaxValue, sbyte.MinValue, sbyte.MaxValue ];
+        for ( int i = 0; i < success.Length; i++ ) {
+            Assert.True( ByteSpanParser.TryParse<sbyte>( ToByteSpan( success[i] ), out sbyte parsed ) );
+            Assert.Equal( expected[i], parsed );
+        }
+        string[] failures = [ "", "   ", "abc", "123abc", "128", "-129", "1,234", "1.2.3", "0x100" ];
+        foreach ( string text in failures ) {
+            Assert.False( ByteSpanParser.TryParse<sbyte>( ToByteSpan( text ), out sbyte failed ) );
+            Assert.Equal( default(sbyte), failed );
+        }
+        Assert.True( ByteSpanParser.TryParse<sbyte?>( ToByteSpan( "0" ), out sbyte? nullableZero ) );
+        Assert.Equal( (sbyte?)0, nullableZero );
+        foreach ( string text in failures ) {
+            Assert.False( ByteSpanParser.TryParse<sbyte?>( ToByteSpan( text ), out sbyte? failedNullable ) );
+            Assert.Null( failedNullable );
+        }
+        Assert.True( ByteSpanParser.TryParse<sbyte>( ToByteSpan( "\"123\"" ), true, out sbyte quoted ) );
+        Assert.Equal( (sbyte)123, quoted );
+        Assert.False( ByteSpanParser.TryParse<sbyte>( ToByteSpan( "\"123\"" ), false, out sbyte unclean ) );
+        Assert.Equal( default(sbyte), unclean );
+        Assert.True( ByteSpanParser.TryParse<sbyte>( ToByteSpan( " -123 " ), false, out sbyte spacedRaw ) );
+        Assert.Equal( (sbyte)-123, spacedRaw );
+    }
+
+    /// <summary>
     /// 测试解析为 byte
     /// </summary>
     [Fact]
@@ -702,6 +734,38 @@ public class ByteSpanParserTest {
     }
 
     /// <summary>
+    /// 测试 uint 解析返回值与失败默认值
+    /// </summary>
+    [Fact]
+    public void TestTryParse_UInt_ReturnValueAndDefault() {
+        Assert.True( ByteSpanParser.TryParse<uint>( ToByteSpan( "0" ), out uint zero ) );
+        Assert.Equal( 0U, zero );
+        string[] success = [ "+123", "-0", "4294967295", "4,294,967,295", "123456.45", "0x7FFFFFFF", "0xFFFFFFFF", "1,234,567", "123456" ];
+        uint[] expected = [ 123U, 0U, uint.MaxValue, uint.MaxValue, 123456U, 2147483647U, uint.MaxValue, 1234567U, 123456U ];
+        for ( int i = 0; i < success.Length; i++ ) {
+            Assert.True( ByteSpanParser.TryParse<uint>( ToByteSpan( success[i] ), out uint parsed ) );
+            Assert.Equal( expected[i], parsed );
+        }
+        string[] failures = [ "", "   ", "abc", "123456abc", "4294967296", "5,000,000,000", "-1", "-1,23", "-123.45", "1.2.3", "0x100000000" ];
+        foreach ( string text in failures ) {
+            Assert.False( ByteSpanParser.TryParse<uint>( ToByteSpan( text ), out uint failed ) );
+            Assert.Equal( default(uint), failed );
+        }
+        Assert.True( ByteSpanParser.TryParse<uint?>( ToByteSpan( "0" ), out uint? nullableZero ) );
+        Assert.Equal( (uint?)0, nullableZero );
+        foreach ( string text in failures ) {
+            Assert.False( ByteSpanParser.TryParse<uint?>( ToByteSpan( text ), out uint? failedNullable ) );
+            Assert.Null( failedNullable );
+        }
+        Assert.True( ByteSpanParser.TryParse<uint>( ToByteSpan( "\"123\"" ), true, out uint quoted ) );
+        Assert.Equal( 123U, quoted );
+        Assert.False( ByteSpanParser.TryParse<uint>( ToByteSpan( "\"123\"" ), false, out uint unclean ) );
+        Assert.Equal( default(uint), unclean );
+        Assert.True( ByteSpanParser.TryParse<uint>( ToByteSpan( " 123 " ), false, out uint spacedRaw ) );
+        Assert.Equal( 123U, spacedRaw );
+    }
+
+    /// <summary>
     /// 测试解析为 long
     /// </summary>
     [Fact]
@@ -934,6 +998,38 @@ public class ByteSpanParserTest {
     }
 
     /// <summary>
+    /// 测试 ulong 解析返回值与失败默认值
+    /// </summary>
+    [Fact]
+    public void TestTryParse_ULong_ReturnValueAndDefault() {
+        Assert.True( ByteSpanParser.TryParse<ulong>( ToByteSpan( "0" ), out ulong zero ) );
+        Assert.Equal( 0UL, zero );
+        string[] success = [ "+123", "-0", "18446744073709551615", "18,446,744,073,709,551,615", "1234567890.45", "0x7FFFFFFFFFFFFFFF", "0xFFFFFFFFFFFFFFFF", "1,234,567,890", "1234567890" ];
+        ulong[] expected = [ 123UL, 0UL, ulong.MaxValue, ulong.MaxValue, 1234567890UL, long.MaxValue, ulong.MaxValue, 1234567890UL, 1234567890UL ];
+        for ( int i = 0; i < success.Length; i++ ) {
+            Assert.True( ByteSpanParser.TryParse<ulong>( ToByteSpan( success[i] ), out ulong parsed ) );
+            Assert.Equal( expected[i], parsed );
+        }
+        string[] failures = [ "", "   ", "abc", "1234567890abc", "18446744073709551616", "19,999,999,999,999,999,999", "-1", "-1,23", "-123.45", "1.2.3", "0x10000000000000000" ];
+        foreach ( string text in failures ) {
+            Assert.False( ByteSpanParser.TryParse<ulong>( ToByteSpan( text ), out ulong failed ) );
+            Assert.Equal( default(ulong), failed );
+        }
+        Assert.True( ByteSpanParser.TryParse<ulong?>( ToByteSpan( "0" ), out ulong? nullableZero ) );
+        Assert.Equal( (ulong?)0, nullableZero );
+        foreach ( string text in failures ) {
+            Assert.False( ByteSpanParser.TryParse<ulong?>( ToByteSpan( text ), out ulong? failedNullable ) );
+            Assert.Null( failedNullable );
+        }
+        Assert.True( ByteSpanParser.TryParse<ulong>( ToByteSpan( "\"123\"" ), true, out ulong quoted ) );
+        Assert.Equal( 123UL, quoted );
+        Assert.False( ByteSpanParser.TryParse<ulong>( ToByteSpan( "\"123\"" ), false, out ulong unclean ) );
+        Assert.Equal( default(ulong), unclean );
+        Assert.True( ByteSpanParser.TryParse<ulong>( ToByteSpan( " 123 " ), false, out ulong spacedRaw ) );
+        Assert.Equal( 123UL, spacedRaw );
+    }
+
+    /// <summary>
     /// 测试解析为 float
     /// </summary>
     [Fact]
@@ -1003,6 +1099,40 @@ public class ByteSpanParserTest {
         Assert.Equal( float.MaxValue, TryParseOrDefault<float?>( ToByteSpan( "3.4028235E+38" ) ) );
         Assert.Equal( float.MinValue, TryParseOrDefault<float?>( ToByteSpan( "-3.4028235E+38" ) ) );
         Assert.Equal( 0.0001f, TryParseOrDefault<float?>( ToByteSpan( "0.0001" ) ) );
+    }
+
+    /// <summary>
+    /// 测试 float 解析返回值、负零与失败默认值
+    /// </summary>
+    [Fact]
+    public void TestTryParse_Float_ReturnValueAndDefault() {
+        Assert.True( ByteSpanParser.TryParse<float>( ToByteSpan( "0" ), out float zero ) );
+        Assert.Equal( 0f, zero );
+        Assert.True( ByteSpanParser.TryParse<float>( ToByteSpan( "-0" ), out float negativeZero ) );
+        Assert.Equal( BitConverter.SingleToInt32Bits( -0f ), BitConverter.SingleToInt32Bits( negativeZero ) );
+        string[] success = [ "123.456", "-99.99", "0.0001", "12,345.678", "1.2345678E+10", "3.4028235E+38", "NaN", "Infinity" ];
+        float[] expected = [ 123.456f, -99.99f, 0.0001f, 12345.678f, 1.2345678E+10f, float.MaxValue, float.NaN, float.PositiveInfinity ];
+        for ( int i = 0; i < success.Length; i++ ) {
+            Assert.True( ByteSpanParser.TryParse<float>( ToByteSpan( success[i] ), out float parsed ) );
+            Assert.Equal( BitConverter.SingleToInt32Bits( expected[i] ), BitConverter.SingleToInt32Bits( parsed ) );
+        }
+        string[] failures = [ "", "   ", "abc", "1.2.3", "123.45abc", "0x10", "." ];
+        foreach ( string text in failures ) {
+            Assert.False( ByteSpanParser.TryParse<float>( ToByteSpan( text ), out float failed ) );
+            Assert.Equal( BitConverter.SingleToInt32Bits( 0f ), BitConverter.SingleToInt32Bits( failed ) );
+        }
+        Assert.True( ByteSpanParser.TryParse<float?>( ToByteSpan( "0" ), out float? nullableZero ) );
+        Assert.Equal( 0f, nullableZero );
+        foreach ( string text in failures ) {
+            Assert.False( ByteSpanParser.TryParse<float?>( ToByteSpan( text ), out float? failedNullable ) );
+            Assert.Null( failedNullable );
+        }
+        Assert.True( ByteSpanParser.TryParse<float>( ToByteSpan( "\"123.45\"" ), true, out float quoted ) );
+        Assert.Equal( 123.45f, quoted );
+        Assert.False( ByteSpanParser.TryParse<float>( ToByteSpan( "\"123.45\"" ), false, out float unclean ) );
+        Assert.Equal( 0, BitConverter.SingleToInt32Bits( unclean ) );
+        Assert.True( ByteSpanParser.TryParse<float>( ToByteSpan( " 123.45 " ), false, out float spacedRaw ) );
+        Assert.Equal( 123.45f, spacedRaw );
     }
 
     /// <summary>
@@ -1171,6 +1301,38 @@ public class ByteSpanParserTest {
         Assert.Equal( '中', TryParseOrDefault<char>( ToByteSpan( "中" ) ) );
         Assert.Equal( '!', TryParseOrDefault<char>( ToByteSpan( "!" ) ) );
         Assert.Equal( '5', TryParseOrDefault<char>( ToByteSpan( " 5 " ) ) );
+    }
+
+    /// <summary>
+    /// 测试 char 返回值、默认值区分与清洗两态
+    /// </summary>
+    [Fact]
+    public void TestTryParse_Char_ReturnValueAndDefault() {
+        Assert.True( ByteSpanParser.TryParse<char>( ToByteSpan( "\0" ), out char zero ) );
+        Assert.Equal( default(char), zero );
+        string[] success = [ "A", "5", "中", "\uFFFD", " 5 ", "\"A\"" ];
+        char[] expected = [ 'A', '5', '中', '\uFFFD', '5', 'A' ];
+        for ( int i = 0; i < success.Length; i++ ) {
+            Assert.True( ByteSpanParser.TryParse<char>( ToByteSpan( success[i] ), out char parsed ) );
+            Assert.Equal( expected[i], parsed );
+        }
+        string[] failures = [ "", "   ", "ab", "123", "0x30" ];
+        foreach ( string text in failures ) {
+            Assert.False( ByteSpanParser.TryParse<char>( ToByteSpan( text ), out char failed ) );
+            Assert.Equal( default(char), failed );
+        }
+        Assert.True( ByteSpanParser.TryParse<char?>( ToByteSpan( "\0" ), out char? nullableZero ) );
+        Assert.Equal( (char?)default(char), nullableZero );
+        foreach ( string text in failures ) {
+            Assert.False( ByteSpanParser.TryParse<char?>( ToByteSpan( text ), out char? failedNullable ) );
+            Assert.Null( failedNullable );
+        }
+        Assert.True( ByteSpanParser.TryParse<char>( ToByteSpan( "\"A\"" ), true, out char quoted ) );
+        Assert.Equal( 'A', quoted );
+        Assert.False( ByteSpanParser.TryParse<char>( ToByteSpan( "\"A\"" ), false, out char unclean ) );
+        Assert.Equal( default(char), unclean );
+        Assert.False( ByteSpanParser.TryParse<char>( ToByteSpan( " A " ), false, out char spacedRaw ) );
+        Assert.Equal( default(char), spacedRaw );
     }
 
     /// <summary>

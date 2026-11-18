@@ -1041,4 +1041,262 @@ public class ZeroAllocationTest {
     }
 
     #endregion
+
+    #region sbyte 目标零分配
+
+    /// <summary>
+    /// 测试字符跨度 sbyte 状态机各形状零分配
+    /// </summary>
+    [Fact]
+    public void TestTryParse_CharSpanSByte_NoAllocation() {
+        string[] cases = [ "123", "+123", "-128", "-123", "0,127", "-0,128", "-1,23", "0,128", "1,234", "123.45", "-123.45", "0x7F", "0x80", "128", "-129", "123abc", "abc" ];
+        foreach ( string text in cases ) {
+            ReadOnlySpan<char> span = text.AsSpan();
+            for ( int i = 0; i < 2_000; i++ )
+                CharSpanParser.TryParse<sbyte>( span, out _ );
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for ( int i = 0; i < 1_000; i++ )
+                CharSpanParser.TryParse<sbyte>( span, out _ );
+            long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            Assert.True( allocated == 0, $"CharSpanParser.TryParse<sbyte> '{text}' 分配 {allocated} B" );
+        }
+    }
+
+    /// <summary>
+    /// 测试字节跨度 sbyte 状态机各形状零分配
+    /// </summary>
+    [Fact]
+    public void TestTryParse_ByteSpanSByte_NoAllocation() {
+        string[] cases = [ "123", "+123", "-128", "-123", "0,127", "-0,128", "-1,23", "0,128", "1,234", "123.45", "-123.45", "0x7F", "0x80", "128", "-129", "123abc", "abc" ];
+        foreach ( string text in cases ) {
+            byte[] utf8 = Encoding.UTF8.GetBytes( text );
+            for ( int i = 0; i < 2_000; i++ )
+                ByteSpanParser.TryParse<sbyte>( utf8, out _ );
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for ( int i = 0; i < 1_000; i++ )
+                ByteSpanParser.TryParse<sbyte>( utf8, out _ );
+            long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            Assert.True( allocated == 0, $"ByteSpanParser.TryParse<sbyte> '{text}' 分配 {allocated} B" );
+        }
+    }
+
+    #endregion
+
+    #region uint 目标零分配
+
+    /// <summary>
+    /// 测试字符跨度 uint 状态机各形状零分配
+    /// </summary>
+    [Fact]
+    public void TestTryParse_CharSpanUInt_NoAllocation() {
+        string[] cases = [ "123456", "+123456", "-0", "-1", "4,294,967,295", "5,000,000,000", "-1,23", "1,234,567", "123456.45", "0xFFFFFFFF", "0x100000000", "4294967296", "123456abc", "abc" ];
+        foreach ( string text in cases ) {
+            ReadOnlySpan<char> span = text.AsSpan();
+            for ( int i = 0; i < 2_000; i++ )
+                CharSpanParser.TryParse<uint>( span, out _ );
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for ( int i = 0; i < 1_000; i++ )
+                CharSpanParser.TryParse<uint>( span, out _ );
+            long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            Assert.True( allocated == 0, $"CharSpanParser.TryParse<uint> '{text}' 分配 {allocated} B" );
+        }
+    }
+
+    /// <summary>
+    /// 测试字节跨度 uint 状态机各形状零分配
+    /// </summary>
+    [Fact]
+    public void TestTryParse_ByteSpanUInt_NoAllocation() {
+        string[] cases = [ "123456", "+123456", "-0", "-1", "4,294,967,295", "5,000,000,000", "-1,23", "1,234,567", "123456.45", "0xFFFFFFFF", "0x100000000", "4294967296", "123456abc", "abc" ];
+        foreach ( string text in cases ) {
+            byte[] utf8 = Encoding.UTF8.GetBytes( text );
+            for ( int i = 0; i < 2_000; i++ )
+                ByteSpanParser.TryParse<uint>( utf8, out _ );
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for ( int i = 0; i < 1_000; i++ )
+                ByteSpanParser.TryParse<uint>( utf8, out _ );
+            long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            Assert.True( allocated == 0, $"ByteSpanParser.TryParse<uint> '{text}' 分配 {allocated} B" );
+        }
+    }
+
+    #endregion
+
+    #region ulong 目标零分配
+
+    /// <summary>
+    /// 测试字符跨度 ulong 状态机各形状零分配
+    /// </summary>
+    [Fact]
+    public void TestTryParse_CharSpanULong_NoAllocation() {
+        string[] cases = [ "1234567890", "+1234567890", "-0", "-1", "18,446,744,073,709,551,615", "19,999,999,999,999,999,999", "-1,23", "1,234,567,890", "1234567890.45", "0xFFFFFFFFFFFFFFFF", "0x10000000000000000", "18446744073709551616", "1234567890abc", "abc" ];
+        foreach ( string text in cases ) {
+            ReadOnlySpan<char> span = text.AsSpan();
+            for ( int i = 0; i < 2_000; i++ )
+                CharSpanParser.TryParse<ulong>( span, out _ );
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for ( int i = 0; i < 1_000; i++ )
+                CharSpanParser.TryParse<ulong>( span, out _ );
+            long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            Assert.True( allocated == 0, $"CharSpanParser.TryParse<ulong> '{text}' 分配 {allocated} B" );
+        }
+    }
+
+    /// <summary>
+    /// 测试字节跨度 ulong 状态机各形状零分配
+    /// </summary>
+    [Fact]
+    public void TestTryParse_ByteSpanULong_NoAllocation() {
+        string[] cases = [ "1234567890", "+1234567890", "-0", "-1", "18,446,744,073,709,551,615", "19,999,999,999,999,999,999", "-1,23", "1,234,567,890", "1234567890.45", "0xFFFFFFFFFFFFFFFF", "0x10000000000000000", "18446744073709551616", "1234567890abc", "abc" ];
+        foreach ( string text in cases ) {
+            byte[] utf8 = Encoding.UTF8.GetBytes( text );
+            for ( int i = 0; i < 2_000; i++ )
+                ByteSpanParser.TryParse<ulong>( utf8, out _ );
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for ( int i = 0; i < 1_000; i++ )
+                ByteSpanParser.TryParse<ulong>( utf8, out _ );
+            long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            Assert.True( allocated == 0, $"ByteSpanParser.TryParse<ulong> '{text}' 分配 {allocated} B" );
+        }
+    }
+
+    #endregion
+
+    #region float 目标零分配
+
+    /// <summary>
+    /// 测试字符跨度 float 简单快路径与回退各形状零分配
+    /// </summary>
+    [Fact]
+    public void TestTryParse_CharSpanFloat_NoAllocation() {
+        string[] cases = [ "123.456", "-99.99", "0.0001", "12,345.678", "1.2345678E+10", "3.4028235E+38", "NaN", "Infinity", "1.2.3", "123.45abc", "abc" ];
+        foreach ( string text in cases ) {
+            ReadOnlySpan<char> span = text.AsSpan();
+            for ( int i = 0; i < 2_000; i++ )
+                CharSpanParser.TryParse<float>( span, out _ );
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for ( int i = 0; i < 1_000; i++ )
+                CharSpanParser.TryParse<float>( span, out _ );
+            long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            Assert.True( allocated == 0, $"CharSpanParser.TryParse<float> '{text}' 分配 {allocated} B" );
+        }
+    }
+
+    /// <summary>
+    /// 测试字节跨度 float 简单快路径与回退各形状零分配
+    /// </summary>
+    [Fact]
+    public void TestTryParse_ByteSpanFloat_NoAllocation() {
+        string[] cases = [ "123.456", "-99.99", "0.0001", "12,345.678", "1.2345678E+10", "3.4028235E+38", "NaN", "Infinity", "1.2.3", "123.45abc", "abc" ];
+        foreach ( string text in cases ) {
+            byte[] utf8 = Encoding.UTF8.GetBytes( text );
+            for ( int i = 0; i < 2_000; i++ )
+                ByteSpanParser.TryParse<float>( utf8, out _ );
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for ( int i = 0; i < 1_000; i++ )
+                ByteSpanParser.TryParse<float>( utf8, out _ );
+            long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            Assert.True( allocated == 0, $"ByteSpanParser.TryParse<float> '{text}' 分配 {allocated} B" );
+        }
+    }
+
+    #endregion
+
+    #region char 目标零分配
+
+    /// <summary>
+    /// 测试字符跨度 char 各形状零分配
+    /// </summary>
+    [Fact]
+    public void TestTryParse_CharSpanChar_NoAllocation() {
+        string[] cases = [ "A", "5", "é", "中", "😀", "ab", "", "   ", "\"A\"", "\uFFFD" ];
+        foreach ( string text in cases ) {
+            ReadOnlySpan<char> span = text.AsSpan();
+            for ( int i = 0; i < 2_000; i++ )
+                CharSpanParser.TryParse<char>( span, out _ );
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for ( int i = 0; i < 1_000; i++ )
+                CharSpanParser.TryParse<char>( span, out _ );
+            long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            Assert.True( allocated == 0, $"CharSpanParser.TryParse<char> '{text}' 分配 {allocated} B" );
+        }
+    }
+
+    /// <summary>
+    /// 测试字节跨度 char 的 ASCII/2/3/4 字节与非法 UTF-8 零分配
+    /// </summary>
+    [Fact]
+    public void TestTryParse_ByteSpanChar_NoAllocation() {
+        string[] cases = [ "A", "5", "é", "中", "😀", "ab", "", "   ", "\"A\"", "\uFFFD" ];
+        foreach ( string text in cases ) {
+            byte[] utf8 = Encoding.UTF8.GetBytes( text );
+            for ( int i = 0; i < 2_000; i++ )
+                ByteSpanParser.TryParse<char>( utf8, out _ );
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for ( int i = 0; i < 1_000; i++ )
+                ByteSpanParser.TryParse<char>( utf8, out _ );
+            long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            Assert.True( allocated == 0, $"ByteSpanParser.TryParse<char> '{text}' 分配 {allocated} B" );
+        }
+        byte[][] invalidCases = [
+            [ 0xFF ], [ 0x80 ], [ 0xC3 ], [ 0xF0 ],
+            [ 0xC0, 0x80 ], [ 0xC1, 0xBF ], [ 0xC3, 0x41 ], [ 0xE4, 0xB8 ], [ 0x80, 0x80 ], [ 0xFF, 0xFF ],
+            [ 0xE0, 0x80, 0x80 ], [ 0xED, 0xA0, 0x80 ], [ 0xE4, 0xB8, 0x41 ], [ 0xF0, 0x9F, 0x98 ],
+            [ 0xF0, 0x9F, 0x98, 0x80 ],
+        ];
+        foreach ( byte[] invalid in invalidCases ) {
+            for ( int i = 0; i < 2_000; i++ )
+                ByteSpanParser.TryParse<char>( invalid, out _ );
+            long invalidBefore = GC.GetAllocatedBytesForCurrentThread();
+            for ( int i = 0; i < 1_000; i++ )
+                ByteSpanParser.TryParse<char>( invalid, out _ );
+            long allocated = GC.GetAllocatedBytesForCurrentThread() - invalidBefore;
+            Assert.True( allocated == 0, $"ByteSpanParser.TryParse<char> {Convert.ToHexString( invalid )} 分配 {allocated} B" );
+        }
+    }
+
+    #endregion
+
+    #region 不清洗入口零分配
+
+    /// <summary>
+    /// 测试不清洗入口各目标零分配
+    /// </summary>
+    [Fact]
+    public void TestTryParse_UncleanEntries_NoAllocation() {
+        string[] texts = [ " 123 ", "123", "1,234", "1.5", "abc" ];
+        foreach ( string text in texts ) {
+            ReadOnlySpan<char> span = text.AsSpan();
+            byte[] utf8 = Encoding.UTF8.GetBytes( text );
+            for ( int i = 0; i < 2_000; i++ ) {
+                CharSpanParser.TryParse<sbyte>( span, false, out _ );
+                CharSpanParser.TryParse<uint>( span, false, out _ );
+                CharSpanParser.TryParse<ulong>( span, false, out _ );
+                CharSpanParser.TryParse<float>( span, false, out _ );
+                CharSpanParser.TryParse<char>( span, false, out _ );
+                ByteSpanParser.TryParse<sbyte>( utf8, false, out _ );
+                ByteSpanParser.TryParse<uint>( utf8, false, out _ );
+                ByteSpanParser.TryParse<ulong>( utf8, false, out _ );
+                ByteSpanParser.TryParse<float>( utf8, false, out _ );
+                ByteSpanParser.TryParse<char>( utf8, false, out _ );
+            }
+            long before = GC.GetAllocatedBytesForCurrentThread();
+            for ( int i = 0; i < 1_000; i++ ) {
+                CharSpanParser.TryParse<sbyte>( span, false, out _ );
+                CharSpanParser.TryParse<uint>( span, false, out _ );
+                CharSpanParser.TryParse<ulong>( span, false, out _ );
+                CharSpanParser.TryParse<float>( span, false, out _ );
+                CharSpanParser.TryParse<char>( span, false, out _ );
+                ByteSpanParser.TryParse<sbyte>( utf8, false, out _ );
+                ByteSpanParser.TryParse<uint>( utf8, false, out _ );
+                ByteSpanParser.TryParse<ulong>( utf8, false, out _ );
+                ByteSpanParser.TryParse<float>( utf8, false, out _ );
+                ByteSpanParser.TryParse<char>( utf8, false, out _ );
+            }
+            long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            Assert.True( allocated == 0, $"不清洗入口 '{text}' 分配 {allocated} B" );
+        }
+    }
+
+    #endregion
 }

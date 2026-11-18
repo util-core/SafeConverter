@@ -21,6 +21,5 @@ public static class FullApiVerifier {
         SpanCleanerVerifier.Verify();
         TimeConvertVerifier.Verify();
         TimeSpanParserVerifier.Verify();
-        TimestampHelperVerifier.Verify();
     }
 }

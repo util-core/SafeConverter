@@ -1,3 +1,5 @@
+using SafeConverter.Internal;
+
 namespace SafeConverter;
 
 /// <summary>

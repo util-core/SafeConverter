@@ -524,6 +524,223 @@ public class AsciiNumberParserTest {
 
     #endregion
 
+    #region TryParseUInt32
+
+    /// <summary>
+    /// 测试 uint 快速解析成功路径与边界
+    /// </summary>
+    [Fact]
+    public void TestTryParseUInt32_Success() {
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseUInt32( "123456".AsSpan(), true, out uint value ) );
+        Assert.Equal( 123456U, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseUInt32( "+123456".AsSpan(), true, out value ) );
+        Assert.Equal( 123456U, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseUInt32( "-0".AsSpan(), true, out value ) );
+        Assert.Equal( 0U, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseUInt32( "123456.45".AsSpan(), true, out value ) );
+        Assert.Equal( 123456U, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseUInt32( "4294967295".AsSpan(), true, out value ) );
+        Assert.Equal( uint.MaxValue, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseUInt32( "4294967295.9".AsSpan(), true, out value ) );
+        Assert.Equal( uint.MaxValue, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseUInt32( "007".AsSpan(), true, out value ) );
+        Assert.Equal( 7U, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseUInt32( ToUtf8( "4294967295.9" ), true, out value ) );
+        Assert.Equal( uint.MaxValue, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseUInt32( ToUtf8( "000000123" ), true, out value ) );
+        Assert.Equal( 123U, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseUInt32( "123456.".AsSpan(), true, out value ) );
+        Assert.Equal( 123456U, value );
+    }
+
+    /// <summary>
+    /// 测试 uint 快速解析越界与负数拒绝
+    /// </summary>
+    [Fact]
+    public void TestTryParseUInt32_Overflow() {
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseUInt32( "4294967296".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseUInt32( "4294967296.5".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseUInt32( "9999999999".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseUInt32( "-4294967296".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseUInt32( "99999999999999999999".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseUInt32( "-123".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseUInt32( "-123.45".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseUInt32( "-1".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseUInt32( ToUtf8( "-123" ), true, out _ ) );
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseUInt32( ToUtf8( "10000000000" ), true, out _ ) );
+    }
+
+    /// <summary>
+    /// 测试 uint 快速解析千分位分流与非法结构
+    /// </summary>
+    [Fact]
+    public void TestTryParseUInt32_Fallback() {
+        Assert.Equal( IntParseStatus.Grouped, AsciiNumberParser.TryParseUInt32( "1,234,567".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Grouped, AsciiNumberParser.TryParseUInt32( ToUtf8( "-4,294,967,295" ), true, out _ ) );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseUInt32( "0x10".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseUInt32( " 123 ".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseUInt32( "123 ".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseUInt32( "12.9".AsSpan(), false, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseUInt32( "abc".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseUInt32( "1.2.3".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseUInt32( "1.2a".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseUInt32( ".5".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseUInt32( "-.5".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseUInt32( string.Empty.AsSpan(), true, out _ ) );
+    }
+
+    /// <summary>
+    /// 测试 uint 千分位快速解析
+    /// </summary>
+    [Fact]
+    public void TestTryParseUInt32Grouped() {
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseUInt32Grouped( "4,294,967,295".AsSpan(), true, out uint value ) );
+        Assert.Equal( uint.MaxValue, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseUInt32Grouped( "+1,234,567".AsSpan(), true, out value ) );
+        Assert.Equal( 1234567U, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseUInt32Grouped( "1,23.45".AsSpan(), true, out value ) );
+        Assert.Equal( 123U, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseUInt32Grouped( ToUtf8( "4,294,967,295.9" ), true, out value ) );
+        Assert.Equal( uint.MaxValue, value );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseUInt32Grouped( "123".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseUInt32Grouped( ",123".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseUInt32Grouped( "123,".AsSpan(), true, out value ) );
+        Assert.Equal( 123U, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseUInt32Grouped( "1,,23".AsSpan(), true, out value ) );
+        Assert.Equal( 123U, value );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseUInt32Grouped( "abc".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseUInt32Grouped( "4,294,967,296".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseUInt32Grouped( "5,000,000,000".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseUInt32Grouped( ToUtf8( "4,294,967,296" ), true, out _ ) );
+    }
+
+    /// <summary>
+    /// 测试 uint 千分位快路径仅对非法负号返回 Invalid
+    /// </summary>
+    [Fact]
+    public void TestTryParseUInt32Grouped_InvalidOnlyForNegative() {
+        string[] cases = [ "abc", "1.2.3", "1.2a", ".5", "-.5", "0x10", "1,2,3", "", "-0" ];
+        foreach ( string text in cases ) {
+            Assert.NotEqual( IntParseStatus.Invalid, AsciiNumberParser.TryParseUInt32Grouped( text.AsSpan(), true, out _ ) );
+            Assert.NotEqual( IntParseStatus.Invalid, AsciiNumberParser.TryParseUInt32Grouped( ToUtf8( text ), true, out _ ) );
+        }
+        Assert.NotEqual( IntParseStatus.Invalid, AsciiNumberParser.TryParseUInt32Grouped( "1,23.4".AsSpan(), false, out _ ) );
+        Assert.NotEqual( IntParseStatus.Invalid, AsciiNumberParser.TryParseUInt32Grouped( ToUtf8( "1,23.4" ), false, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseUInt32Grouped( "-1,23".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseUInt32Grouped( ToUtf8( "-1,23" ), true, out _ ) );
+    }
+
+    #endregion
+
+    #region TryParseUInt64
+
+    /// <summary>
+    /// 测试 ulong 快速解析成功路径与边界
+    /// </summary>
+    [Fact]
+    public void TestTryParseUInt64_Success() {
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseUInt64( "1234567890".AsSpan(), true, out ulong value ) );
+        Assert.Equal( 1234567890UL, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseUInt64( "+1234567890".AsSpan(), true, out value ) );
+        Assert.Equal( 1234567890UL, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseUInt64( "-0".AsSpan(), true, out value ) );
+        Assert.Equal( 0UL, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseUInt64( "1234567890.45".AsSpan(), true, out value ) );
+        Assert.Equal( 1234567890UL, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseUInt64( "18446744073709551615".AsSpan(), true, out value ) );
+        Assert.Equal( ulong.MaxValue, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseUInt64( "18446744073709551615.9".AsSpan(), true, out value ) );
+        Assert.Equal( ulong.MaxValue, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseUInt64( "007".AsSpan(), true, out value ) );
+        Assert.Equal( 7UL, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseUInt64( ToUtf8( "18446744073709551615.9" ), true, out value ) );
+        Assert.Equal( ulong.MaxValue, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseUInt64( ToUtf8( "000000123" ), true, out value ) );
+        Assert.Equal( 123UL, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseUInt64( "1234567890.".AsSpan(), true, out value ) );
+        Assert.Equal( 1234567890UL, value );
+    }
+
+    /// <summary>
+    /// 测试 ulong 快速解析越界与负数拒绝
+    /// </summary>
+    [Fact]
+    public void TestTryParseUInt64_Overflow() {
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseUInt64( "18446744073709551616".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseUInt64( "18446744073709551619".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseUInt64( "18446744073709551616.5".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseUInt64( "-18446744073709551616".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseUInt64( "99999999999999999999".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseUInt64( "-123".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseUInt64( "-123.45".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseUInt64( "-1".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseUInt64( "-18446744073709551615".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseUInt64( ToUtf8( "-123" ), true, out _ ) );
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseUInt64( ToUtf8( "18446744073709551616" ), true, out _ ) );
+    }
+
+    /// <summary>
+    /// 测试 ulong 快速解析千分位分流与非法结构
+    /// </summary>
+    [Fact]
+    public void TestTryParseUInt64_Fallback() {
+        Assert.Equal( IntParseStatus.Grouped, AsciiNumberParser.TryParseUInt64( "1,234,567,890".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Grouped, AsciiNumberParser.TryParseUInt64( ToUtf8( "-18,446,744,073,709,551,615" ), true, out _ ) );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseUInt64( "0x10".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseUInt64( " 123 ".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseUInt64( "123 ".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseUInt64( "12.9".AsSpan(), false, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseUInt64( "abc".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseUInt64( "1.2.3".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseUInt64( "1.2a".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseUInt64( ".5".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseUInt64( "-.5".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseUInt64( string.Empty.AsSpan(), true, out _ ) );
+    }
+
+    /// <summary>
+    /// 测试 ulong 千分位快速解析
+    /// </summary>
+    [Fact]
+    public void TestTryParseUInt64Grouped() {
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseUInt64Grouped( "18,446,744,073,709,551,615".AsSpan(), true, out ulong value ) );
+        Assert.Equal( ulong.MaxValue, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseUInt64Grouped( "+1,234,567,890".AsSpan(), true, out value ) );
+        Assert.Equal( 1234567890UL, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseUInt64Grouped( "1,23.45".AsSpan(), true, out value ) );
+        Assert.Equal( 123UL, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseUInt64Grouped( ToUtf8( "18,446,744,073,709,551,615.9" ), true, out value ) );
+        Assert.Equal( ulong.MaxValue, value );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseUInt64Grouped( "123".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseUInt64Grouped( ",123".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseUInt64Grouped( "123,".AsSpan(), true, out value ) );
+        Assert.Equal( 123UL, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseUInt64Grouped( "1,,23".AsSpan(), true, out value ) );
+        Assert.Equal( 123UL, value );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseUInt64Grouped( "abc".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseUInt64Grouped( "18,446,744,073,709,551,616".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseUInt64Grouped( "19,999,999,999,999,999,999".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseUInt64Grouped( ToUtf8( "18,446,744,073,709,551,616" ), true, out _ ) );
+    }
+
+    /// <summary>
+    /// 测试 ulong 千分位快路径仅对非法负号返回 Invalid
+    /// </summary>
+    [Fact]
+    public void TestTryParseUInt64Grouped_InvalidOnlyForNegative() {
+        string[] cases = [ "abc", "1.2.3", "1.2a", ".5", "-.5", "0x10", "1,2,3", "", "-0" ];
+        foreach ( string text in cases ) {
+            Assert.NotEqual( IntParseStatus.Invalid, AsciiNumberParser.TryParseUInt64Grouped( text.AsSpan(), true, out _ ) );
+            Assert.NotEqual( IntParseStatus.Invalid, AsciiNumberParser.TryParseUInt64Grouped( ToUtf8( text ), true, out _ ) );
+        }
+        Assert.NotEqual( IntParseStatus.Invalid, AsciiNumberParser.TryParseUInt64Grouped( "1,23.4".AsSpan(), false, out _ ) );
+        Assert.NotEqual( IntParseStatus.Invalid, AsciiNumberParser.TryParseUInt64Grouped( ToUtf8( "1,23.4" ), false, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseUInt64Grouped( "-1,23".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseUInt64Grouped( ToUtf8( "-1,23" ), true, out _ ) );
+    }
+
+    #endregion
+
     #region TryParseByte
 
     /// <summary>
@@ -630,6 +847,121 @@ public class AsciiNumberParserTest {
         Assert.NotEqual( IntParseStatus.Invalid, AsciiNumberParser.TryParseByteGrouped( ToUtf8( "1,23.4" ), false, out _ ) );
         Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseByteGrouped( "-1,23".AsSpan(), true, out _ ) );
         Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseByteGrouped( ToUtf8( "-1,23" ), true, out _ ) );
+    }
+
+    #endregion
+
+    #region TryParseSByte
+
+    /// <summary>
+    /// 测试 sbyte 快速解析成功路径与边界
+    /// </summary>
+    [Fact]
+    public void TestTryParseSByte_Success() {
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseSByte( "123".AsSpan(), true, out sbyte value ) );
+        Assert.Equal( 123, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseSByte( "-123".AsSpan(), true, out value ) );
+        Assert.Equal( -123, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseSByte( "+123".AsSpan(), true, out value ) );
+        Assert.Equal( 123, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseSByte( "-0".AsSpan(), true, out value ) );
+        Assert.Equal( 0, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseSByte( "123.45".AsSpan(), true, out value ) );
+        Assert.Equal( 123, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseSByte( "-123.45".AsSpan(), true, out value ) );
+        Assert.Equal( -123, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseSByte( "127".AsSpan(), true, out value ) );
+        Assert.Equal( sbyte.MaxValue, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseSByte( "-128".AsSpan(), true, out value ) );
+        Assert.Equal( sbyte.MinValue, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseSByte( "127.9".AsSpan(), true, out value ) );
+        Assert.Equal( sbyte.MaxValue, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseSByte( "-128.9".AsSpan(), true, out value ) );
+        Assert.Equal( sbyte.MinValue, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseSByte( "007".AsSpan(), true, out value ) );
+        Assert.Equal( 7, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseSByte( ToUtf8( "-128.9" ), true, out value ) );
+        Assert.Equal( sbyte.MinValue, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseSByte( ToUtf8( "000000123" ), true, out value ) );
+        Assert.Equal( 123, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseSByte( "123.".AsSpan(), true, out value ) );
+        Assert.Equal( 123, value );
+    }
+
+    /// <summary>
+    /// 测试 sbyte 快速解析越界
+    /// </summary>
+    [Fact]
+    public void TestTryParseSByte_Overflow() {
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseSByte( "128".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseSByte( "128.5".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseSByte( "-129".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseSByte( "-129.5".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseSByte( "1000".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseSByte( "99999999999999999999".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseSByte( ToUtf8( "-129" ), true, out _ ) );
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseSByte( ToUtf8( "1000" ), true, out _ ) );
+    }
+
+    /// <summary>
+    /// 测试 sbyte 快速解析千分位分流与非法结构
+    /// </summary>
+    [Fact]
+    public void TestTryParseSByte_Fallback() {
+        Assert.Equal( IntParseStatus.Grouped, AsciiNumberParser.TryParseSByte( "0,127".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Grouped, AsciiNumberParser.TryParseSByte( ToUtf8( "-0,128" ), true, out _ ) );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseSByte( "0x10".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseSByte( " 123 ".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseSByte( "123 ".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseSByte( "12.9".AsSpan(), false, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseSByte( "abc".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseSByte( "12a3".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseSByte( "1.2.3".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseSByte( "1.2a".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseSByte( ".5".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Invalid, AsciiNumberParser.TryParseSByte( "-.5".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseSByte( string.Empty.AsSpan(), true, out _ ) );
+    }
+
+    /// <summary>
+    /// 测试 sbyte 千分位快速解析
+    /// </summary>
+    [Fact]
+    public void TestTryParseSByteGrouped() {
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseSByteGrouped( "0,127".AsSpan(), true, out sbyte value ) );
+        Assert.Equal( sbyte.MaxValue, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseSByteGrouped( "+1,27".AsSpan(), true, out value ) );
+        Assert.Equal( sbyte.MaxValue, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseSByteGrouped( "-0,128".AsSpan(), true, out value ) );
+        Assert.Equal( sbyte.MinValue, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseSByteGrouped( "-1,23.45".AsSpan(), true, out value ) );
+        Assert.Equal( -123, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseSByteGrouped( ToUtf8( "0,127.9" ), true, out value ) );
+        Assert.Equal( sbyte.MaxValue, value );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseSByteGrouped( "123".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseSByteGrouped( ",123".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseSByteGrouped( "123,".AsSpan(), true, out value ) );
+        Assert.Equal( 123, value );
+        Assert.Equal( IntParseStatus.Success, AsciiNumberParser.TryParseSByteGrouped( "1,,23".AsSpan(), true, out value ) );
+        Assert.Equal( 123, value );
+        Assert.Equal( IntParseStatus.NotNumeric, AsciiNumberParser.TryParseSByteGrouped( "abc".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseSByteGrouped( "1,234".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseSByteGrouped( "-1,29".AsSpan(), true, out _ ) );
+        Assert.Equal( IntParseStatus.Overflow, AsciiNumberParser.TryParseSByteGrouped( ToUtf8( "1,234" ), true, out _ ) );
+    }
+
+    /// <summary>
+    /// 测试 sbyte 千分位快路径不会返回 Invalid
+    /// </summary>
+    [Fact]
+    public void TestTryParseSByteGrouped_NeverInvalid() {
+        string[] cases = [ "abc", "1.2.3", "1.2a", ".5", "-.5", "0x10", "1,2,3", "", "-0", "-1,23" ];
+        foreach ( string text in cases ) {
+            Assert.NotEqual( IntParseStatus.Invalid, AsciiNumberParser.TryParseSByteGrouped( text.AsSpan(), true, out _ ) );
+            Assert.NotEqual( IntParseStatus.Invalid, AsciiNumberParser.TryParseSByteGrouped( ToUtf8( text ), true, out _ ) );
+        }
+        Assert.NotEqual( IntParseStatus.Invalid, AsciiNumberParser.TryParseSByteGrouped( "1,23.4".AsSpan(), false, out _ ) );
+        Assert.NotEqual( IntParseStatus.Invalid, AsciiNumberParser.TryParseSByteGrouped( ToUtf8( "1,23.4" ), false, out _ ) );
     }
 
     #endregion
@@ -755,6 +1087,68 @@ public class AsciiNumberParserTest {
         Assert.False( AsciiNumberParser.TryGetIntegerPart( "1.2.3".AsSpan(), out _ ) );
         Assert.False( AsciiNumberParser.TryGetIntegerPart( ToUtf8( "12" ), out _ ) );
         Assert.False( AsciiNumberParser.TryGetIntegerPart( ToUtf8( "1.2.3" ), out _ ) );
+    }
+
+    #endregion
+
+    #region TryParseFloatSimple
+
+    /// <summary>
+    /// 测试 float 简单十进制快路径与 BCL 位级一致
+    /// </summary>
+    [Fact]
+    public void TestTryParseFloatSimple_MatchesBcl() {
+        string[] cases = [ "0", "-0", "+0", "123", "123.456", "-99.99", "0.0001", "0.1", "1.", ".5", "-.5", "+1.5", "1,234.5", "12,345.678", "1,,2", "123,", "0,000.5", "16777215", "1677721.5", "0.0000000001", "-0.0" ];
+        foreach ( string text in cases ) {
+            Assert.True( AsciiNumberParser.TryParseFloatSimple( text.AsSpan(), out float value ), text );
+            Assert.True( float.TryParse( text.AsSpan(), NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out float expected ), text );
+            Assert.Equal( BitConverter.SingleToInt32Bits( expected ), BitConverter.SingleToInt32Bits( value ) );
+
+            Assert.True( AsciiNumberParser.TryParseFloatSimple( ToUtf8( text ), out float utf8Value ), text );
+            Assert.Equal( BitConverter.SingleToInt32Bits( value ), BitConverter.SingleToInt32Bits( utf8Value ) );
+        }
+    }
+
+    /// <summary>
+    /// 测试 float 简单十进制快路径对复杂与超长结构回退
+    /// </summary>
+    [Fact]
+    public void TestTryParseFloatSimple_Declines() {
+        string[] cases = [ "", "-", "+", ".", "-.", "1e5", "1E5", "1.2.3", "1.2,3", ",123", "0x10", "abc", "NaN", "Infinity", "-Infinity", "123456789.1", "0.00000000001", "18446744073709551616", "9999999999999999999999" ];
+        foreach ( string text in cases ) {
+            Assert.False( AsciiNumberParser.TryParseFloatSimple( text.AsSpan(), out _ ), text );
+            Assert.False( AsciiNumberParser.TryParseFloatSimple( ToUtf8( text ), out _ ), text );
+        }
+    }
+
+    /// <summary>
+    /// 测试 float 简单十进制快路径随机输入与 BCL 位级一致
+    /// </summary>
+    [Fact]
+    public void TestTryParseFloatSimple_RandomMatchesBcl() {
+        var random = new Random( 24680 );
+        for ( int i = 0; i < 20_000; i++ ) {
+            var builder = new StringBuilder();
+            if ( random.Next( 2 ) == 1 )
+                builder.Append( random.Next( 2 ) == 0 ? '-' : '+' );
+            int integerDigits = random.Next( 0, 9 );
+            for ( int j = 0; j < integerDigits; j++ ) {
+                if ( j > 0 && random.Next( 5 ) == 0 )
+                    builder.Append( ',' );
+                builder.Append( (char)( '0' + random.Next( 10 ) ) );
+            }
+            if ( random.Next( 2 ) == 1 || integerDigits == 0 ) {
+                builder.Append( '.' );
+                int fractionDigits = random.Next( 0, 12 );
+                for ( int j = 0; j < fractionDigits; j++ )
+                    builder.Append( (char)( '0' + random.Next( 10 ) ) );
+            }
+            string text = builder.ToString();
+            if ( AsciiNumberParser.TryParseFloatSimple( text.AsSpan(), out float value ) == false )
+                continue;
+            Assert.True( float.TryParse( text.AsSpan(), NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out float expected ), text );
+            Assert.Equal( BitConverter.SingleToInt32Bits( expected ), BitConverter.SingleToInt32Bits( value ) );
+        }
     }
 
     #endregion

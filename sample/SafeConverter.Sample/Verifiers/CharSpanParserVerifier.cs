@@ -23,6 +23,7 @@ public static class CharSpanParserVerifier {
         Span<byte> writable = stackalloc byte[64];
         CharSpanParser.TryParse<int>( "42".AsSpan(), out _ );
         CharSpanParser.TryParse<int>( "42".AsSpan(), true, out _ );
+        CharSpanParser.TryParseObject<object>( "42".AsSpan(), out _ );
     }
 
     #endregion

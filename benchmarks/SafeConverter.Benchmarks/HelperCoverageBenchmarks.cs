@@ -4,6 +4,7 @@ using BenchmarkDotNet.Attributes;
 using BenchmarkDotNet.Configs;
 using SafeConverter;
 using SafeConverter.Enums;
+using SafeConverter.Internal;
 
 namespace SafeConverterBenchmarks;
 
