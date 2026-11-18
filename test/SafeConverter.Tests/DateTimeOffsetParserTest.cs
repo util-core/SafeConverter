@@ -198,6 +198,30 @@ public class DateTimeOffsetParserTest {
     }
 
     /// <summary>
+    /// 测试无偏移文本与 DateTime 解析的绝对时刻一致
+    /// </summary>
+    [Fact]
+    public void TestTryParse_Unspecified_MatchesDateTimePath() {
+        const string text = "2024-01-02 03:04:05";
+        byte[] utf8 = Encoding.UTF8.GetBytes( text );
+        bool oldUseUtc = TimeConvert.IsUseUtc;
+        try {
+            foreach ( bool useUtc in new[] { false, true } ) {
+                TimeConvert.IsUseUtc = useUtc;
+                Assert.True( CharSpanParser.TryParse<DateTime>( text.AsSpan(), out DateTime charDate ) );
+                Assert.True( CharSpanParser.TryParse<DateTimeOffset>( text.AsSpan(), out DateTimeOffset charOffset ) );
+                Assert.Equal( new DateTimeOffset( charDate ), charOffset );
+                Assert.True( ByteSpanParser.TryParse<DateTime>( utf8, out DateTime byteDate ) );
+                Assert.True( ByteSpanParser.TryParse<DateTimeOffset>( utf8, out DateTimeOffset byteOffset ) );
+                Assert.Equal( new DateTimeOffset( byteDate ), byteOffset );
+            }
+        }
+        finally {
+            TimeConvert.IsUseUtc = oldUseUtc;
+        }
+    }
+
+    /// <summary>
     /// 测试 Unix 时间戳路径与 DateTime 解析保持一致
     /// </summary>
     [Fact]

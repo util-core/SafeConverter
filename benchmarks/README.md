@@ -203,7 +203,7 @@ DateTimeOffset 此前只有 Unix 时间戳快路径,其余输入全部转码后�
 ### 测量口径
 
 - 基准类:`DateTimeOffsetParserQuickBenchmarks`,9 个用例 × 4 个方法(BCL 带异常 / BCL `TryParse` / Char / Byte);
-- 归一化开关:`TimeConvert.IsUseUtc = true`、`UnspecifiedIsUtc = true`(与 DateTime 轮次一致);
+- 归一化开关:历史 r1-r3 使用 `TimeConvert.IsUseUtc = true` 与静态 `UnspecifiedIsUtc = true`;静态 `UnspecifiedIsUtc` 删除后,后续运行仅保留 `IsUseUtc = true`,无偏移输入固定按本地假设,既有结果未按新默认重测;
 - BCL 基线:`DateTimeOffset.TryParse(text, InvariantCulture, DateTimeStyles.AllowWhiteSpaces)`;
 - 快速模式:BenchmarkDotNet `ShortRun`,预热 3 × 1s、迭代 3 次,单轮;各轮绝对 ns 不可比,比值只取同轮 BCL;
 - 输入经 `[GlobalSetup]` 写入实例字段,避免常量折叠;

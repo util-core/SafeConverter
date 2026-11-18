@@ -21,7 +21,6 @@ public class DateTimeOffsetParserQuickBenchmarks {
     [GlobalSetup]
     public void Setup() {
         TimeConvert.IsUseUtc = true;
-        TimeConvert.UnspecifiedIsUtc = true;
         _text = Case switch {
             "iso" => "2023-01-15 12:34:56",
             "iso_t" => "2023-01-15T12:34:56",

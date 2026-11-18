@@ -1,21 +1,6 @@
 namespace SafeConverter;
 
 /// <summary>
-/// 时间转换选项,用于替代进程级静态开关,支持多租户/多线程隔离
-/// </summary>
-public sealed class TimeConvertOptions {
-    /// <summary>
-    /// 是否使用Utc日期,默认值: false
-    /// </summary>
-    public bool IsUseUtc { get; set; }
-
-    /// <summary>
-    /// 当日期 Kind 属性为 DateTimeKind.Unspecified 时,是否将其当做 Utc 日期,默认值: false
-    /// </summary>
-    public bool UnspecifiedIsUtc { get; set; }
-}
-
-/// <summary>
 /// 时间转换工具类
 /// </summary>
 public static class TimeConvert {
@@ -25,14 +10,9 @@ public static class TimeConvert {
     public static bool IsUseUtc { get; set; }
 
     /// <summary>
-    /// 当日期 Kind 属性为 DateTimeKind.Unspecified 时,是否将其当做 Utc 日期,默认值: false
-    /// </summary>
-    public static bool UnspecifiedIsUtc { get; set; }
-
-    /// <summary>
     /// 最小日期
     /// </summary>
-    private static readonly System.DateTime MinDate = System.DateTime.MinValue;
+    private static readonly DateTime MinDate = DateTime.MinValue;
     /// <summary>
     /// Unix 毫秒时间戳下限(对应 DateTime.MinValue)
     /// </summary>
@@ -54,7 +34,7 @@ public static class TimeConvert {
     /// 标准化日期
     /// </summary>
     /// <param name="date">日期</param>
-    public static System.DateTime? Normalize( System.DateTime? date ) {
+    public static DateTime? Normalize( DateTime? date ) {
         return Normalize( date, null );
     }
 
@@ -63,7 +43,7 @@ public static class TimeConvert {
     /// </summary>
     /// <param name="date">日期</param>
     /// <param name="options">转换选项,null 时使用静态默认值</param>
-    public static System.DateTime? Normalize( System.DateTime? date, TimeConvertOptions options ) {
+    public static DateTime? Normalize( DateTime? date, TimeConvertOptions options ) {
         if( date == null )
             return null;
         return NormalizeCore( date.Value, options );
@@ -72,9 +52,9 @@ public static class TimeConvert {
     /// <summary>
     /// 转换为标准化日期
     /// </summary>
-    private static System.DateTime NormalizeCore( System.DateTime date, TimeConvertOptions options ) {
+    private static DateTime NormalizeCore( DateTime date, TimeConvertOptions options ) {
         if( date == MinDate )
-            return System.DateTime.SpecifyKind( MinDate, date.Kind );
+            return DateTime.SpecifyKind( MinDate, date.Kind );
         if( options?.IsUseUtc ?? IsUseUtc )
             return NormalizeToUtcTime( date, options );
         return NormalizeToLocalTime( date, options );
@@ -83,24 +63,24 @@ public static class TimeConvert {
     /// <summary>
     /// 转换为UTC日期
     /// </summary>
-    private static System.DateTime NormalizeToUtcTime( System.DateTime date, TimeConvertOptions options ) {
-        if( date.Kind == System.DateTimeKind.Utc )
+    private static DateTime NormalizeToUtcTime( DateTime date, TimeConvertOptions options ) {
+        if( date.Kind == DateTimeKind.Utc )
             return date;
-        bool unspecifiedIsUtc = options?.UnspecifiedIsUtc ?? UnspecifiedIsUtc;
-        if( date.Kind == System.DateTimeKind.Unspecified && unspecifiedIsUtc )
-            return System.DateTime.SpecifyKind( date, System.DateTimeKind.Utc );
+        bool unspecifiedIsUtc = options?.UnspecifiedIsUtc ?? false;
+        if( date.Kind == DateTimeKind.Unspecified && unspecifiedIsUtc )
+            return DateTime.SpecifyKind( date, DateTimeKind.Utc );
         return date.ToUniversalTime();
     }
 
     /// <summary>
     /// 转换为本地日期
     /// </summary>
-    private static System.DateTime NormalizeToLocalTime( System.DateTime date, TimeConvertOptions options ) {
-        if( date.Kind == System.DateTimeKind.Local )
+    private static DateTime NormalizeToLocalTime( DateTime date, TimeConvertOptions options ) {
+        if( date.Kind == DateTimeKind.Local )
             return date;
-        bool unspecifiedIsUtc = options?.UnspecifiedIsUtc ?? UnspecifiedIsUtc;
-        if( date.Kind == System.DateTimeKind.Unspecified && unspecifiedIsUtc == false )
-            return System.DateTime.SpecifyKind( date, System.DateTimeKind.Local );
+        bool unspecifiedIsUtc = options?.UnspecifiedIsUtc ?? false;
+        if( date.Kind == DateTimeKind.Unspecified && unspecifiedIsUtc == false )
+            return DateTime.SpecifyKind( date, DateTimeKind.Local );
         return date.ToLocalTime();
     }
 
@@ -108,7 +88,7 @@ public static class TimeConvert {
     /// 标准化日期
     /// </summary>
     /// <param name="date">日期</param>
-    public static System.DateTime Normalize( System.DateTime date ) {
+    public static DateTime Normalize( DateTime date ) {
         return NormalizeCore( date, null );
     }
 
@@ -117,7 +97,7 @@ public static class TimeConvert {
     /// </summary>
     /// <param name="date">日期</param>
     /// <param name="options">转换选项,null 时使用静态默认值</param>
-    public static System.DateTime Normalize( System.DateTime date, TimeConvertOptions options ) {
+    public static DateTime Normalize( DateTime date, TimeConvertOptions options ) {
         return NormalizeCore( date, options );
     }
 
@@ -125,7 +105,7 @@ public static class TimeConvert {
     /// 标准化带偏移时间
     /// </summary>
     /// <param name="offsetTime">带偏移时间</param>
-    public static System.DateTimeOffset? Normalize( System.DateTimeOffset? offsetTime ) {
+    public static DateTimeOffset? Normalize( DateTimeOffset? offsetTime ) {
         return Normalize( offsetTime, null );
     }
 
@@ -134,7 +114,7 @@ public static class TimeConvert {
     /// </summary>
     /// <param name="offsetTime">带偏移时间</param>
     /// <param name="options">转换选项,null 时使用静态默认值</param>
-    public static System.DateTimeOffset? Normalize( System.DateTimeOffset? offsetTime, TimeConvertOptions options ) {
+    public static DateTimeOffset? Normalize( DateTimeOffset? offsetTime, TimeConvertOptions options ) {
         if( offsetTime == null )
             return null;
         return Normalize( offsetTime.Value, options );
@@ -144,7 +124,7 @@ public static class TimeConvert {
     /// 标准化带偏移时间
     /// </summary>
     /// <param name="offsetTime">带偏移时间</param>
-    public static System.DateTimeOffset Normalize( System.DateTimeOffset offsetTime ) {
+    public static DateTimeOffset Normalize( DateTimeOffset offsetTime ) {
         return Normalize( offsetTime, null );
     }
 
@@ -153,7 +133,7 @@ public static class TimeConvert {
     /// </summary>
     /// <param name="offsetTime">带偏移时间</param>
     /// <param name="options">转换选项,null 时使用静态默认值</param>
-    public static System.DateTimeOffset Normalize( System.DateTimeOffset offsetTime, TimeConvertOptions options ) {
+    public static DateTimeOffset Normalize( DateTimeOffset offsetTime, TimeConvertOptions options ) {
         if( options?.IsUseUtc ?? IsUseUtc )
             return offsetTime.ToUniversalTime();
         return offsetTime.ToLocalTime();
@@ -164,9 +144,9 @@ public static class TimeConvert {
     /// </summary>
     /// <param name="dateTime">未指定时区的日期时间</param>
     /// <param name="result">标准化结果</param>
-    internal static bool TryNormalizeLocal( System.DateTime dateTime, out System.DateTimeOffset result ) {
+    internal static bool TryNormalizeLocal( DateTime dateTime, out DateTimeOffset result ) {
         result = default;
-        System.TimeSpan offset = System.TimeZoneInfo.Local.GetUtcOffset( dateTime );
+        TimeSpan offset = TimeZoneInfo.Local.GetUtcOffset( dateTime );
         return TryNormalizeOffset( dateTime, offset, out result );
     }
 
@@ -176,22 +156,22 @@ public static class TimeConvert {
     /// <param name="dateTime">未指定时区的日期时间</param>
     /// <param name="offset">源时区偏移</param>
     /// <param name="result">标准化结果</param>
-    internal static bool TryNormalizeOffset( System.DateTime dateTime, System.TimeSpan offset, out System.DateTimeOffset result ) {
+    internal static bool TryNormalizeOffset( DateTime dateTime, TimeSpan offset, out DateTimeOffset result ) {
         result = default;
         long utcTicks = dateTime.Ticks - offset.Ticks;
-        if( utcTicks < System.DateTime.MinValue.Ticks || utcTicks > System.DateTime.MaxValue.Ticks )
+        if( utcTicks < DateTime.MinValue.Ticks || utcTicks > DateTime.MaxValue.Ticks )
             return false;
         if( IsUseUtc ) {
-            result = new System.DateTimeOffset( utcTicks, System.TimeSpan.Zero );
+            result = new DateTimeOffset( utcTicks, TimeSpan.Zero );
             return true;
         }
-        System.TimeSpan localOffset = System.TimeZoneInfo.Local.GetUtcOffset( new System.DateTime( utcTicks, System.DateTimeKind.Utc ) );
+        TimeSpan localOffset = TimeZoneInfo.Local.GetUtcOffset( new DateTime( utcTicks, DateTimeKind.Utc ) );
         long localTicks = utcTicks + localOffset.Ticks;
-        if( localTicks < System.DateTime.MinValue.Ticks )
-            localTicks = System.DateTime.MinValue.Ticks;
-        else if( localTicks > System.DateTime.MaxValue.Ticks )
-            localTicks = System.DateTime.MaxValue.Ticks;
-        result = new System.DateTimeOffset( localTicks, localOffset );
+        if( localTicks < DateTime.MinValue.Ticks )
+            localTicks = DateTime.MinValue.Ticks;
+        else if( localTicks > DateTime.MaxValue.Ticks )
+            localTicks = DateTime.MaxValue.Ticks;
+        result = new DateTimeOffset( localTicks, localOffset );
         return true;
     }
 
@@ -199,23 +179,23 @@ public static class TimeConvert {
     /// 从Unix时间戳获取日期,精确到毫秒
     /// </summary>
     /// <param name="milliseconds">毫秒数</param>
-    public static System.DateTime GetTimeFromUnixTimeMilliseconds( long milliseconds ) {
+    public static DateTime GetTimeFromUnixTimeMilliseconds( long milliseconds ) {
         if( milliseconds < MinUnixMilliseconds || milliseconds > MaxUnixMilliseconds )
             return default;
         if( IsUseUtc )
-            return System.DateTimeOffset.FromUnixTimeMilliseconds( milliseconds ).UtcDateTime;
-        return System.DateTimeOffset.FromUnixTimeMilliseconds( milliseconds ).LocalDateTime;
+            return DateTimeOffset.FromUnixTimeMilliseconds( milliseconds ).UtcDateTime;
+        return DateTimeOffset.FromUnixTimeMilliseconds( milliseconds ).LocalDateTime;
     }
 
     /// <summary>
     /// 从Unix时间戳获取日期,精确到秒
     /// </summary>
     /// <param name="seconds">秒数</param>
-    public static System.DateTime GetTimeFromUnixTimeSeconds( long seconds ) {
+    public static DateTime GetTimeFromUnixTimeSeconds( long seconds ) {
         if( seconds < MinUnixSeconds || seconds > MaxUnixSeconds )
             return default;
         if( IsUseUtc )
-            return System.DateTimeOffset.FromUnixTimeSeconds( seconds ).UtcDateTime;
-        return System.DateTimeOffset.FromUnixTimeSeconds( seconds ).LocalDateTime;
+            return DateTimeOffset.FromUnixTimeSeconds( seconds ).UtcDateTime;
+        return DateTimeOffset.FromUnixTimeSeconds( seconds ).LocalDateTime;
     }
 }
