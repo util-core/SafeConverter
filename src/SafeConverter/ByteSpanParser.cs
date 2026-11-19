@@ -566,9 +566,6 @@ public static class ByteSpanParser {
     /// <summary>
     /// 解析为 char 类型
     /// </summary>
-    /// <typeparam name="T">目标类型</typeparam>
-    /// <param name="value">UTF8字节输入</param>
-    /// <param name="result">解析输出值</param>
     private static bool TryParseChar<T>( ReadOnlySpan<byte> value, out T result ) {
         result = default;
         if ( value.Length == 1 ) {

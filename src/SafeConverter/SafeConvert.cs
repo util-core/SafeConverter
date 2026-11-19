@@ -442,10 +442,6 @@ public static partial class SafeConvert {
     /// <summary>
     /// 尝试将二进制字节跨度按端序读取为目标类型
     /// </summary>
-    /// <typeparam name="T">目标类型</typeparam>
-    /// <param name="input">输入值</param>
-    /// <param name="isLittleEndian">是否小端序</param>
-    /// <param name="result">转换结果</param>
     private static bool TryToBinary<T>( ReadOnlySpan<byte> input, bool isLittleEndian, out T result ) {
         Type targetType = typeof( T );
         if( targetType == typeof( bool ) ) {
@@ -712,8 +708,6 @@ public static partial class SafeConvert {
     /// <summary>
     /// 尝试将装箱对象转换为 32 位有符号整数
     /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
     private static bool TryToInt32( object input, out int result ) {
         result = default;
         if( input == null )
@@ -757,8 +751,6 @@ public static partial class SafeConvert {
     /// <summary>
     /// 尝试将字符串转换为 32 位有符号整数
     /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
     private static bool TryToInt32( string input, out int result ) {
         if( input == null ) {
             result = default;
@@ -3377,8 +3369,6 @@ public static partial class SafeConvert {
     /// <summary>
     /// 双精度浮点数四舍五入处理
     /// </summary>
-    /// <param name="value">待处理浮点值</param>
-    /// <param name="digits">保留的小数位数，null/负数时保持原值</param>
     private static double? Rounding( double? value, int? digits ) {
         if ( value.HasValue == false )
             return null;
@@ -3652,8 +3642,6 @@ public static partial class SafeConvert {
     /// <summary>
     /// 十进制数值四舍五入处理
     /// </summary>
-    /// <param name="value">待处理高精度小数</param>
-    /// <param name="digits">保留小数位数，null/负数时直接返回原值</param>
     private static decimal Rounding( decimal value, int? digits ) {
         if ( digits.HasValue == false || digits.Value < 0 )
             return value;
@@ -3664,8 +3652,6 @@ public static partial class SafeConvert {
     /// <summary>
     /// 十进制数值四舍五入处理
     /// </summary>
-    /// <param name="value">待处理高精度小数</param>
-    /// <param name="digits">保留小数位数，null/负数时直接返回原值</param>
     private static decimal? Rounding( decimal? value, int? digits ) {
         if ( value.HasValue == false || digits.HasValue == false || digits.Value < 0 )
             return value;
