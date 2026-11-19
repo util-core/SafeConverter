@@ -4,12 +4,6 @@ namespace SafeConverter;
 /// 字节流操作
 /// </summary>
 public static class BufferConvert {
-    /// <summary>
-    /// 校验字节数组从指定位置起是否有足够长度
-    /// </summary>
-    private static bool HasRange( byte[] buffer, int startIndex, int size ) {
-        return buffer != null && startIndex >= 0 && buffer.Length - startIndex >= size;
-    }
 
     #region ReadBool
 
@@ -53,6 +47,13 @@ public static class BufferConvert {
         if ( HasRange( buffer, startIndex, 1 ) == false )
             return null;
         return buffer[startIndex] != 0;
+    }
+
+    /// <summary>
+    /// 校验字节数组从指定位置起是否有足够长度
+    /// </summary>
+    private static bool HasRange( byte[] buffer, int startIndex, int size ) {
+        return buffer != null && startIndex >= 0 && buffer.Length - startIndex >= size;
     }
 
     #endregion

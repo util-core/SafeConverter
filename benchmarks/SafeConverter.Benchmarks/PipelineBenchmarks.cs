@@ -4,6 +4,7 @@ using System.Text;
 using BenchmarkDotNet.Attributes;
 using BenchmarkDotNet.Configs;
 using SafeConverter;
+using SafeConverter.Internal;
 
 namespace SafeConverterBenchmarks;
 

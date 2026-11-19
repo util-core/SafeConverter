@@ -4,4 +4,5 @@ global using System.Collections.Generic;
 global using System.Globalization;
 global using System.Linq;
 global using System.Text;
+global using SafeConverter.Internal;
 global using Xunit;

@@ -1,7 +1,7 @@
 namespace SafeConverter;
 
 /// <summary>
-/// 高性能泛型类型转换器
+/// 泛型类型转换器
 /// </summary>
 public static class GenericTypeConverter {
 

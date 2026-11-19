@@ -1,4 +1,4 @@
-namespace SafeConverter;
+namespace SafeConverter.Internal;
 
 /// <summary>
 /// Span清洗器

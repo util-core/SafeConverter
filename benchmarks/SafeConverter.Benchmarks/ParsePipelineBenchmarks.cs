@@ -2,6 +2,7 @@ using System;
 using BenchmarkDotNet.Attributes;
 using SafeConverter;
 using SafeConverter.Enums;
+using SafeConverter.Internal;
 
 namespace SafeConverterBenchmarks;
 

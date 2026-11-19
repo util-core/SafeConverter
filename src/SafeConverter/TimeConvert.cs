@@ -4,10 +4,8 @@ namespace SafeConverter;
 /// 时间转换工具类
 /// </summary>
 public static class TimeConvert {
-    /// <summary>
-    /// 是否使用Utc日期,默认值: false
-    /// </summary>
-    public static bool IsUseUtc { get; set; }
+
+    #region 常量
 
     /// <summary>
     /// 最小日期
@@ -30,6 +28,19 @@ public static class TimeConvert {
     /// </summary>
     private const long MaxUnixSeconds = 253402300799L;
 
+    #endregion
+
+    #region IsUseUtc
+
+    /// <summary>
+    /// 是否使用Utc日期,默认值: false
+    /// </summary>
+    public static bool IsUseUtc { get; set; }
+
+    #endregion
+
+    #region Normalize
+
     /// <summary>
     /// 标准化日期
     /// </summary>
@@ -39,7 +50,7 @@ public static class TimeConvert {
     }
 
     /// <summary>
-    /// 标准化日期,使用调用方提供的选项,避免依赖进程级静态开关
+    /// 标准化日期
     /// </summary>
     /// <param name="date">日期</param>
     /// <param name="options">转换选项,null 时使用静态默认值</param>
@@ -139,6 +150,10 @@ public static class TimeConvert {
         return offsetTime.ToLocalTime();
     }
 
+    #endregion
+
+    #region TryNormalizeLocal
+
     /// <summary>
     /// 按本地时间语义标准化日期时间,无偏移信息时与 DateTimeOffset 的本地假设一致
     /// </summary>
@@ -149,6 +164,10 @@ public static class TimeConvert {
         TimeSpan offset = TimeZoneInfo.Local.GetUtcOffset( dateTime );
         return TryNormalizeOffset( dateTime, offset, out result );
     }
+
+    #endregion
+
+    #region TryNormalizeOffset
 
     /// <summary>
     /// 按指定偏移标准化日期时间,结果与 Normalize(DateTimeOffset) 一致
@@ -175,6 +194,10 @@ public static class TimeConvert {
         return true;
     }
 
+    #endregion
+
+    #region GetTimeFromUnixTimeMilliseconds
+
     /// <summary>
     /// 从Unix时间戳获取日期,精确到毫秒
     /// </summary>
@@ -187,6 +210,10 @@ public static class TimeConvert {
         return DateTimeOffset.FromUnixTimeMilliseconds( milliseconds ).LocalDateTime;
     }
 
+    #endregion
+
+    #region GetTimeFromUnixTimeSeconds
+
     /// <summary>
     /// 从Unix时间戳获取日期,精确到秒
     /// </summary>
@@ -198,4 +225,6 @@ public static class TimeConvert {
             return DateTimeOffset.FromUnixTimeSeconds( seconds ).UtcDateTime;
         return DateTimeOffset.FromUnixTimeSeconds( seconds ).LocalDateTime;
     }
+
+    #endregion
 }
