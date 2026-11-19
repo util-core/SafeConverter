@@ -75,6 +75,20 @@ public class SafeConvertTryToInt32Test {
     }
 
     /// <summary>
+    /// 测试尝试转换为 32 位有符号整数 - 可空枚举与装箱枚举
+    /// </summary>
+    [Fact]
+    public void TestTryToInt32_EnumNullableAndBoxed() {
+        TryToInt32ProbeEnum? nullableEnum = TryToInt32ProbeEnum.Two;
+        Assert.True( SafeConvert.TryToInt32( nullableEnum, out int fromNullable ) );
+        Assert.Equal( 2, fromNullable );
+        Assert.False( SafeConvert.TryToInt32( (TryToInt32ProbeEnum?)null, out int fromNone ) );
+        Assert.Equal( 0, fromNone );
+        Assert.True( SafeConvert.TryToInt32( (object)TryToInt32ProbeEnum.Two, out int fromBoxed ) );
+        Assert.Equal( 2, fromBoxed );
+    }
+
+    /// <summary>
     /// 测试尝试转换为 32 位有符号整数 - 全部可空值类型输入与无值输入
     /// </summary>
     [Fact]
@@ -117,6 +131,39 @@ public class SafeConvertTryToInt32Test {
         Assert.Equal( 7, fromDecimal );
         Assert.False( SafeConvert.TryToInt32( (int?)null, out int noValue ) );
         Assert.Equal( 0, noValue );
+    }
+
+    /// <summary>
+    /// 测试尝试转换为 32 位有符号整数 - 全部可空值类型无值输入返回失败且结果为 default
+    /// </summary>
+    [Fact]
+    public void TestTryToInt32_AllNullableNone() {
+        Assert.False( SafeConvert.TryToInt32( (int?)null, out int noInt ) );
+        Assert.Equal( 0, noInt );
+        Assert.False( SafeConvert.TryToInt32( (long?)null, out int noLong ) );
+        Assert.Equal( 0, noLong );
+        Assert.False( SafeConvert.TryToInt32( (double?)null, out int noDouble ) );
+        Assert.Equal( 0, noDouble );
+        Assert.False( SafeConvert.TryToInt32( (decimal?)null, out int noDecimal ) );
+        Assert.Equal( 0, noDecimal );
+        Assert.False( SafeConvert.TryToInt32( (uint?)null, out int noUInt ) );
+        Assert.Equal( 0, noUInt );
+        Assert.False( SafeConvert.TryToInt32( (ulong?)null, out int noULong ) );
+        Assert.Equal( 0, noULong );
+        Assert.False( SafeConvert.TryToInt32( (float?)null, out int noFloat ) );
+        Assert.Equal( 0, noFloat );
+        Assert.False( SafeConvert.TryToInt32( (char?)null, out int noChar ) );
+        Assert.Equal( 0, noChar );
+        Assert.False( SafeConvert.TryToInt32( (bool?)null, out int noBool ) );
+        Assert.Equal( 0, noBool );
+        Assert.False( SafeConvert.TryToInt32( (byte?)null, out int noByte ) );
+        Assert.Equal( 0, noByte );
+        Assert.False( SafeConvert.TryToInt32( (sbyte?)null, out int noSByte ) );
+        Assert.Equal( 0, noSByte );
+        Assert.False( SafeConvert.TryToInt32( (short?)null, out int noShort ) );
+        Assert.Equal( 0, noShort );
+        Assert.False( SafeConvert.TryToInt32( (ushort?)null, out int noUShort ) );
+        Assert.Equal( 0, noUShort );
     }
 
     /// <summary>

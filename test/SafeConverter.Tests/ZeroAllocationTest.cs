@@ -38,7 +38,7 @@ public class ZeroAllocationTest {
     /// 零分配可空值卫语句
     /// </summary>
     private static bool NullableGuard<T>( T input ) {
-        return default( T ) is null && EqualityComparer<T>.Default.Equals( input, default );
+        return default( T ) is null && input is null;
     }
 
     #endregion
@@ -71,6 +71,36 @@ public class ZeroAllocationTest {
             _sink += NullableGuard<int>( 42 ) ? 1 : 0;
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
         Assert.True( allocated == 0, $"可空值卫语句分配 {allocated} B" );
+    }
+
+    /// <summary>
+    /// 测试可空值卫语句 - 可空值类型与引用类型输入不分配
+    /// </summary>
+    [Fact]
+    public void TestNullableGuard_NullableAndReference_NoAllocation() {
+        Assert.False( NullableGuard<int?>( 42 ) );
+        Assert.True( NullableGuard<int?>( null ) );
+        Assert.False( NullableGuard<string>( "42" ) );
+        Assert.True( NullableGuard<string>( null ) );
+        int?[] nullableSamples = new int?[16];
+        string[] referenceSamples = new string[16];
+        for( int i = 0; i < 16; i++ ) {
+            nullableSamples[i] = i == 0 ? (int?)null : i;
+            referenceSamples[i] = i == 0 ? null : "sample-" + i.ToString();
+        }
+        for( int i = 0; i < 2_000; i++ ) {
+            int index = i & 15;
+            _sink += NullableGuard<int?>( nullableSamples[index] ) ? 1 : 0;
+            _sink += NullableGuard<string>( referenceSamples[index] ) ? 1 : 0;
+        }
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for( int i = 0; i < 1_000; i++ ) {
+            int index = i & 15;
+            _sink += NullableGuard<int?>( nullableSamples[index] ) ? 1 : 0;
+            _sink += NullableGuard<string>( referenceSamples[index] ) ? 1 : 0;
+        }
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.True( allocated == 0, $"可空值与引用卫语句分配 {allocated} B" );
     }
 
     /// <summary>
@@ -117,6 +147,44 @@ public class ZeroAllocationTest {
             SafeConvert.TryToInt32( 42L, out _ );
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
         Assert.True( allocated == 0, $"TryToInt32<T> 分配 {allocated} B" );
+    }
+
+    /// <summary>
+    /// 测试具名泛型入口 - 可空值、文本、字节数组、枚举与对象路径不分配
+    /// </summary>
+    [Fact]
+    public void TestTryToInt32_TypePaths_NoAllocation() {
+        int?[] nullableSamples = new int?[16];
+        string[] textSamples = new string[16];
+        byte[][] bytesSamples = new byte[16][];
+        TryToInt32ProbeEnum[] enumSamples = new TryToInt32ProbeEnum[16];
+        object[] objectSamples = new object[16];
+        for( int i = 0; i < 16; i++ ) {
+            nullableSamples[i] = i == 0 ? (int?)null : i;
+            textSamples[i] = ( i + 1 ).ToString();
+            bytesSamples[i] = new byte[] { (byte)i, 0, 0, 0 };
+            enumSamples[i] = TryToInt32ProbeEnum.Two;
+            objectSamples[i] = (object)( i + 1 );
+        }
+        for( int i = 0; i < 2_000; i++ ) {
+            int index = i & 15;
+            _sink += SafeConvert.TryToInt32( nullableSamples[index], out int nullableValue ) ? nullableValue : 0;
+            _sink += SafeConvert.TryToInt32( textSamples[index], out int textValue ) ? textValue : 0;
+            _sink += SafeConvert.TryToInt32( bytesSamples[index], out int bytesValue ) ? bytesValue : 0;
+            _sink += SafeConvert.TryToInt32( enumSamples[index], out int enumValue ) ? enumValue : 0;
+            _sink += SafeConvert.TryToInt32( objectSamples[index], out int objectValue ) ? objectValue : 0;
+        }
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for( int i = 0; i < 1_000; i++ ) {
+            int index = i & 15;
+            _sink += SafeConvert.TryToInt32( nullableSamples[index], out int nullableValue ) ? nullableValue : 0;
+            _sink += SafeConvert.TryToInt32( textSamples[index], out int textValue ) ? textValue : 0;
+            _sink += SafeConvert.TryToInt32( bytesSamples[index], out int bytesValue ) ? bytesValue : 0;
+            _sink += SafeConvert.TryToInt32( enumSamples[index], out int enumValue ) ? enumValue : 0;
+            _sink += SafeConvert.TryToInt32( objectSamples[index], out int objectValue ) ? objectValue : 0;
+        }
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.True( allocated == 0, $"TryToInt32<T> 各类型路径分配 {allocated} B" );
     }
 
     /// <summary>

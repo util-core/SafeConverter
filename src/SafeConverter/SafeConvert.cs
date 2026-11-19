@@ -630,122 +630,190 @@ public static partial class SafeConvert {
     /// <param name="input">输入值</param>
     /// <param name="result">转换结果</param>
     [EnumParse]
+    [MethodImpl( MethodImplOptions.AggressiveInlining )]
     public static bool TryToInt32<T>( T input, out int result ) {
-        result = default;
-        if( default( T ) is null && EqualityComparer<T>.Default.Equals( input, default ) )
-            return false;
         if( typeof( T ) == typeof( object ) )
             return TryToInt32( (object)input, out result );
-        if( typeof( T ) == typeof( int ) )
-            return TryAssignInt32( GenericTypeConverter.ToInt( input ), out result );
-        if( typeof( T ) == typeof( int? ) )
-            return TryAssignInt32( GenericTypeConverter.ToNullableInt( input ), out result );
+        if( typeof( T ) == typeof( int ) ) {
+            result = GenericTypeConverter.ToInt( input );
+            return true;
+        }
+        if( typeof( T ) == typeof( int? ) ) {
+            if( input is null ) {
+                result = default;
+                return false;
+            }
+            result = GenericTypeConverter.ToNullableInt( input ).GetValueOrDefault();
+            return true;
+        }
         if( typeof( T ) == typeof( string ) )
-            return TryToInt32( GenericTypeConverter.ToString( input ), out result );
-        if( typeof( T ) == typeof( double? ) )
-            return TryAssignInt32( ConvertToInt( GenericTypeConverter.ToNullableDouble( input ).Value ), out result );
-        if( typeof( T ) == typeof( double ) )
-            return TryAssignInt32( ConvertToInt( GenericTypeConverter.ToDouble( input ) ), out result );
+            return TryToInt32( (string)(object)input, out result );
         if( typeof( T ) == typeof( long ) )
-            return TryAssignInt32( ConvertToInt( GenericTypeConverter.ToLong( input ) ), out result );
-        if( typeof( T ) == typeof( long? ) )
-            return TryAssignInt32( ConvertToInt( GenericTypeConverter.ToNullableLong( input ).Value ), out result );
-        if( typeof( T ) == typeof( char ) )
-            return TryAssignInt32( ConvertToInt( GenericTypeConverter.ToChar( input ) ), out result );
-        if( typeof( T ) == typeof( char? ) )
-            return TryAssignInt32( ConvertToInt( GenericTypeConverter.ToNullableChar( input ).Value ), out result );
-        if( typeof( T ) == typeof( bool? ) )
-            return TryAssignInt32( ConvertToInt( GenericTypeConverter.ToNullableBool( input ).Value ), out result );
-        if( typeof( T ) == typeof( bool ) )
-            return TryAssignInt32( ConvertToInt( GenericTypeConverter.ToBool( input ) ), out result );
-        if( typeof( T ) == typeof( byte? ) )
-            return TryAssignInt32( GenericTypeConverter.ToNullableByte( input ).Value, out result );
-        if( typeof( T ) == typeof( byte ) )
-            return TryAssignInt32( GenericTypeConverter.ToByte( input ), out result );
-        if( typeof( T ) == typeof( sbyte? ) )
-            return TryAssignInt32( GenericTypeConverter.ToNullableSByte( input ).Value, out result );
-        if( typeof( T ) == typeof( sbyte ) )
-            return TryAssignInt32( GenericTypeConverter.ToSByte( input ), out result );
-        if( typeof( T ) == typeof( short? ) )
-            return TryAssignInt32( GenericTypeConverter.ToNullableShort( input ).Value, out result );
-        if( typeof( T ) == typeof( short ) )
-            return TryAssignInt32( GenericTypeConverter.ToShort( input ), out result );
-        if( typeof( T ) == typeof( ushort? ) )
-            return TryAssignInt32( GenericTypeConverter.ToNullableUShort( input ).Value, out result );
-        if( typeof( T ) == typeof( ushort ) )
-            return TryAssignInt32( GenericTypeConverter.ToUShort( input ), out result );
-        if( typeof( T ) == typeof( uint? ) )
-            return TryAssignInt32( ConvertToInt( GenericTypeConverter.ToNullableUInt( input ).Value ), out result );
-        if( typeof( T ) == typeof( uint ) )
-            return TryAssignInt32( ConvertToInt( GenericTypeConverter.ToUInt( input ) ), out result );
-        if( typeof( T ) == typeof( ulong? ) )
-            return TryAssignInt32( ConvertToInt( GenericTypeConverter.ToNullableULong( input ).Value ), out result );
-        if( typeof( T ) == typeof( ulong ) )
-            return TryAssignInt32( ConvertToInt( GenericTypeConverter.ToULong( input ) ), out result );
-        if( typeof( T ) == typeof( float? ) )
-            return TryAssignInt32( ConvertToInt( GenericTypeConverter.ToNullableFloat( input ).Value ), out result );
-        if( typeof( T ) == typeof( float ) )
-            return TryAssignInt32( ConvertToInt( GenericTypeConverter.ToFloat( input ) ), out result );
-        if( typeof( T ) == typeof( decimal? ) )
-            return TryAssignInt32( ConvertToInt( GenericTypeConverter.ToNullableDecimal( input ).Value ), out result );
-        if( typeof( T ) == typeof( decimal ) )
-            return TryAssignInt32( ConvertToInt( GenericTypeConverter.ToDecimal( input ) ), out result );
-        if( TypeMeta<T>.IsEnum )
-            return EnumParser.TryGetValue( input, out result );
+            return TryConvertToInt( GenericTypeConverter.ToLong( input ), out result );
+        return TryToInt32Slow( input, out result );
+    }
+
+    /// <summary>
+    /// 转换为 32 位有符号整数(慢路径)
+    /// </summary>
+    /// <typeparam name="T">输入类型</typeparam>
+    /// <param name="input">输入值</param>
+    /// <param name="result">转换结果</param>
+    private static bool TryToInt32Slow<T>( T input, out int result ) {
+        result = default;
+        if( default( T ) is null && input is null )
+            return false;
+        if( typeof( T ) == typeof( byte[] ) ) {
+            int? value = BufferConvert.ReadInt32OrNull( GenericTypeConverter.ToByteArray( input ) );
+            if( value.HasValue == false )
+                return false;
+            result = value.Value;
+            return true;
+        }
         if( TypeMeta<T>.IsValueType == false )
             return TryToInt32( (object)input, out result );
+        if( typeof( T ) == typeof( long? ) )
+            return TryConvertToInt( GenericTypeConverter.ToNullableLong( input ).GetValueOrDefault(), out result );
+        if( typeof( T ) == typeof( double ) )
+            return TryConvertToInt( GenericTypeConverter.ToDouble( input ), out result );
+        if( typeof( T ) == typeof( double? ) )
+            return TryConvertToInt( GenericTypeConverter.ToNullableDouble( input ).GetValueOrDefault(), out result );
+        if( typeof( T ) == typeof( decimal ) )
+            return TryConvertToInt( GenericTypeConverter.ToDecimal( input ), out result );
+        if( typeof( T ) == typeof( decimal? ) )
+            return TryConvertToInt( GenericTypeConverter.ToNullableDecimal( input ).GetValueOrDefault(), out result );
+        if( typeof( T ) == typeof( uint ) )
+            return TryConvertToInt( GenericTypeConverter.ToUInt( input ), out result );
+        if( typeof( T ) == typeof( uint? ) )
+            return TryConvertToInt( GenericTypeConverter.ToNullableUInt( input ).GetValueOrDefault(), out result );
+        if( typeof( T ) == typeof( ulong ) )
+            return TryConvertToInt( GenericTypeConverter.ToULong( input ), out result );
+        if( typeof( T ) == typeof( ulong? ) )
+            return TryConvertToInt( GenericTypeConverter.ToNullableULong( input ).GetValueOrDefault(), out result );
+        if( typeof( T ) == typeof( float ) )
+            return TryConvertToInt( GenericTypeConverter.ToFloat( input ), out result );
+        if( typeof( T ) == typeof( float? ) )
+            return TryConvertToInt( GenericTypeConverter.ToNullableFloat( input ).GetValueOrDefault(), out result );
+        if( typeof( T ) == typeof( char ) ) {
+            result = GenericTypeConverter.ToChar( input );
+            return true;
+        }
+        if( typeof( T ) == typeof( char? ) ) {
+            result = GenericTypeConverter.ToNullableChar( input ).GetValueOrDefault();
+            return true;
+        }
+        if( typeof( T ) == typeof( bool ) ) {
+            result = GenericTypeConverter.ToBool( input ) ? 1 : 0;
+            return true;
+        }
+        if( typeof( T ) == typeof( bool? ) ) {
+            result = GenericTypeConverter.ToNullableBool( input ).GetValueOrDefault() ? 1 : 0;
+            return true;
+        }
+        if( typeof( T ) == typeof( byte ) ) {
+            result = GenericTypeConverter.ToByte( input );
+            return true;
+        }
+        if( typeof( T ) == typeof( byte? ) ) {
+            result = GenericTypeConverter.ToNullableByte( input ).GetValueOrDefault();
+            return true;
+        }
+        if( typeof( T ) == typeof( sbyte ) ) {
+            result = GenericTypeConverter.ToSByte( input );
+            return true;
+        }
+        if( typeof( T ) == typeof( sbyte? ) ) {
+            result = GenericTypeConverter.ToNullableSByte( input ).GetValueOrDefault();
+            return true;
+        }
+        if( typeof( T ) == typeof( short ) ) {
+            result = GenericTypeConverter.ToShort( input );
+            return true;
+        }
+        if( typeof( T ) == typeof( short? ) ) {
+            result = GenericTypeConverter.ToNullableShort( input ).GetValueOrDefault();
+            return true;
+        }
+        if( typeof( T ) == typeof( ushort ) ) {
+            result = GenericTypeConverter.ToUShort( input );
+            return true;
+        }
+        if( typeof( T ) == typeof( ushort? ) ) {
+            result = GenericTypeConverter.ToNullableUShort( input ).GetValueOrDefault();
+            return true;
+        }
+        if( TypeMeta<T>.IsEnum )
+            return EnumParser.TryGetValue( input, out result );
         return false;
     }
 
     /// <summary>
-    /// 可空 32 位有符号整数有值时写入结果
-    /// </summary>
-    private static bool TryAssignInt32( int? value, out int result ) {
-        result = value.GetValueOrDefault();
-        return value.HasValue;
-    }
-
-    /// <summary>
-    /// 尝试将装箱对象转换为 32 位有符号整数
+    /// 转换为 32 位有符号整数
     /// </summary>
     private static bool TryToInt32( object input, out int result ) {
         result = default;
         if( input == null )
             return false;
-        if( input is int intValue )
-            return TryAssignInt32( intValue, out result );
+        if( input is int intValue ) {
+            result = intValue;
+            return true;
+        }
         if( input is string text )
             return TryToInt32( text, out result );
         if( input is long longValue )
-            return TryAssignInt32( ConvertToInt( longValue ), out result );
-        if( input is System.Enum )
-            return EnumParser.TryGetValue( input.GetType(), input, out result );
+            return TryConvertToInt( longValue, out result );
+        if( input is Enum )
+            return EnumParser.TryGetValueFromInstance( input, out result );
         Type type = input.GetType();
-        if( type == typeof( bool ) )
-            return TryAssignInt32( ConvertToInt( (bool)input ), out result );
-        if( type == typeof( char ) )
-            return TryAssignInt32( (char)input, out result );
-        if( type == typeof( byte ) )
-            return TryAssignInt32( (byte)input, out result );
-        if( type == typeof( sbyte ) )
-            return TryAssignInt32( (sbyte)input, out result );
-        if( type == typeof( short ) )
-            return TryAssignInt32( (short)input, out result );
-        if( type == typeof( ushort ) )
-            return TryAssignInt32( (ushort)input, out result );
-        if( type == typeof( uint ) )
-            return TryAssignInt32( ConvertToInt( (uint)input ), out result );
-        if( type == typeof( ulong ) )
-            return TryAssignInt32( ConvertToInt( (ulong)input ), out result );
-        if( type == typeof( float ) )
-            return TryAssignInt32( ConvertToInt( (float)input ), out result );
+        if( type == typeof( bool ) ) {
+            result = (bool)input ? 1 : 0;
+            return true;
+        }
         if( type == typeof( double ) )
-            return TryAssignInt32( ConvertToInt( (double)input ), out result );
+            return TryConvertToInt( (double)input, out result );
         if( type == typeof( decimal ) )
-            return TryAssignInt32( ConvertToInt( (decimal)input ), out result );
-        if( type == typeof( byte[] ) )
-            return TryAssignInt32( BufferConvert.ReadInt32OrNull( (byte[])input ), out result );
+            return TryConvertToInt( (decimal)input, out result );
+        if( type == typeof( uint ) )
+            return TryConvertToInt( (uint)input, out result );
+        if( type == typeof( ulong ) )
+            return TryConvertToInt( (ulong)input, out result );
+        if( type == typeof( short ) ) {
+            result = (short)input;
+            return true;
+        }
+        if( type == typeof( ushort ) ) {
+            result = (ushort)input;
+            return true;
+        }
+        if( type == typeof( byte ) ) {
+            result = (byte)input;
+            return true;
+        }
+        if( type == typeof( sbyte ) ) {
+            result = (sbyte)input;
+            return true;
+        }
+        if( type == typeof( float ) )
+            return TryConvertToInt( (float)input, out result );
+        if( type == typeof( char ) ) {
+            result = (char)input;
+            return true;
+        }
+        if( type == typeof( byte[] ) ) {
+            int? value = BufferConvert.ReadInt32OrNull( (byte[])input );
+            if( value.HasValue == false )
+                return false;
+            result = value.Value;
+            return true;
+        }
         return false;
+    }
+
+    /// <summary>
+    /// 尝试将装箱对象转换为 32 位有符号整数(实验入口,供基准直接调用)
+    /// </summary>
+    internal static bool TryToInt32ObjectDirect( object input, out int result ) {
+        return TryToInt32( input, out result );
     }
 
     /// <summary>
@@ -756,78 +824,80 @@ public static partial class SafeConvert {
             result = default;
             return false;
         }
-        return TryAssignInt32( CharSpanParser.ParseInt32OrNull( input.AsSpan() ), out result );
+        return CharSpanParser.TryParseInt32( input.AsSpan(), out result );
     }
 
     /// <summary>
-    /// 将char转换为int?
+    /// 将uint转换为int,超出范围返回false
     /// </summary>
-    private static int? ConvertToInt( char value ) {
-        return value;
+    private static bool TryConvertToInt( uint value, out int result ) {
+        if ( value <= int.MaxValue ) {
+            result = (int)value;
+            return true;
+        }
+        result = default;
+        return false;
     }
 
     /// <summary>
-    /// 将bool转换为int?
+    /// 将long转换为int,超出范围返回false
     /// </summary>
-    private static int? ConvertToInt( bool value ) {
-        return value ? 1 : 0;
+    private static bool TryConvertToInt( long value, out int result ) {
+        if ( value >= int.MinValue && value <= int.MaxValue ) {
+            result = (int)value;
+            return true;
+        }
+        result = default;
+        return false;
     }
 
     /// <summary>
-    /// 将uint转换为int?
+    /// 将ulong转换为int,超出范围返回false
     /// </summary>
-    private static int? ConvertToInt( uint value ) {
-        if ( value <= int.MaxValue )
-            return (int)value;
-        return null;
+    private static bool TryConvertToInt( ulong value, out int result ) {
+        if ( value <= int.MaxValue ) {
+            result = (int)value;
+            return true;
+        }
+        result = default;
+        return false;
     }
 
     /// <summary>
-    /// 将long转换为int?
+    /// 将float转换为int,截断小数并检查范围
     /// </summary>
-    private static int? ConvertToInt( long value ) {
-        if ( value >= int.MinValue && value <= int.MaxValue )
-            return (int)value;
-        return null;
+    private static bool TryConvertToInt( float value, out int result ) {
+        if ( value >= -2147483648f && value < 2147483648f ) {
+            result = (int)value;
+            return true;
+        }
+        result = default;
+        return false;
     }
 
     /// <summary>
-    /// 将ulong转换为int?
+    /// 将double转换为int,截断小数并检查范围
     /// </summary>
-    private static int? ConvertToInt( ulong value ) {
-        if ( value <= int.MaxValue )
-            return (int)value;
-        return null;
+    private static bool TryConvertToInt( double value, out int result ) {
+        if ( value > int.MinValue - 1d && value < int.MaxValue + 1d ) {
+            result = (int)value;
+            return true;
+        }
+        result = default;
+        return false;
     }
 
     /// <summary>
-    /// 将float转换为int?
+    /// 将decimal转换为int,截断小数并检查范围
     /// </summary>
-    private static int? ConvertToInt( float value ) {
-        float trunc = MathF.Truncate( value );
-        if ( trunc >= -2147483648f && trunc < 2147483648f )
-            return (int)trunc;
-        return null;
-    }
-
-    /// <summary>
-    /// 将double转换为int?
-    /// </summary>
-    private static int? ConvertToInt( double value ) {
-        double trunc = Math.Truncate( value );
-        if ( trunc >= int.MinValue && trunc <= int.MaxValue )
-            return (int)trunc;
-        return null;
-    }
-
-    /// <summary>
-    /// 将decimal转换为int?
-    /// </summary>
-    private static int? ConvertToInt( decimal value ) {
+    private static bool TryConvertToInt( decimal value, out int result ) {
         decimal trunc = decimal.Truncate( value );
-        if ( trunc >= int.MinValue && trunc <= int.MaxValue )
-            return (int)trunc;
-        return null;
+        if ( trunc >= int.MinValue && trunc <= int.MaxValue ) {
+            result = (int)trunc;
+            return true;
+        }
+        result = default;
+        return false;
     }
 
     #endregion
@@ -843,37 +913,59 @@ public static partial class SafeConvert {
     [EnumParse]
     public static bool TryToBool<T>( T input, out bool result ) {
         result = default;
-        if( default( T ) is null && EqualityComparer<T>.Default.Equals( input, default ) )
+        if( default( T ) is null && input is null )
             return false;
-        if( typeof( T ) == typeof( bool ) )
-            return TryAssignValue( (bool?)(GenericTypeConverter.ToBool( input )), out result );
-        if( typeof( T ) == typeof( bool? ) )
-            return TryAssignValue( (bool?)(GenericTypeConverter.ToNullableBool( input )), out result );
-        if( typeof( T ) == typeof( string ) ) {
-            string value = GenericTypeConverter.ToString( input );
-            return TryAssignValue( (bool?)(ParseOrDefault<bool?>( value )), out result );
+        if( typeof( T ) == typeof( bool ) ) {
+            result = GenericTypeConverter.ToBool( input );
+            return true;
         }
+        if( typeof( T ) == typeof( bool? ) ) {
+            result = GenericTypeConverter.ToNullableBool( input ).GetValueOrDefault();
+            return true;
+        }
+        if( typeof( T ) == typeof( string ) )
+            return TryToBool( GenericTypeConverter.ToString( input ), out result );
         if( typeof( T ) == typeof( int ) ) {
-            int value = GenericTypeConverter.ToInt( input );
-            return TryAssignValue( (bool?)(value != 0), out result );
+            result = GenericTypeConverter.ToInt( input ) != 0;
+            return true;
         }
         if( typeof( T ) == typeof( int? ) ) {
-            int value = GenericTypeConverter.ToNullableInt( input ).Value;
-            return TryAssignValue( (bool?)(value != 0), out result );
+            result = GenericTypeConverter.ToNullableInt( input ).GetValueOrDefault() != 0;
+            return true;
         }
-        if( typeof( T ) == typeof( char ) )
-            return TryAssignValue( (bool?)(GenericTypeConverter.ToChar( input ) != 0), out result );
+        if( typeof( T ) == typeof( char ) ) {
+            result = GenericTypeConverter.ToChar( input ) != 0;
+            return true;
+        }
+        if( typeof( T ) == typeof( ulong ) ) {
+            result = GenericTypeConverter.ToULong( input ) != 0;
+            return true;
+        }
+        if( typeof( T ) == typeof( ulong? ) ) {
+            result = GenericTypeConverter.ToNullableULong( input ).GetValueOrDefault() != 0;
+            return true;
+        }
+        if( typeof( T ) == typeof( byte[] ) ) {
+            bool? value = BufferConvert.ReadBoolOrNull( GenericTypeConverter.ToByteArray( input ) );
+            if( value.HasValue == false )
+                return false;
+            result = value.Value;
+            return true;
+        }
         if( TypeMeta<T>.IsEnum ) {
-            var value = EnumParser.GetNumericValue( input );
-            return TryAssignValue( (bool?)(value.HasValue ? value.Value != 0 : null), out result );
+            Int128? value = EnumParser.GetNumericValue( input );
+            if( value.HasValue == false )
+                return false;
+            result = value.Value != 0;
+            return true;
         }
         if( typeof( T ).IsValueType == false )
-            return TryAssignValue( (bool?)(( TryToBool( (object)input, out bool parsedValue11 ) ? (bool?)parsedValue11 : null )), out result );
-        return TryAssignValue( (bool?)(ToBoolOrNullRest( input )), out result );
+            return TryToBool( (object)input, out result );
+        return TryAssignValue( ToBoolOrNullRest( input ), out result );
     }
 
     /// <summary>
-    /// 尝试将装箱对象转换为布尔值
+    /// 转换为布尔值
     /// </summary>
     /// <param name="input">输入值</param>
     /// <param name="result">转换结果</param>
@@ -881,18 +973,98 @@ public static partial class SafeConvert {
         result = default;
         if( input == null )
             return false;
-        Type type = input.GetType();
-        if( type == typeof( bool ) )
-            return TryAssignValue( (bool?)((bool)input), out result );
-        if( type == typeof( string ) )
-            return TryAssignValue( (bool?)(ParseOrDefault<bool?>( (string)input )), out result );
-        if( type == typeof( int ) )
-            return TryAssignValue( (bool?)((int)input != 0), out result );
-        if( type.IsEnum ) {
-            Int128? value = EnumParser.GetNumericValueFromObject( input );
-            return TryAssignValue( (bool?)(value.HasValue ? value.Value != 0 : null), out result );
+        if( input is bool boolValue ) {
+            result = boolValue;
+            return true;
         }
-        return TryAssignValue( (bool?)(ToBoolOrNullFromObjectRest( type, input )), out result );
+        if( input is string text )
+            return TryToBool( text, out result );
+        if( input is System.Enum ) {
+            switch( Type.GetTypeCode( input.GetType() ) ) {
+                case TypeCode.Byte:
+                    result = (byte)input != 0;
+                    return true;
+                case TypeCode.SByte:
+                    result = (sbyte)input != 0;
+                    return true;
+                case TypeCode.Int16:
+                    result = (short)input != 0;
+                    return true;
+                case TypeCode.UInt16:
+                    result = (ushort)input != 0;
+                    return true;
+                case TypeCode.Int32:
+                    result = (int)input != 0;
+                    return true;
+                case TypeCode.UInt32:
+                    result = (uint)input != 0;
+                    return true;
+                case TypeCode.Int64:
+                    result = (long)input != 0;
+                    return true;
+                case TypeCode.UInt64:
+                    result = (ulong)input != 0;
+                    return true;
+                default:
+                    return false;
+            }
+        }
+        if( input is byte[] bytes ) {
+            bool? value = BufferConvert.ReadBoolOrNull( bytes );
+            if( value.HasValue == false )
+                return false;
+            result = value.Value;
+            return true;
+        }
+        if( input is int intValue ) {
+            result = intValue != 0;
+            return true;
+        }
+        if( input is long longValue ) {
+            result = longValue != 0;
+            return true;
+        }
+        if( input is double doubleValue ) {
+            result = doubleValue != 0d;
+            return true;
+        }
+        if( input is decimal decimalValue ) {
+            result = decimalValue != 0m;
+            return true;
+        }
+        if( input is char charValue ) {
+            result = charValue != 0;
+            return true;
+        }
+        if( input is byte byteValue ) {
+            result = byteValue != 0;
+            return true;
+        }
+        if( input is sbyte sbyteValue ) {
+            result = sbyteValue != 0;
+            return true;
+        }
+        if( input is short shortValue ) {
+            result = shortValue != 0;
+            return true;
+        }
+        if( input is ushort ushortValue ) {
+            result = ushortValue != 0;
+            return true;
+        }
+        if( input is uint uintValue ) {
+            result = uintValue != 0;
+            return true;
+        }
+        if( input is ulong ulongValue ) {
+            result = ulongValue != 0;
+            return true;
+        }
+        if( input is float floatValue ) {
+            result = floatValue != 0f;
+            return true;
+        }
+        return false;
     }
 
     /// <summary>
@@ -904,7 +1076,7 @@ public static partial class SafeConvert {
         result = default;
         if( input == null )
             return false;
-        return TryAssignValue( (bool?)(CharSpanParser.TryParse<bool>( input, out bool parsed ) ? parsed : null), out result );
+        return CharSpanParser.TryParse<bool>( input, out result );
     }
 
     /// <summary>
@@ -920,7 +1092,7 @@ public static partial class SafeConvert {
     /// </summary>
     private static bool? ToBoolOrNullRest<T>( T input ) {
         if ( typeof( T ) == typeof( long? ) ) {
-            long value = GenericTypeConverter.ToNullableLong( input ).Value;
+            long value = GenericTypeConverter.ToNullableLong( input ).GetValueOrDefault();
             return value != 0;
         }
         if ( typeof( T ) == typeof( long ) ) {
@@ -928,7 +1100,7 @@ public static partial class SafeConvert {
             return value != 0;
         }
         if ( typeof( T ) == typeof( double? ) ) {
-            double value = GenericTypeConverter.ToNullableDouble( input ).Value;
+            double value = GenericTypeConverter.ToNullableDouble( input ).GetValueOrDefault();
             return value != 0d;
         }
         if ( typeof( T ) == typeof( double ) ) {
@@ -936,7 +1108,7 @@ public static partial class SafeConvert {
             return value != 0d;
         }
         if ( typeof( T ) == typeof( byte? ) ) {
-            byte value = GenericTypeConverter.ToNullableByte( input ).Value;
+            byte value = GenericTypeConverter.ToNullableByte( input ).GetValueOrDefault();
             return value != 0;
         }
         if ( typeof( T ) == typeof( byte ) ) {
@@ -944,7 +1116,7 @@ public static partial class SafeConvert {
             return value != 0;
         }
         if ( typeof( T ) == typeof( sbyte? ) ) {
-            sbyte value = GenericTypeConverter.ToNullableSByte( input ).Value;
+            sbyte value = GenericTypeConverter.ToNullableSByte( input ).GetValueOrDefault();
             return value != 0;
         }
         if ( typeof( T ) == typeof( sbyte ) ) {
@@ -952,7 +1124,7 @@ public static partial class SafeConvert {
             return value != 0;
         }
         if ( typeof( T ) == typeof( short? ) ) {
-            short value = GenericTypeConverter.ToNullableShort( input ).Value;
+            short value = GenericTypeConverter.ToNullableShort( input ).GetValueOrDefault();
             return value != 0;
         }
         if ( typeof( T ) == typeof( short ) ) {
@@ -960,7 +1132,7 @@ public static partial class SafeConvert {
             return value != 0;
         }
         if ( typeof( T ) == typeof( ushort? ) ) {
-            ushort value = GenericTypeConverter.ToNullableUShort( input ).Value;
+            ushort value = GenericTypeConverter.ToNullableUShort( input ).GetValueOrDefault();
             return value != 0;
         }
         if ( typeof( T ) == typeof( ushort ) ) {
@@ -968,23 +1140,15 @@ public static partial class SafeConvert {
             return value != 0;
         }
         if ( typeof( T ) == typeof( uint? ) ) {
-            uint value = GenericTypeConverter.ToNullableUInt( input ).Value;
+            uint value = GenericTypeConverter.ToNullableUInt( input ).GetValueOrDefault();
             return value != 0;
         }
         if ( typeof( T ) == typeof( uint ) ) {
             uint value = GenericTypeConverter.ToUInt( input );
             return value != 0;
         }
-        if ( typeof( T ) == typeof( ulong? ) ) {
-            ulong value = GenericTypeConverter.ToNullableULong( input ).Value;
-            return value != 0;
-        }
-        if ( typeof( T ) == typeof( ulong ) ) {
-            ulong value = GenericTypeConverter.ToULong( input );
-            return value != 0;
-        }
         if ( typeof( T ) == typeof( float? ) ) {
-            float value = GenericTypeConverter.ToNullableFloat( input ).Value;
+            float value = GenericTypeConverter.ToNullableFloat( input ).GetValueOrDefault();
             return value != 0f;
         }
         if ( typeof( T ) == typeof( float ) ) {
@@ -992,7 +1156,7 @@ public static partial class SafeConvert {
             return value != 0f;
         }
         if ( typeof( T ) == typeof( decimal? ) ) {
-            decimal value = GenericTypeConverter.ToNullableDecimal( input ).Value;
+            decimal value = GenericTypeConverter.ToNullableDecimal( input ).GetValueOrDefault();
             return value != 0m;
         }
         if ( typeof( T ) == typeof( decimal ) ) {
@@ -1002,36 +1166,6 @@ public static partial class SafeConvert {
         return null;
     }
 
-    /// <summary>
-    /// 转换为可空布尔值
-    /// </summary>
-    private static bool? ToBoolOrNullFromObjectRest( Type type, object input ) {
-        if ( type == typeof( char ) )
-            return (char)input != 0;
-        if ( type == typeof( byte ) )
-            return (byte)input != 0;
-        if ( type == typeof( sbyte ) )
-            return (sbyte)input != 0;
-        if ( type == typeof( short ) )
-            return (short)input != 0;
-        if ( type == typeof( ushort ) )
-            return (ushort)input != 0;
-        if ( type == typeof( uint ) )
-            return (uint)input != 0;
-        if ( type == typeof( long ) )
-            return (long)input != 0;
-        if ( type == typeof( ulong ) )
-            return (ulong)input != 0;
-        if ( type == typeof( float ) )
-            return (float)input != 0f;
-        if ( type == typeof( double ) )
-            return (double)input != 0d;
-        if ( type == typeof( decimal ) )
-            return (decimal)input != 0m;
-        if ( type == typeof( byte[] ) )
-            return BufferConvert.ReadBoolOrNull( (byte[])input );
-        return null;
-    }
     #endregion
 
     #region TryToByte
@@ -1045,50 +1179,65 @@ public static partial class SafeConvert {
     [EnumParse]
     public static bool TryToByte<T>( T input, out byte result ) {
         result = default;
-        if( default( T ) is null && EqualityComparer<T>.Default.Equals( input, default ) )
+        if( default( T ) is null && input is null )
             return false;
         if( typeof( T ) == typeof( object ) )
-            return TryAssignValue( (byte?)(( TryToByte( (object)input, out byte parsedValue12 ) ? (byte?)parsedValue12 : null )), out result );
-        if( typeof( T ) == typeof( byte ) )
-            return TryAssignValue( (byte?)(GenericTypeConverter.ToByte( input )), out result );
-        if( typeof( T ) == typeof( byte? ) )
-            return TryAssignValue( (byte?)(GenericTypeConverter.ToNullableByte( input )), out result );
-        if( typeof( T ) == typeof( int ) ) {
-            int value = GenericTypeConverter.ToInt( input );
-            return TryAssignValue( (byte?)(ConvertToByte( value )), out result );
+            return TryToByte( (object)input, out result );
+        if( typeof( T ) == typeof( byte ) ) {
+            result = GenericTypeConverter.ToByte( input );
+            return true;
         }
-        if( typeof( T ) == typeof( int? ) ) {
-            int value = GenericTypeConverter.ToNullableInt( input ).Value;
-            return TryAssignValue( (byte?)(ConvertToByte( value )), out result );
+        if( typeof( T ) == typeof( byte? ) ) {
+            result = GenericTypeConverter.ToNullableByte( input ).GetValueOrDefault();
+            return true;
         }
-        if( typeof( T ) == typeof( string ) ) {
-            string value = GenericTypeConverter.ToString( input );
-            return TryAssignValue( (byte?)(ParseOrDefault<byte?>( value )), out result );
+        if( typeof( T ) == typeof( int ) )
+            return TryConvertToByte( GenericTypeConverter.ToInt( input ), out result );
+        if( typeof( T ) == typeof( int? ) )
+            return TryConvertToByte( GenericTypeConverter.ToNullableInt( input ).GetValueOrDefault(), out result );
+        if( typeof( T ) == typeof( string ) )
+            return TryToByte( GenericTypeConverter.ToString( input ), out result );
+        if( typeof( T ) == typeof( byte[] ) ) {
+            byte? value = BufferConvert.ReadByteOrNull( GenericTypeConverter.ToByteArray( input ) );
+            if( value.HasValue == false )
+                return false;
+            result = value.Value;
+            return true;
         }
-        if( typeof( T ) == typeof( long ) ) {
-            long value = GenericTypeConverter.ToLong( input );
-            return TryAssignValue( (byte?)(ConvertToByte( value )), out result );
-        }
-        if( typeof( T ) == typeof( long? ) ) {
-            long value = GenericTypeConverter.ToNullableLong( input ).Value;
-            return TryAssignValue( (byte?)(ConvertToByte( value )), out result );
-        }
-        if( typeof( T ) == typeof( char ) ) {
-            char value = GenericTypeConverter.ToChar( input );
-            return TryAssignValue( (byte?)(ConvertToByte( value )), out result );
-        }
+        if( typeof( T ) == typeof( long ) )
+            return TryConvertToByte( GenericTypeConverter.ToLong( input ), out result );
+        if( typeof( T ) == typeof( long? ) )
+            return TryConvertToByte( GenericTypeConverter.ToNullableLong( input ).GetValueOrDefault(), out result );
+        if( typeof( T ) == typeof( char ) )
+            return TryConvertToByte( GenericTypeConverter.ToChar( input ), out result );
+        if( typeof( T ) == typeof( decimal ) )
+            return TryConvertToByte( GenericTypeConverter.ToDecimal( input ), out result );
+        if( typeof( T ) == typeof( decimal? ) )
+            return TryConvertToByte( GenericTypeConverter.ToNullableDecimal( input ).GetValueOrDefault(), out result );
+        if( typeof( T ) == typeof( ulong ) )
+            return TryConvertToByte( GenericTypeConverter.ToULong( input ), out result );
+        if( typeof( T ) == typeof( ulong? ) )
+            return TryConvertToByte( GenericTypeConverter.ToNullableULong( input ).GetValueOrDefault(), out result );
+        if( typeof( T ) == typeof( float ) )
+            return TryConvertToByte( GenericTypeConverter.ToFloat( input ), out result );
+        if( typeof( T ) == typeof( float? ) )
+            return TryConvertToByte( GenericTypeConverter.ToNullableFloat( input ).GetValueOrDefault(), out result );
+        if( typeof( T ) == typeof( double ) )
+            return TryConvertToByte( GenericTypeConverter.ToDouble( input ), out result );
+        if( typeof( T ) == typeof( double? ) )
+            return TryConvertToByte( GenericTypeConverter.ToNullableDouble( input ).GetValueOrDefault(), out result );
         if( TypeMeta<T>.IsEnum ) {
             if( EnumParser.TryGetValue( input, out int enumValue ) == false )
                 return false;
-            return TryAssignValue( ConvertToByte( enumValue ), out result );
+            return TryConvertToByte( enumValue, out result );
         }
         if( typeof( T ).IsValueType == false )
-            return TryAssignValue( (byte?)(( TryToByte( (object)input, out byte parsedValue13 ) ? (byte?)parsedValue13 : null )), out result );
-        return TryAssignValue( (byte?)(ToByteOrNullRest( input )), out result );
+            return TryToByte( (object)input, out result );
+        return TryConvertToByteRest( input, out result );
     }
 
     /// <summary>
-    /// 尝试将装箱对象转换为字节
+    /// 转换为字节
     /// </summary>
     /// <param name="input">输入值</param>
     /// <param name="result">转换结果</param>
@@ -1096,19 +1245,51 @@ public static partial class SafeConvert {
         result = default;
         if( input == null )
             return false;
-        Type type = input.GetType();
-        if( type == typeof( byte ) )
-            return TryAssignValue( (byte?)((byte)input), out result );
-        if( type == typeof( string ) )
-            return TryAssignValue( (byte?)(ParseOrDefault<byte?>( (string)input )), out result );
-        if( type == typeof( int ) )
-            return TryAssignValue( (byte?)(ConvertToByte( (int)input )), out result );
-        if( type.IsEnum ) {
-            if( EnumParser.TryGetValue( type, input, out int enumValue ) == false )
-                return false;
-            return TryAssignValue( ConvertToByte( enumValue ), out result );
+        if( input is byte byteValue ) {
+            result = byteValue;
+            return true;
         }
-        return TryAssignValue( (byte?)(ToByteOrNullFromObjectRest( type, input )), out result );
+        if( input is string text )
+            return TryToByte( text, out result );
+        if( input is int intValue )
+            return TryConvertToByte( intValue, out result );
+        if( input is System.Enum ) {
+            if( EnumParser.TryGetValueFromInstance( input, out int enumValue ) == false )
+                return false;
+            return TryConvertToByte( enumValue, out result );
+        }
+        if( input is byte[] bytes ) {
+            byte? value = BufferConvert.ReadByteOrNull( bytes );
+            if( value.HasValue == false )
+                return false;
+            result = value.Value;
+            return true;
+        }
+        if( input is long longValue )
+            return TryConvertToByte( longValue, out result );
+        if( input is double doubleValue )
+            return TryConvertToByte( doubleValue, out result );
+        if( input is decimal decimalValue )
+            return TryConvertToByte( decimalValue, out result );
+        if( input is bool boolValue ) {
+            result = boolValue ? (byte)1 : (byte)0;
+            return true;
+        }
+        if( input is char charValue )
+            return TryConvertToByte( charValue, out result );
+        if( input is sbyte sbyteValue )
+            return TryConvertToByte( sbyteValue, out result );
+        if( input is short shortValue )
+            return TryConvertToByte( shortValue, out result );
+        if( input is ushort ushortValue )
+            return TryConvertToByte( ushortValue, out result );
+        if( input is uint uintValue )
+            return TryConvertToByte( uintValue, out result );
+        if( input is ulong ulongValue )
+            return TryConvertToByte( ulongValue, out result );
+        if( input is float floatValue )
+            return TryConvertToByte( floatValue, out result );
+        return false;
     }
 
     /// <summary>
@@ -1120,235 +1301,177 @@ public static partial class SafeConvert {
         result = default;
         if( input == null )
             return false;
-        return TryAssignValue( (byte?)(CharSpanParser.TryParse<byte>( input, out byte parsed ) ? parsed : null), out result );
+        return CharSpanParser.TryParse<byte>( input, out result );
     }
 
     /// <summary>
-    /// 转换为8位可空无符号整数
+    /// 转换其余数值类型为8位无符号整数,失败返回false
     /// </summary>
-    private static byte? ToByteOrNullRest<T>( T input ) {
-        if ( typeof( T ) == typeof( bool? ) ) {
-            bool value = GenericTypeConverter.ToNullableBool( input ).Value;
-            return ConvertToByte( value );
-        }
-        if ( typeof( T ) == typeof( bool ) ) {
-            bool value = GenericTypeConverter.ToBool( input );
-            return ConvertToByte( value );
-        }
-        if ( typeof( T ) == typeof( sbyte? ) ) {
-            sbyte value = GenericTypeConverter.ToNullableSByte( input ).Value;
-            return ConvertToByte( value );
-        }
-        if ( typeof( T ) == typeof( sbyte ) ) {
-            sbyte value = GenericTypeConverter.ToSByte( input );
-            return ConvertToByte( value );
-        }
-        if ( typeof( T ) == typeof( short? ) ) {
-            short value = GenericTypeConverter.ToNullableShort( input ).Value;
-            return ConvertToByte( value );
-        }
-        if ( typeof( T ) == typeof( short ) ) {
-            short value = GenericTypeConverter.ToShort( input );
-            return ConvertToByte( value );
-        }
-        if ( typeof( T ) == typeof( ushort? ) ) {
-            ushort value = GenericTypeConverter.ToNullableUShort( input ).Value;
-            return ConvertToByte( value );
-        }
-        if ( typeof( T ) == typeof( ushort ) ) {
-            ushort value = GenericTypeConverter.ToUShort( input );
-            return ConvertToByte( value );
-        }
-        if ( typeof( T ) == typeof( uint? ) ) {
-            uint value = GenericTypeConverter.ToNullableUInt( input ).Value;
-            return ConvertToByte( value );
-        }
-        if ( typeof( T ) == typeof( uint ) ) {
-            uint value = GenericTypeConverter.ToUInt( input );
-            return ConvertToByte( value );
-        }
-        if ( typeof( T ) == typeof( long? ) ) {
-            long value = GenericTypeConverter.ToNullableLong( input ).Value;
-            return ConvertToByte( value );
-        }
-        if ( typeof( T ) == typeof( long ) ) {
-            long value = GenericTypeConverter.ToLong( input );
-            return ConvertToByte( value );
-        }
-        if ( typeof( T ) == typeof( ulong? ) ) {
-            ulong value = GenericTypeConverter.ToNullableULong( input ).Value;
-            return ConvertToByte( value );
-        }
-        if ( typeof( T ) == typeof( ulong ) ) {
-            ulong value = GenericTypeConverter.ToULong( input );
-            return ConvertToByte( value );
-        }
-        if ( typeof( T ) == typeof( float? ) ) {
-            float value = GenericTypeConverter.ToNullableFloat( input ).Value;
-            return ConvertToByte( value );
-        }
-        if ( typeof( T ) == typeof( float ) ) {
-            float value = GenericTypeConverter.ToFloat( input );
-            return ConvertToByte( value );
-        }
-        if ( typeof( T ) == typeof( double? ) ) {
-            double value = GenericTypeConverter.ToNullableDouble( input ).Value;
-            return ConvertToByte( value );
-        }
-        if ( typeof( T ) == typeof( double ) ) {
-            double value = GenericTypeConverter.ToDouble( input );
-            return ConvertToByte( value );
-        }
-        if ( typeof( T ) == typeof( decimal? ) ) {
-            decimal value = GenericTypeConverter.ToNullableDecimal( input ).Value;
-            return ConvertToByte( value );
-        }
-        if ( typeof( T ) == typeof( decimal ) ) {
-            decimal value = GenericTypeConverter.ToDecimal( input );
-            return ConvertToByte( value );
-        }
-        return null;
+    private static bool TryConvertToByteRest<T>( T input, out byte result ) {
+        if ( typeof( T ) == typeof( bool? ) )
+            return TryConvertToByte( GenericTypeConverter.ToNullableBool( input ).GetValueOrDefault(), out result );
+        if ( typeof( T ) == typeof( bool ) )
+            return TryConvertToByte( GenericTypeConverter.ToBool( input ), out result );
+        if ( typeof( T ) == typeof( sbyte? ) )
+            return TryConvertToByte( GenericTypeConverter.ToNullableSByte( input ).GetValueOrDefault(), out result );
+        if ( typeof( T ) == typeof( sbyte ) )
+            return TryConvertToByte( GenericTypeConverter.ToSByte( input ), out result );
+        if ( typeof( T ) == typeof( short? ) )
+            return TryConvertToByte( GenericTypeConverter.ToNullableShort( input ).GetValueOrDefault(), out result );
+        if ( typeof( T ) == typeof( short ) )
+            return TryConvertToByte( GenericTypeConverter.ToShort( input ), out result );
+        if ( typeof( T ) == typeof( ushort? ) )
+            return TryConvertToByte( GenericTypeConverter.ToNullableUShort( input ).GetValueOrDefault(), out result );
+        if ( typeof( T ) == typeof( ushort ) )
+            return TryConvertToByte( GenericTypeConverter.ToUShort( input ), out result );
+        if ( typeof( T ) == typeof( uint? ) )
+            return TryConvertToByte( GenericTypeConverter.ToNullableUInt( input ).GetValueOrDefault(), out result );
+        if ( typeof( T ) == typeof( uint ) )
+            return TryConvertToByte( GenericTypeConverter.ToUInt( input ), out result );
+        result = default;
+        return false;
     }
 
     /// <summary>
-    /// 将char转换为byte?
+    /// 将char转换为byte,超出范围返回false
     /// </summary>
-    private static byte? ConvertToByte( char value ) {
-        if ( value <= byte.MaxValue )
-            return (byte)value;
-        return null;
+    private static bool TryConvertToByte( char value, out byte result ) {
+        if ( value <= byte.MaxValue ) {
+            result = (byte)value;
+            return true;
+        }
+        result = default;
+        return false;
     }
 
     /// <summary>
-    /// 将bool转换为byte?
+    /// 将bool转换为byte
     /// </summary>
-    private static byte? ConvertToByte( bool value ) {
-        return value ? (byte)1 : (byte)0;
+    private static bool TryConvertToByte( bool value, out byte result ) {
+        result = value ? (byte)1 : (byte)0;
+        return true;
     }
 
     /// <summary>
-    /// 将sbyte转换为byte?
+    /// 将sbyte转换为byte,负值返回false
     /// </summary>
-    private static byte? ConvertToByte( sbyte value ) {
-        if ( value >= 0 )
-            return (byte)value;
-        return null;
+    private static bool TryConvertToByte( sbyte value, out byte result ) {
+        if ( value >= 0 ) {
+            result = (byte)value;
+            return true;
+        }
+        result = default;
+        return false;
     }
 
     /// <summary>
-    /// 将short转换为byte?
+    /// 将short转换为byte,超出范围返回false
     /// </summary>
-    private static byte? ConvertToByte( short value ) {
-        if ( value >= 0 && value <= byte.MaxValue )
-            return (byte)value;
-        return null;
+    private static bool TryConvertToByte( short value, out byte result ) {
+        if ( value >= 0 && value <= byte.MaxValue ) {
+            result = (byte)value;
+            return true;
+        }
+        result = default;
+        return false;
     }
 
     /// <summary>
-    /// 将ushort转换为byte?
+    /// 将ushort转换为byte,超出范围返回false
     /// </summary>
-    private static byte? ConvertToByte( ushort value ) {
-        if ( value <= byte.MaxValue )
-            return (byte)value;
-        return null;
+    private static bool TryConvertToByte( ushort value, out byte result ) {
+        if ( value <= byte.MaxValue ) {
+            result = (byte)value;
+            return true;
+        }
+        result = default;
+        return false;
     }
 
     /// <summary>
-    /// 将int转换为byte?
+    /// 将int转换为byte,超出范围返回false
     /// </summary>
-    private static byte? ConvertToByte( int value ) {
-        if ( value >= 0 && value <= byte.MaxValue )
-            return (byte)value;
-        return null;
+    private static bool TryConvertToByte( int value, out byte result ) {
+        if ( value >= 0 && value <= byte.MaxValue ) {
+            result = (byte)value;
+            return true;
+        }
+        result = default;
+        return false;
     }
 
     /// <summary>
-    /// 将uint转换为byte?
+    /// 将uint转换为byte,超出范围返回false
     /// </summary>
-    private static byte? ConvertToByte( uint value ) {
-        if ( value <= byte.MaxValue )
-            return (byte)value;
-        return null;
+    private static bool TryConvertToByte( uint value, out byte result ) {
+        if ( value <= byte.MaxValue ) {
+            result = (byte)value;
+            return true;
+        }
+        result = default;
+        return false;
     }
 
     /// <summary>
-    /// 将long转换为byte?
+    /// 将long转换为byte,超出范围返回false
     /// </summary>
-    private static byte? ConvertToByte( long value ) {
-        if ( value >= 0 && value <= byte.MaxValue )
-            return (byte)value;
-        return null;
+    private static bool TryConvertToByte( long value, out byte result ) {
+        if ( value >= 0 && value <= byte.MaxValue ) {
+            result = (byte)value;
+            return true;
+        }
+        result = default;
+        return false;
     }
 
     /// <summary>
-    /// 将ulong转换为byte?
+    /// 将ulong转换为byte,超出范围返回false
     /// </summary>
-    private static byte? ConvertToByte( ulong value ) {
-        if ( value <= byte.MaxValue )
-            return (byte)value;
-        return null;
+    private static bool TryConvertToByte( ulong value, out byte result ) {
+        if ( value <= byte.MaxValue ) {
+            result = (byte)value;
+            return true;
+        }
+        result = default;
+        return false;
     }
 
     /// <summary>
-    /// 将float转换为byte?
+    /// 将float转换为byte,截断小数并检查范围
     /// </summary>
-    private static byte? ConvertToByte( float value ) {
-        float trunc = MathF.Truncate( value );
-        if ( trunc >= 0 && trunc <= byte.MaxValue )
-            return (byte)trunc;
-        return null;
+    private static bool TryConvertToByte( float value, out byte result ) {
+        if ( value > -1f && value < byte.MaxValue + 1f ) {
+            result = (byte)value;
+            return true;
+        }
+        result = default;
+        return false;
     }
 
     /// <summary>
-    /// 将double转换为byte?
+    /// 将double转换为byte,截断小数并检查范围
     /// </summary>
-    private static byte? ConvertToByte( double value ) {
-        double trunc = Math.Truncate( value );
-        if ( trunc >= 0 && trunc <= byte.MaxValue )
-            return (byte)trunc;
-        return null;
+    private static bool TryConvertToByte( double value, out byte result ) {
+        if ( value > -1d && value < byte.MaxValue + 1d ) {
+            result = (byte)value;
+            return true;
+        }
+        result = default;
+        return false;
     }
 
     /// <summary>
-    /// 将decimal转换为byte?
+    /// 将decimal转换为byte,截断小数并检查范围
     /// </summary>
-    private static byte? ConvertToByte( decimal value ) {
-        decimal trunc = decimal.Truncate( value );
-        if ( trunc >= 0 && trunc <= byte.MaxValue )
-            return (byte)trunc;
-        return null;
+    private static bool TryConvertToByte( decimal value, out byte result ) {
+        if ( value > -1m && value < byte.MaxValue + 1m ) {
+            result = (byte)value;
+            return true;
+        }
+        result = default;
+        return false;
     }
 
-    /// <summary>
-    /// 转换为8位可空无符号整数
-    /// </summary>
-    private static byte? ToByteOrNullFromObjectRest( Type type, object input ) {
-        if ( type == typeof( bool ) )
-            return ConvertToByte( (bool)input );
-        if ( type == typeof( char ) )
-            return ConvertToByte( (char)input );
-        if ( type == typeof( sbyte ) )
-            return ConvertToByte( (sbyte)input );
-        if ( type == typeof( short ) )
-            return ConvertToByte( (short)input );
-        if ( type == typeof( ushort ) )
-            return ConvertToByte( (ushort)input );
-        if ( type == typeof( uint ) )
-            return ConvertToByte( (uint)input );
-        if ( type == typeof( long ) )
-            return ConvertToByte( (long)input );
-        if ( type == typeof( ulong ) )
-            return ConvertToByte( (ulong)input );
-        if ( type == typeof( float ) )
-            return ConvertToByte( (float)input );
-        if ( type == typeof( double ) )
-            return ConvertToByte( (double)input );
-        if ( type == typeof( decimal ) )
-            return ConvertToByte( (decimal)input );
-        if ( type == typeof( byte[] ) )
-            return BufferConvert.ReadByteOrNull( (byte[])input );
-        return null;
-    }
     #endregion
 
     #region TryToSByte
@@ -1362,7 +1485,7 @@ public static partial class SafeConvert {
     [EnumParse]
     public static bool TryToSByte<T>( T input, out sbyte result ) {
         result = default;
-        if( default( T ) is null && EqualityComparer<T>.Default.Equals( input, default ) )
+        if( default( T ) is null && input is null )
             return false;
         if( typeof( T ) == typeof( sbyte ) )
             return TryAssignValue( (sbyte?)(GenericTypeConverter.ToSByte( input )), out result );
@@ -1373,7 +1496,7 @@ public static partial class SafeConvert {
             return TryAssignValue( (sbyte?)(ConvertToSByte( value )), out result );
         }
         if( typeof( T ) == typeof( int? ) ) {
-            int value = GenericTypeConverter.ToNullableInt( input ).Value;
+            int value = GenericTypeConverter.ToNullableInt( input ).GetValueOrDefault();
             return TryAssignValue( (sbyte?)(ConvertToSByte( value )), out result );
         }
         if( typeof( T ) == typeof( string ) ) {
@@ -1395,7 +1518,7 @@ public static partial class SafeConvert {
     }
 
     /// <summary>
-    /// 尝试将装箱对象转换为有符号字节
+    /// 转换为有符号字节
     /// </summary>
     /// <param name="input">输入值</param>
     /// <param name="result">转换结果</param>
@@ -1435,7 +1558,7 @@ public static partial class SafeConvert {
     /// </summary>
     private static sbyte? ToSByteOrNullRest<T>( T input ) {
         if ( typeof( T ) == typeof( bool? ) ) {
-            bool value = GenericTypeConverter.ToNullableBool( input ).Value;
+            bool value = GenericTypeConverter.ToNullableBool( input ).GetValueOrDefault();
             return ConvertToSByte( value );
         }
         if ( typeof( T ) == typeof( bool ) ) {
@@ -1443,7 +1566,7 @@ public static partial class SafeConvert {
             return ConvertToSByte( value );
         }
         if ( typeof( T ) == typeof( byte? ) ) {
-            byte value = GenericTypeConverter.ToNullableByte( input ).Value;
+            byte value = GenericTypeConverter.ToNullableByte( input ).GetValueOrDefault();
             return ConvertToSByte( value );
         }
         if ( typeof( T ) == typeof( byte ) ) {
@@ -1451,7 +1574,7 @@ public static partial class SafeConvert {
             return ConvertToSByte( value );
         }
         if ( typeof( T ) == typeof( short? ) ) {
-            short value = GenericTypeConverter.ToNullableShort( input ).Value;
+            short value = GenericTypeConverter.ToNullableShort( input ).GetValueOrDefault();
             return ConvertToSByte( value );
         }
         if ( typeof( T ) == typeof( short ) ) {
@@ -1459,7 +1582,7 @@ public static partial class SafeConvert {
             return ConvertToSByte( value );
         }
         if ( typeof( T ) == typeof( ushort? ) ) {
-            ushort value = GenericTypeConverter.ToNullableUShort( input ).Value;
+            ushort value = GenericTypeConverter.ToNullableUShort( input ).GetValueOrDefault();
             return ConvertToSByte( value );
         }
         if ( typeof( T ) == typeof( ushort ) ) {
@@ -1467,7 +1590,7 @@ public static partial class SafeConvert {
             return ConvertToSByte( value );
         }
         if ( typeof( T ) == typeof( uint? ) ) {
-            uint value = GenericTypeConverter.ToNullableUInt( input ).Value;
+            uint value = GenericTypeConverter.ToNullableUInt( input ).GetValueOrDefault();
             return ConvertToSByte( value );
         }
         if ( typeof( T ) == typeof( uint ) ) {
@@ -1475,7 +1598,7 @@ public static partial class SafeConvert {
             return ConvertToSByte( value );
         }
         if ( typeof( T ) == typeof( long? ) ) {
-            long value = GenericTypeConverter.ToNullableLong( input ).Value;
+            long value = GenericTypeConverter.ToNullableLong( input ).GetValueOrDefault();
             return ConvertToSByte( value );
         }
         if ( typeof( T ) == typeof( long ) ) {
@@ -1483,7 +1606,7 @@ public static partial class SafeConvert {
             return ConvertToSByte( value );
         }
         if ( typeof( T ) == typeof( ulong? ) ) {
-            ulong value = GenericTypeConverter.ToNullableULong( input ).Value;
+            ulong value = GenericTypeConverter.ToNullableULong( input ).GetValueOrDefault();
             return ConvertToSByte( value );
         }
         if ( typeof( T ) == typeof( ulong ) ) {
@@ -1491,7 +1614,7 @@ public static partial class SafeConvert {
             return ConvertToSByte( value );
         }
         if ( typeof( T ) == typeof( float? ) ) {
-            float value = GenericTypeConverter.ToNullableFloat( input ).Value;
+            float value = GenericTypeConverter.ToNullableFloat( input ).GetValueOrDefault();
             return ConvertToSByte( value );
         }
         if ( typeof( T ) == typeof( float ) ) {
@@ -1499,7 +1622,7 @@ public static partial class SafeConvert {
             return ConvertToSByte( value );
         }
         if ( typeof( T ) == typeof( double? ) ) {
-            double value = GenericTypeConverter.ToNullableDouble( input ).Value;
+            double value = GenericTypeConverter.ToNullableDouble( input ).GetValueOrDefault();
             return ConvertToSByte( value );
         }
         if ( typeof( T ) == typeof( double ) ) {
@@ -1507,7 +1630,7 @@ public static partial class SafeConvert {
             return ConvertToSByte( value );
         }
         if ( typeof( T ) == typeof( decimal? ) ) {
-            decimal value = GenericTypeConverter.ToNullableDecimal( input ).Value;
+            decimal value = GenericTypeConverter.ToNullableDecimal( input ).GetValueOrDefault();
             return ConvertToSByte( value );
         }
         if ( typeof( T ) == typeof( decimal ) ) {
@@ -1669,7 +1792,7 @@ public static partial class SafeConvert {
     [EnumParse]
     public static bool TryToInt16<T>( T input, out short result ) {
         result = default;
-        if( default( T ) is null && EqualityComparer<T>.Default.Equals( input, default ) )
+        if( default( T ) is null && input is null )
             return false;
         if( typeof( T ) == typeof( short ) )
             return TryAssignValue( (short?)(GenericTypeConverter.ToShort( input )), out result );
@@ -1680,7 +1803,7 @@ public static partial class SafeConvert {
             return TryAssignValue( (short?)(ConvertToShort( value )), out result );
         }
         if( typeof( T ) == typeof( int? ) ) {
-            int value = GenericTypeConverter.ToNullableInt( input ).Value;
+            int value = GenericTypeConverter.ToNullableInt( input ).GetValueOrDefault();
             return TryAssignValue( (short?)(ConvertToShort( value )), out result );
         }
         if( typeof( T ) == typeof( string ) ) {
@@ -1702,7 +1825,7 @@ public static partial class SafeConvert {
     }
 
     /// <summary>
-    /// 尝试将装箱对象转换为 16 位有符号整数
+    /// 转换为 16 位有符号整数
     /// </summary>
     /// <param name="input">输入值</param>
     /// <param name="result">转换结果</param>
@@ -1742,7 +1865,7 @@ public static partial class SafeConvert {
     /// </summary>
     private static short? ToShortOrNullRest<T>( T input ) {
         if ( typeof( T ) == typeof( bool? ) ) {
-            bool value = GenericTypeConverter.ToNullableBool( input ).Value;
+            bool value = GenericTypeConverter.ToNullableBool( input ).GetValueOrDefault();
             return ConvertToShort( value );
         }
         if ( typeof( T ) == typeof( bool ) ) {
@@ -1750,15 +1873,15 @@ public static partial class SafeConvert {
             return ConvertToShort( value );
         }
         if ( typeof( T ) == typeof( byte? ) )
-            return GenericTypeConverter.ToNullableByte( input ).Value;
+            return GenericTypeConverter.ToNullableByte( input ).GetValueOrDefault();
         if ( typeof( T ) == typeof( byte ) )
             return GenericTypeConverter.ToByte( input );
         if ( typeof( T ) == typeof( sbyte? ) )
-            return GenericTypeConverter.ToNullableSByte( input ).Value;
+            return GenericTypeConverter.ToNullableSByte( input ).GetValueOrDefault();
         if ( typeof( T ) == typeof( sbyte ) )
             return GenericTypeConverter.ToSByte( input );
         if ( typeof( T ) == typeof( ushort? ) ) {
-            ushort value = GenericTypeConverter.ToNullableUShort( input ).Value;
+            ushort value = GenericTypeConverter.ToNullableUShort( input ).GetValueOrDefault();
             return ConvertToShort( value );
         }
         if ( typeof( T ) == typeof( ushort ) ) {
@@ -1766,7 +1889,7 @@ public static partial class SafeConvert {
             return ConvertToShort( value );
         }
         if ( typeof( T ) == typeof( uint? ) ) {
-            uint value = GenericTypeConverter.ToNullableUInt( input ).Value;
+            uint value = GenericTypeConverter.ToNullableUInt( input ).GetValueOrDefault();
             return ConvertToShort( value );
         }
         if ( typeof( T ) == typeof( uint ) ) {
@@ -1774,7 +1897,7 @@ public static partial class SafeConvert {
             return ConvertToShort( value );
         }
         if ( typeof( T ) == typeof( long? ) ) {
-            long value = GenericTypeConverter.ToNullableLong( input ).Value;
+            long value = GenericTypeConverter.ToNullableLong( input ).GetValueOrDefault();
             return ConvertToShort( value );
         }
         if ( typeof( T ) == typeof( long ) ) {
@@ -1782,7 +1905,7 @@ public static partial class SafeConvert {
             return ConvertToShort( value );
         }
         if ( typeof( T ) == typeof( ulong? ) ) {
-            ulong value = GenericTypeConverter.ToNullableULong( input ).Value;
+            ulong value = GenericTypeConverter.ToNullableULong( input ).GetValueOrDefault();
             return ConvertToShort( value );
         }
         if ( typeof( T ) == typeof( ulong ) ) {
@@ -1790,7 +1913,7 @@ public static partial class SafeConvert {
             return ConvertToShort( value );
         }
         if ( typeof( T ) == typeof( float? ) ) {
-            float value = GenericTypeConverter.ToNullableFloat( input ).Value;
+            float value = GenericTypeConverter.ToNullableFloat( input ).GetValueOrDefault();
             return ConvertToShort( value );
         }
         if ( typeof( T ) == typeof( float ) ) {
@@ -1798,7 +1921,7 @@ public static partial class SafeConvert {
             return ConvertToShort( value );
         }
         if ( typeof( T ) == typeof( double? ) ) {
-            double value = GenericTypeConverter.ToNullableDouble( input ).Value;
+            double value = GenericTypeConverter.ToNullableDouble( input ).GetValueOrDefault();
             return ConvertToShort( value );
         }
         if ( typeof( T ) == typeof( double ) ) {
@@ -1806,7 +1929,7 @@ public static partial class SafeConvert {
             return ConvertToShort( value );
         }
         if ( typeof( T ) == typeof( decimal? ) ) {
-            decimal value = GenericTypeConverter.ToNullableDecimal( input ).Value;
+            decimal value = GenericTypeConverter.ToNullableDecimal( input ).GetValueOrDefault();
             return ConvertToShort( value );
         }
         if ( typeof( T ) == typeof( decimal ) ) {
@@ -1950,7 +2073,7 @@ public static partial class SafeConvert {
     [EnumParse]
     public static bool TryToUInt16<T>( T input, out ushort result ) {
         result = default;
-        if( default( T ) is null && EqualityComparer<T>.Default.Equals( input, default ) )
+        if( default( T ) is null && input is null )
             return false;
         if( typeof( T ) == typeof( ushort ) )
             return TryAssignValue( (ushort?)(GenericTypeConverter.ToUShort( input )), out result );
@@ -1961,7 +2084,7 @@ public static partial class SafeConvert {
             return TryAssignValue( (ushort?)(ConvertToUShort( value )), out result );
         }
         if( typeof( T ) == typeof( int? ) ) {
-            int value = GenericTypeConverter.ToNullableInt( input ).Value;
+            int value = GenericTypeConverter.ToNullableInt( input ).GetValueOrDefault();
             return TryAssignValue( (ushort?)(ConvertToUShort( value )), out result );
         }
         if( typeof( T ) == typeof( string ) ) {
@@ -1983,7 +2106,7 @@ public static partial class SafeConvert {
     }
 
     /// <summary>
-    /// 尝试将装箱对象转换为 16 位无符号整数
+    /// 转换为 16 位无符号整数
     /// </summary>
     /// <param name="input">输入值</param>
     /// <param name="result">转换结果</param>
@@ -2023,7 +2146,7 @@ public static partial class SafeConvert {
     /// </summary>
     private static ushort? ToUShortOrNullRest<T>( T input ) {
         if ( typeof( T ) == typeof( bool? ) ) {
-            bool value = GenericTypeConverter.ToNullableBool( input ).Value;
+            bool value = GenericTypeConverter.ToNullableBool( input ).GetValueOrDefault();
             return ConvertToUShort( value );
         }
         if ( typeof( T ) == typeof( bool ) ) {
@@ -2031,11 +2154,11 @@ public static partial class SafeConvert {
             return ConvertToUShort( value );
         }
         if ( typeof( T ) == typeof( byte? ) )
-            return GenericTypeConverter.ToNullableByte( input ).Value;
+            return GenericTypeConverter.ToNullableByte( input ).GetValueOrDefault();
         if ( typeof( T ) == typeof( byte ) )
             return GenericTypeConverter.ToByte( input );
         if ( typeof( T ) == typeof( sbyte? ) ) {
-            sbyte value = GenericTypeConverter.ToNullableSByte( input ).Value;
+            sbyte value = GenericTypeConverter.ToNullableSByte( input ).GetValueOrDefault();
             return ConvertToUShort( value );
         }
         if ( typeof( T ) == typeof( sbyte ) ) {
@@ -2043,7 +2166,7 @@ public static partial class SafeConvert {
             return ConvertToUShort( value );
         }
         if ( typeof( T ) == typeof( short? ) ) {
-            short value = GenericTypeConverter.ToNullableShort( input ).Value;
+            short value = GenericTypeConverter.ToNullableShort( input ).GetValueOrDefault();
             return ConvertToUShort( value );
         }
         if ( typeof( T ) == typeof( short ) ) {
@@ -2051,7 +2174,7 @@ public static partial class SafeConvert {
             return ConvertToUShort( value );
         }
         if ( typeof( T ) == typeof( uint? ) ) {
-            uint value = GenericTypeConverter.ToNullableUInt( input ).Value;
+            uint value = GenericTypeConverter.ToNullableUInt( input ).GetValueOrDefault();
             return ConvertToUShort( value );
         }
         if ( typeof( T ) == typeof( uint ) ) {
@@ -2059,7 +2182,7 @@ public static partial class SafeConvert {
             return ConvertToUShort( value );
         }
         if ( typeof( T ) == typeof( long? ) ) {
-            long value = GenericTypeConverter.ToNullableLong( input ).Value;
+            long value = GenericTypeConverter.ToNullableLong( input ).GetValueOrDefault();
             return ConvertToUShort( value );
         }
         if ( typeof( T ) == typeof( long ) ) {
@@ -2067,7 +2190,7 @@ public static partial class SafeConvert {
             return ConvertToUShort( value );
         }
         if ( typeof( T ) == typeof( ulong? ) ) {
-            ulong value = GenericTypeConverter.ToNullableULong( input ).Value;
+            ulong value = GenericTypeConverter.ToNullableULong( input ).GetValueOrDefault();
             return ConvertToUShort( value );
         }
         if ( typeof( T ) == typeof( ulong ) ) {
@@ -2075,7 +2198,7 @@ public static partial class SafeConvert {
             return ConvertToUShort( value );
         }
         if ( typeof( T ) == typeof( float? ) ) {
-            float value = GenericTypeConverter.ToNullableFloat( input ).Value;
+            float value = GenericTypeConverter.ToNullableFloat( input ).GetValueOrDefault();
             return ConvertToUShort( value );
         }
         if ( typeof( T ) == typeof( float ) ) {
@@ -2083,7 +2206,7 @@ public static partial class SafeConvert {
             return ConvertToUShort( value );
         }
         if ( typeof( T ) == typeof( double? ) ) {
-            double value = GenericTypeConverter.ToNullableDouble( input ).Value;
+            double value = GenericTypeConverter.ToNullableDouble( input ).GetValueOrDefault();
             return ConvertToUShort( value );
         }
         if ( typeof( T ) == typeof( double ) ) {
@@ -2091,7 +2214,7 @@ public static partial class SafeConvert {
             return ConvertToUShort( value );
         }
         if ( typeof( T ) == typeof( decimal? ) ) {
-            decimal value = GenericTypeConverter.ToNullableDecimal( input ).Value;
+            decimal value = GenericTypeConverter.ToNullableDecimal( input ).GetValueOrDefault();
             return ConvertToUShort( value );
         }
         if ( typeof( T ) == typeof( decimal ) ) {
@@ -2242,7 +2365,7 @@ public static partial class SafeConvert {
     [EnumParse]
     public static bool TryToUInt32<T>( T input, out uint result ) {
         result = default;
-        if( default( T ) is null && EqualityComparer<T>.Default.Equals( input, default ) )
+        if( default( T ) is null && input is null )
             return false;
         if( typeof( T ) == typeof( uint ) )
             return TryAssignValue( (uint?)(GenericTypeConverter.ToUInt( input )), out result );
@@ -2253,7 +2376,7 @@ public static partial class SafeConvert {
             return TryAssignValue( (uint?)(ConvertToUInt( value )), out result );
         }
         if( typeof( T ) == typeof( int? ) ) {
-            int value = GenericTypeConverter.ToNullableInt( input ).Value;
+            int value = GenericTypeConverter.ToNullableInt( input ).GetValueOrDefault();
             return TryAssignValue( (uint?)(ConvertToUInt( value )), out result );
         }
         if( typeof( T ) == typeof( string ) ) {
@@ -2274,7 +2397,7 @@ public static partial class SafeConvert {
     }
 
     /// <summary>
-    /// 尝试将装箱对象转换为 32 位无符号整数
+    /// 转换为 32 位无符号整数
     /// </summary>
     /// <param name="input">输入值</param>
     /// <param name="result">转换结果</param>
@@ -2313,7 +2436,7 @@ public static partial class SafeConvert {
     /// </summary>
     private static uint? ToUIntOrNullRest<T>( T input ) {
         if ( typeof( T ) == typeof( bool? ) ) {
-            bool value = GenericTypeConverter.ToNullableBool( input ).Value;
+            bool value = GenericTypeConverter.ToNullableBool( input ).GetValueOrDefault();
             return ConvertToUInt( value );
         }
         if ( typeof( T ) == typeof( bool ) ) {
@@ -2321,11 +2444,11 @@ public static partial class SafeConvert {
             return ConvertToUInt( value );
         }
         if ( typeof( T ) == typeof( byte? ) )
-            return GenericTypeConverter.ToNullableByte( input ).Value;
+            return GenericTypeConverter.ToNullableByte( input ).GetValueOrDefault();
         if ( typeof( T ) == typeof( byte ) )
             return GenericTypeConverter.ToByte( input );
         if ( typeof( T ) == typeof( sbyte? ) ) {
-            sbyte value = GenericTypeConverter.ToNullableSByte( input ).Value;
+            sbyte value = GenericTypeConverter.ToNullableSByte( input ).GetValueOrDefault();
             return ConvertToUInt( value );
         }
         if ( typeof( T ) == typeof( sbyte ) ) {
@@ -2333,7 +2456,7 @@ public static partial class SafeConvert {
             return ConvertToUInt( value );
         }
         if ( typeof( T ) == typeof( short? ) ) {
-            short value = GenericTypeConverter.ToNullableShort( input ).Value;
+            short value = GenericTypeConverter.ToNullableShort( input ).GetValueOrDefault();
             return ConvertToUInt( value );
         }
         if ( typeof( T ) == typeof( short ) ) {
@@ -2341,11 +2464,11 @@ public static partial class SafeConvert {
             return ConvertToUInt( value );
         }
         if ( typeof( T ) == typeof( ushort? ) )
-            return GenericTypeConverter.ToNullableUShort( input ).Value;
+            return GenericTypeConverter.ToNullableUShort( input ).GetValueOrDefault();
         if ( typeof( T ) == typeof( ushort ) )
             return GenericTypeConverter.ToUShort( input );
         if ( typeof( T ) == typeof( long? ) ) {
-            long value = GenericTypeConverter.ToNullableLong( input ).Value;
+            long value = GenericTypeConverter.ToNullableLong( input ).GetValueOrDefault();
             return ConvertToUInt( value );
         }
         if ( typeof( T ) == typeof( long ) ) {
@@ -2353,7 +2476,7 @@ public static partial class SafeConvert {
             return ConvertToUInt( value );
         }
         if ( typeof( T ) == typeof( ulong? ) ) {
-            ulong value = GenericTypeConverter.ToNullableULong( input ).Value;
+            ulong value = GenericTypeConverter.ToNullableULong( input ).GetValueOrDefault();
             return ConvertToUInt( value );
         }
         if ( typeof( T ) == typeof( ulong ) ) {
@@ -2361,7 +2484,7 @@ public static partial class SafeConvert {
             return ConvertToUInt( value );
         }
         if ( typeof( T ) == typeof( float? ) ) {
-            float value = GenericTypeConverter.ToNullableFloat( input ).Value;
+            float value = GenericTypeConverter.ToNullableFloat( input ).GetValueOrDefault();
             return ConvertToUInt( value );
         }
         if ( typeof( T ) == typeof( float ) ) {
@@ -2369,7 +2492,7 @@ public static partial class SafeConvert {
             return ConvertToUInt( value );
         }
         if ( typeof( T ) == typeof( double? ) ) {
-            double value = GenericTypeConverter.ToNullableDouble( input ).Value;
+            double value = GenericTypeConverter.ToNullableDouble( input ).GetValueOrDefault();
             return ConvertToUInt( value );
         }
         if ( typeof( T ) == typeof( double ) ) {
@@ -2377,7 +2500,7 @@ public static partial class SafeConvert {
             return ConvertToUInt( value );
         }
         if ( typeof( T ) == typeof( decimal? ) ) {
-            decimal value = GenericTypeConverter.ToNullableDecimal( input ).Value;
+            decimal value = GenericTypeConverter.ToNullableDecimal( input ).GetValueOrDefault();
             return ConvertToUInt( value );
         }
         if ( typeof( T ) == typeof( decimal ) ) {
@@ -2519,16 +2642,16 @@ public static partial class SafeConvert {
     [EnumParse]
     public static bool TryToInt64<T>( T input, out long result ) {
         result = default;
-        if( default( T ) is null && EqualityComparer<T>.Default.Equals( input, default ) )
+        if( default( T ) is null && input is null )
             return false;
         if( typeof( T ) == typeof( long ) )
             return TryAssignValue( (long?)(GenericTypeConverter.ToLong( input )), out result );
         if( typeof( T ) == typeof( long? ) )
-            return TryAssignValue( (long?)(GenericTypeConverter.ToNullableLong( input ).Value), out result );
+            return TryAssignValue( (long?)(GenericTypeConverter.ToNullableLong( input ).GetValueOrDefault()), out result );
         if( typeof( T ) == typeof( int ) )
             return TryAssignValue( (long?)(GenericTypeConverter.ToInt( input )), out result );
         if( typeof( T ) == typeof( int? ) )
-            return TryAssignValue( (long?)(GenericTypeConverter.ToNullableInt( input ).Value), out result );
+            return TryAssignValue( (long?)(GenericTypeConverter.ToNullableInt( input ).GetValueOrDefault()), out result );
         if( typeof( T ) == typeof( string ) ) {
             string value = GenericTypeConverter.ToString( input );
             return TryAssignValue( (long?)(ParseOrDefault<long?>( value )), out result );
@@ -2545,7 +2668,7 @@ public static partial class SafeConvert {
     }
 
     /// <summary>
-    /// 尝试将装箱对象转换为 64 位有符号整数
+    /// 转换为 64 位有符号整数
     /// </summary>
     /// <param name="input">输入值</param>
     /// <param name="result">转换结果</param>
@@ -2582,7 +2705,7 @@ public static partial class SafeConvert {
     /// </summary>
     private static long? ToLongOrNullRest<T>( T input ) {
         if ( typeof( T ) == typeof( bool? ) ) {
-            bool value = GenericTypeConverter.ToNullableBool( input ).Value;
+            bool value = GenericTypeConverter.ToNullableBool( input ).GetValueOrDefault();
             return ConvertToLong( value );
         }
         if ( typeof( T ) == typeof( bool ) ) {
@@ -2590,27 +2713,27 @@ public static partial class SafeConvert {
             return ConvertToLong( value );
         }
         if ( typeof( T ) == typeof( byte? ) )
-            return GenericTypeConverter.ToNullableByte( input ).Value;
+            return GenericTypeConverter.ToNullableByte( input ).GetValueOrDefault();
         if ( typeof( T ) == typeof( byte ) )
             return GenericTypeConverter.ToByte( input );
         if ( typeof( T ) == typeof( sbyte? ) )
-            return GenericTypeConverter.ToNullableSByte( input ).Value;
+            return GenericTypeConverter.ToNullableSByte( input ).GetValueOrDefault();
         if ( typeof( T ) == typeof( sbyte ) )
             return GenericTypeConverter.ToSByte( input );
         if ( typeof( T ) == typeof( short? ) )
-            return GenericTypeConverter.ToNullableShort( input ).Value;
+            return GenericTypeConverter.ToNullableShort( input ).GetValueOrDefault();
         if ( typeof( T ) == typeof( short ) )
             return GenericTypeConverter.ToShort( input );
         if ( typeof( T ) == typeof( ushort? ) )
-            return GenericTypeConverter.ToNullableUShort( input ).Value;
+            return GenericTypeConverter.ToNullableUShort( input ).GetValueOrDefault();
         if ( typeof( T ) == typeof( ushort ) )
             return GenericTypeConverter.ToUShort( input );
         if ( typeof( T ) == typeof( uint? ) )
-            return GenericTypeConverter.ToNullableUInt( input ).Value;
+            return GenericTypeConverter.ToNullableUInt( input ).GetValueOrDefault();
         if ( typeof( T ) == typeof( uint ) )
             return GenericTypeConverter.ToUInt( input );
         if ( typeof( T ) == typeof( ulong? ) ) {
-            ulong value = GenericTypeConverter.ToNullableULong( input ).Value;
+            ulong value = GenericTypeConverter.ToNullableULong( input ).GetValueOrDefault();
             return ConvertToLong( value );
         }
         if ( typeof( T ) == typeof( ulong ) ) {
@@ -2618,7 +2741,7 @@ public static partial class SafeConvert {
             return ConvertToLong( value );
         }
         if ( typeof( T ) == typeof( float? ) ) {
-            float value = GenericTypeConverter.ToNullableFloat( input ).Value;
+            float value = GenericTypeConverter.ToNullableFloat( input ).GetValueOrDefault();
             return ConvertToLong( value );
         }
         if ( typeof( T ) == typeof( float ) ) {
@@ -2626,7 +2749,7 @@ public static partial class SafeConvert {
             return ConvertToLong( value );
         }
         if ( typeof( T ) == typeof( double? ) ) {
-            double value = GenericTypeConverter.ToNullableDouble( input ).Value;
+            double value = GenericTypeConverter.ToNullableDouble( input ).GetValueOrDefault();
             return ConvertToLong( value );
         }
         if ( typeof( T ) == typeof( double ) ) {
@@ -2634,7 +2757,7 @@ public static partial class SafeConvert {
             return ConvertToLong( value );
         }
         if ( typeof( T ) == typeof( decimal? ) ) {
-            decimal value = GenericTypeConverter.ToNullableDecimal( input ).Value;
+            decimal value = GenericTypeConverter.ToNullableDecimal( input ).GetValueOrDefault();
             return ConvertToLong( value );
         }
         if ( typeof( T ) == typeof( decimal ) ) {
@@ -2740,18 +2863,18 @@ public static partial class SafeConvert {
     [EnumParse]
     public static bool TryToUInt64<T>( T input, out ulong result ) {
         result = default;
-        if( default( T ) is null && EqualityComparer<T>.Default.Equals( input, default ) )
+        if( default( T ) is null && input is null )
             return false;
         if( typeof( T ) == typeof( ulong ) )
             return TryAssignValue( (ulong?)(GenericTypeConverter.ToULong( input )), out result );
         if( typeof( T ) == typeof( ulong? ) )
-            return TryAssignValue( (ulong?)(GenericTypeConverter.ToNullableULong( input ).Value), out result );
+            return TryAssignValue( (ulong?)(GenericTypeConverter.ToNullableULong( input ).GetValueOrDefault()), out result );
         if( typeof( T ) == typeof( int ) ) {
             int value = GenericTypeConverter.ToInt( input );
             return TryAssignValue( (ulong?)(ConvertToULong( value )), out result );
         }
         if( typeof( T ) == typeof( int? ) ) {
-            int value = GenericTypeConverter.ToNullableInt( input ).Value;
+            int value = GenericTypeConverter.ToNullableInt( input ).GetValueOrDefault();
             return TryAssignValue( (ulong?)(ConvertToULong( value )), out result );
         }
         if( typeof( T ) == typeof( string ) ) {
@@ -2770,7 +2893,7 @@ public static partial class SafeConvert {
     }
 
     /// <summary>
-    /// 尝试将装箱对象转换为 64 位无符号整数
+    /// 转换为 64 位无符号整数
     /// </summary>
     /// <param name="input">输入值</param>
     /// <param name="result">转换结果</param>
@@ -2807,7 +2930,7 @@ public static partial class SafeConvert {
     /// </summary>
     private static ulong? ToULongOrNullRest<T>( T input ) {
         if ( typeof( T ) == typeof( bool? ) ) {
-            bool value = GenericTypeConverter.ToNullableBool( input ).Value;
+            bool value = GenericTypeConverter.ToNullableBool( input ).GetValueOrDefault();
             return ConvertToULong( value );
         }
         if ( typeof( T ) == typeof( bool ) ) {
@@ -2815,11 +2938,11 @@ public static partial class SafeConvert {
             return ConvertToULong( value );
         }
         if ( typeof( T ) == typeof( byte? ) )
-            return GenericTypeConverter.ToNullableByte( input ).Value;
+            return GenericTypeConverter.ToNullableByte( input ).GetValueOrDefault();
         if ( typeof( T ) == typeof( byte ) )
             return GenericTypeConverter.ToByte( input );
         if ( typeof( T ) == typeof( sbyte? ) ) {
-            sbyte value = GenericTypeConverter.ToNullableSByte( input ).Value;
+            sbyte value = GenericTypeConverter.ToNullableSByte( input ).GetValueOrDefault();
             return ConvertToULong( value );
         }
         if ( typeof( T ) == typeof( sbyte ) ) {
@@ -2827,7 +2950,7 @@ public static partial class SafeConvert {
             return ConvertToULong( value );
         }
         if ( typeof( T ) == typeof( short? ) ) {
-            short value = GenericTypeConverter.ToNullableShort( input ).Value;
+            short value = GenericTypeConverter.ToNullableShort( input ).GetValueOrDefault();
             return ConvertToULong( value );
         }
         if ( typeof( T ) == typeof( short ) ) {
@@ -2835,11 +2958,11 @@ public static partial class SafeConvert {
             return ConvertToULong( value );
         }
         if ( typeof( T ) == typeof( ushort? ) )
-            return GenericTypeConverter.ToNullableUShort( input ).Value;
+            return GenericTypeConverter.ToNullableUShort( input ).GetValueOrDefault();
         if ( typeof( T ) == typeof( ushort ) )
             return GenericTypeConverter.ToUShort( input );
         if ( typeof( T ) == typeof( int? ) ) {
-            int value = GenericTypeConverter.ToNullableInt( input ).Value;
+            int value = GenericTypeConverter.ToNullableInt( input ).GetValueOrDefault();
             return ConvertToULong( value );
         }
         if ( typeof( T ) == typeof( int ) ) {
@@ -2847,11 +2970,11 @@ public static partial class SafeConvert {
             return ConvertToULong( value );
         }
         if ( typeof( T ) == typeof( uint? ) )
-            return GenericTypeConverter.ToNullableUInt( input ).Value;
+            return GenericTypeConverter.ToNullableUInt( input ).GetValueOrDefault();
         if ( typeof( T ) == typeof( uint ) )
             return GenericTypeConverter.ToUInt( input );
         if ( typeof( T ) == typeof( long? ) ) {
-            long value = GenericTypeConverter.ToNullableLong( input ).Value;
+            long value = GenericTypeConverter.ToNullableLong( input ).GetValueOrDefault();
             return ConvertToULong( value );
         }
         if ( typeof( T ) == typeof( long ) ) {
@@ -2859,11 +2982,11 @@ public static partial class SafeConvert {
             return ConvertToULong( value );
         }
         if ( typeof( T ) == typeof( ulong? ) )
-            return GenericTypeConverter.ToNullableULong( input ).Value;
+            return GenericTypeConverter.ToNullableULong( input ).GetValueOrDefault();
         if ( typeof( T ) == typeof( ulong ) )
             return GenericTypeConverter.ToULong( input );
         if ( typeof( T ) == typeof( float? ) ) {
-            float value = GenericTypeConverter.ToNullableFloat( input ).Value;
+            float value = GenericTypeConverter.ToNullableFloat( input ).GetValueOrDefault();
             return ConvertToULong( value );
         }
         if ( typeof( T ) == typeof( float ) ) {
@@ -2871,7 +2994,7 @@ public static partial class SafeConvert {
             return ConvertToULong( value );
         }
         if ( typeof( T ) == typeof( double? ) ) {
-            double value = GenericTypeConverter.ToNullableDouble( input ).Value;
+            double value = GenericTypeConverter.ToNullableDouble( input ).GetValueOrDefault();
             return ConvertToULong( value );
         }
         if ( typeof( T ) == typeof( double ) ) {
@@ -2879,7 +3002,7 @@ public static partial class SafeConvert {
             return ConvertToULong( value );
         }
         if ( typeof( T ) == typeof( decimal? ) ) {
-            decimal value = GenericTypeConverter.ToNullableDecimal( input ).Value;
+            decimal value = GenericTypeConverter.ToNullableDecimal( input ).GetValueOrDefault();
             return ConvertToULong( value );
         }
         if ( typeof( T ) == typeof( decimal ) ) {
@@ -3015,7 +3138,7 @@ public static partial class SafeConvert {
     }
 
     /// <summary>
-    /// 尝试将装箱对象转换为单精度浮点数
+    /// 转换为单精度浮点数
     /// </summary>
     /// <param name="input">输入值</param>
     /// <param name="result">转换结果</param>
@@ -3037,7 +3160,7 @@ public static partial class SafeConvert {
     /// </summary>
     private static float? ToFloatOrNullRest<T>( T input ) {
         if ( typeof( T ) == typeof( bool? ) ) {
-            bool value = GenericTypeConverter.ToNullableBool( input ).Value;
+            bool value = GenericTypeConverter.ToNullableBool( input ).GetValueOrDefault();
             return ConvertToFloat( value );
         }
         if ( typeof( T ) == typeof( bool ) ) {
@@ -3045,35 +3168,35 @@ public static partial class SafeConvert {
             return ConvertToFloat( value );
         }
         if ( typeof( T ) == typeof( byte? ) )
-            return GenericTypeConverter.ToNullableByte( input ).Value;
+            return GenericTypeConverter.ToNullableByte( input ).GetValueOrDefault();
         if ( typeof( T ) == typeof( byte ) )
             return GenericTypeConverter.ToByte( input );
         if ( typeof( T ) == typeof( sbyte? ) )
-            return GenericTypeConverter.ToNullableSByte( input ).Value;
+            return GenericTypeConverter.ToNullableSByte( input ).GetValueOrDefault();
         if ( typeof( T ) == typeof( sbyte ) )
             return GenericTypeConverter.ToSByte( input );
         if ( typeof( T ) == typeof( short? ) )
-            return GenericTypeConverter.ToNullableShort( input ).Value;
+            return GenericTypeConverter.ToNullableShort( input ).GetValueOrDefault();
         if ( typeof( T ) == typeof( short ) )
             return GenericTypeConverter.ToShort( input );
         if ( typeof( T ) == typeof( ushort? ) )
-            return GenericTypeConverter.ToNullableUShort( input ).Value;
+            return GenericTypeConverter.ToNullableUShort( input ).GetValueOrDefault();
         if ( typeof( T ) == typeof( ushort ) )
             return GenericTypeConverter.ToUShort( input );
         if ( typeof( T ) == typeof( uint? ) )
-            return GenericTypeConverter.ToNullableUInt( input ).Value;
+            return GenericTypeConverter.ToNullableUInt( input ).GetValueOrDefault();
         if ( typeof( T ) == typeof( uint ) )
             return GenericTypeConverter.ToUInt( input );
         if ( typeof( T ) == typeof( long? ) )
-            return GenericTypeConverter.ToNullableLong( input ).Value;
+            return GenericTypeConverter.ToNullableLong( input ).GetValueOrDefault();
         if ( typeof( T ) == typeof( long ) )
             return GenericTypeConverter.ToLong( input );
         if ( typeof( T ) == typeof( ulong? ) )
-            return GenericTypeConverter.ToNullableULong( input ).Value;
+            return GenericTypeConverter.ToNullableULong( input ).GetValueOrDefault();
         if ( typeof( T ) == typeof( ulong ) )
             return GenericTypeConverter.ToULong( input );
         if ( typeof( T ) == typeof( decimal? ) ) {
-            decimal value = GenericTypeConverter.ToNullableDecimal( input ).Value;
+            decimal value = GenericTypeConverter.ToNullableDecimal( input ).GetValueOrDefault();
             return (float)value;
         }
         if ( typeof( T ) == typeof( decimal ) ) {
@@ -3159,7 +3282,7 @@ public static partial class SafeConvert {
     /// <param name="result">转换结果</param>
     public static bool TryToSingle<T>( T input, int? digits, out float result ) {
         result = default;
-        if( default( T ) is null && EqualityComparer<T>.Default.Equals( input, default ) )
+        if( default( T ) is null && input is null )
             return false;
         float? value;
         if( typeof( T ) == typeof( float ) ) {
@@ -3173,12 +3296,12 @@ public static partial class SafeConvert {
             double number = GenericTypeConverter.ToDouble( input );
             value = ConvertToFloat( number );
         } else if( typeof( T ) == typeof( double? ) ) {
-            double number = GenericTypeConverter.ToNullableDouble( input ).Value;
+            double number = GenericTypeConverter.ToNullableDouble( input ).GetValueOrDefault();
             value = ConvertToFloat( number );
         } else if( typeof( T ) == typeof( int ) ) {
             value = GenericTypeConverter.ToInt( input );
         } else if( typeof( T ) == typeof( int? ) ) {
-            value = GenericTypeConverter.ToNullableInt( input ).Value;
+            value = GenericTypeConverter.ToNullableInt( input ).GetValueOrDefault();
         } else if( typeof( T ) == typeof( char ) ) {
             value = ConvertToFloat( GenericTypeConverter.ToChar( input ) );
         } else if( TypeMeta<T>.IsEnum ) {
@@ -3276,7 +3399,7 @@ public static partial class SafeConvert {
     }
 
     /// <summary>
-    /// 尝试将装箱对象转换为双精度浮点数
+    /// 转换为双精度浮点数
     /// </summary>
     /// <param name="input">输入值</param>
     /// <param name="result">转换结果</param>
@@ -3298,7 +3421,7 @@ public static partial class SafeConvert {
     /// </summary>
     private static double? ToDoubleOrNullRest<T>( T input ) {
         if ( typeof( T ) == typeof( bool? ) ) {
-            bool value = GenericTypeConverter.ToNullableBool( input ).Value;
+            bool value = GenericTypeConverter.ToNullableBool( input ).GetValueOrDefault();
             return ConvertToDouble( value );
         }
         if ( typeof( T ) == typeof( bool ) ) {
@@ -3306,35 +3429,35 @@ public static partial class SafeConvert {
             return ConvertToDouble( value );
         }
         if ( typeof( T ) == typeof( byte? ) )
-            return GenericTypeConverter.ToNullableByte( input ).Value;
+            return GenericTypeConverter.ToNullableByte( input ).GetValueOrDefault();
         if ( typeof( T ) == typeof( byte ) )
             return GenericTypeConverter.ToByte( input );
         if ( typeof( T ) == typeof( sbyte? ) )
-            return GenericTypeConverter.ToNullableSByte( input ).Value;
+            return GenericTypeConverter.ToNullableSByte( input ).GetValueOrDefault();
         if ( typeof( T ) == typeof( sbyte ) )
             return GenericTypeConverter.ToSByte( input );
         if ( typeof( T ) == typeof( short? ) )
-            return GenericTypeConverter.ToNullableShort( input ).Value;
+            return GenericTypeConverter.ToNullableShort( input ).GetValueOrDefault();
         if ( typeof( T ) == typeof( short ) )
             return GenericTypeConverter.ToShort( input );
         if ( typeof( T ) == typeof( ushort? ) )
-            return GenericTypeConverter.ToNullableUShort( input ).Value;
+            return GenericTypeConverter.ToNullableUShort( input ).GetValueOrDefault();
         if ( typeof( T ) == typeof( ushort ) )
             return GenericTypeConverter.ToUShort( input );
         if ( typeof( T ) == typeof( uint? ) )
-            return GenericTypeConverter.ToNullableUInt( input ).Value;
+            return GenericTypeConverter.ToNullableUInt( input ).GetValueOrDefault();
         if ( typeof( T ) == typeof( uint ) )
             return GenericTypeConverter.ToUInt( input );
         if ( typeof( T ) == typeof( long? ) )
-            return GenericTypeConverter.ToNullableLong( input ).Value;
+            return GenericTypeConverter.ToNullableLong( input ).GetValueOrDefault();
         if ( typeof( T ) == typeof( long ) )
             return GenericTypeConverter.ToLong( input );
         if ( typeof( T ) == typeof( ulong? ) )
-            return GenericTypeConverter.ToNullableULong( input ).Value;
+            return GenericTypeConverter.ToNullableULong( input ).GetValueOrDefault();
         if ( typeof( T ) == typeof( ulong ) )
             return GenericTypeConverter.ToULong( input );
         if ( typeof( T ) == typeof( float? ) ) {
-            float value = GenericTypeConverter.ToNullableFloat( input ).Value;
+            float value = GenericTypeConverter.ToNullableFloat( input ).GetValueOrDefault();
             return (double)value;
         }
         if ( typeof( T ) == typeof( float ) ) {
@@ -3342,7 +3465,7 @@ public static partial class SafeConvert {
             return (double)value;
         }
         if ( typeof( T ) == typeof( decimal? ) ) {
-            decimal value = GenericTypeConverter.ToNullableDecimal( input ).Value;
+            decimal value = GenericTypeConverter.ToNullableDecimal( input ).GetValueOrDefault();
             return (double)value;
         }
         if ( typeof( T ) == typeof( decimal ) ) {
@@ -3419,7 +3542,7 @@ public static partial class SafeConvert {
     /// <param name="result">转换结果</param>
     public static bool TryToDouble<T>( T input, int? digits, out double result ) {
         result = default;
-        if( default( T ) is null && EqualityComparer<T>.Default.Equals( input, default ) )
+        if( default( T ) is null && input is null )
             return false;
         double? value;
         if( typeof( T ) == typeof( double ) ) {
@@ -3432,7 +3555,7 @@ public static partial class SafeConvert {
         } else if( typeof( T ) == typeof( int ) ) {
             value = GenericTypeConverter.ToInt( input );
         } else if( typeof( T ) == typeof( int? ) ) {
-            value = GenericTypeConverter.ToNullableInt( input ).Value;
+            value = GenericTypeConverter.ToNullableInt( input ).GetValueOrDefault();
         } else if( typeof( T ) == typeof( char ) ) {
             value = ConvertToDouble( GenericTypeConverter.ToChar( input ) );
         } else if( TypeMeta<T>.IsEnum ) {
@@ -3529,7 +3652,7 @@ public static partial class SafeConvert {
     }
 
     /// <summary>
-    /// 尝试将装箱对象转换为十进制数
+    /// 转换为十进制数
     /// </summary>
     /// <param name="input">输入值</param>
     /// <param name="result">转换结果</param>
@@ -3551,7 +3674,7 @@ public static partial class SafeConvert {
     /// </summary>
     private static decimal? ToDecimalOrNullRest<T>( T input ) {
         if ( typeof( T ) == typeof( bool? ) ) {
-            bool value = GenericTypeConverter.ToNullableBool( input ).Value;
+            bool value = GenericTypeConverter.ToNullableBool( input ).GetValueOrDefault();
             return ConvertToDecimal( value );
         }
         if ( typeof( T ) == typeof( bool ) ) {
@@ -3559,35 +3682,35 @@ public static partial class SafeConvert {
             return ConvertToDecimal( value );
         }
         if ( typeof( T ) == typeof( byte? ) )
-            return GenericTypeConverter.ToNullableByte( input ).Value;
+            return GenericTypeConverter.ToNullableByte( input ).GetValueOrDefault();
         if ( typeof( T ) == typeof( byte ) )
             return GenericTypeConverter.ToByte( input );
         if ( typeof( T ) == typeof( sbyte? ) )
-            return GenericTypeConverter.ToNullableSByte( input ).Value;
+            return GenericTypeConverter.ToNullableSByte( input ).GetValueOrDefault();
         if ( typeof( T ) == typeof( sbyte ) )
             return GenericTypeConverter.ToSByte( input );
         if ( typeof( T ) == typeof( short? ) )
-            return GenericTypeConverter.ToNullableShort( input ).Value;
+            return GenericTypeConverter.ToNullableShort( input ).GetValueOrDefault();
         if ( typeof( T ) == typeof( short ) )
             return GenericTypeConverter.ToShort( input );
         if ( typeof( T ) == typeof( ushort? ) )
-            return GenericTypeConverter.ToNullableUShort( input ).Value;
+            return GenericTypeConverter.ToNullableUShort( input ).GetValueOrDefault();
         if ( typeof( T ) == typeof( ushort ) )
             return GenericTypeConverter.ToUShort( input );
         if ( typeof( T ) == typeof( uint? ) )
-            return GenericTypeConverter.ToNullableUInt( input ).Value;
+            return GenericTypeConverter.ToNullableUInt( input ).GetValueOrDefault();
         if ( typeof( T ) == typeof( uint ) )
             return GenericTypeConverter.ToUInt( input );
         if ( typeof( T ) == typeof( long? ) )
-            return GenericTypeConverter.ToNullableLong( input ).Value;
+            return GenericTypeConverter.ToNullableLong( input ).GetValueOrDefault();
         if ( typeof( T ) == typeof( long ) )
             return GenericTypeConverter.ToLong( input );
         if ( typeof( T ) == typeof( ulong? ) )
-            return GenericTypeConverter.ToNullableULong( input ).Value;
+            return GenericTypeConverter.ToNullableULong( input ).GetValueOrDefault();
         if ( typeof( T ) == typeof( ulong ) )
             return GenericTypeConverter.ToULong( input );
         if ( typeof( T ) == typeof( float? ) ) {
-            float value = GenericTypeConverter.ToNullableFloat( input ).Value;
+            float value = GenericTypeConverter.ToNullableFloat( input ).GetValueOrDefault();
             return ConvertToDecimal( value );
         }
         if ( typeof( T ) == typeof( float ) ) {
@@ -3695,7 +3818,7 @@ public static partial class SafeConvert {
     /// <param name="result">转换结果</param>
     public static bool TryToDecimal<T>( T input, int? digits, out decimal result ) {
         result = default;
-        if( default( T ) is null && EqualityComparer<T>.Default.Equals( input, default ) )
+        if( default( T ) is null && input is null )
             return false;
         decimal? value;
         if( typeof( T ) == typeof( decimal ) ) {
@@ -3706,7 +3829,7 @@ public static partial class SafeConvert {
             double number = GenericTypeConverter.ToDouble( input );
             value = ConvertToDecimal( number );
         } else if( typeof( T ) == typeof( double? ) ) {
-            double number = GenericTypeConverter.ToNullableDouble( input ).Value;
+            double number = GenericTypeConverter.ToNullableDouble( input ).GetValueOrDefault();
             value = ConvertToDecimal( number );
         } else if( typeof( T ) == typeof( string ) ) {
             string text = GenericTypeConverter.ToString( input );
@@ -3714,7 +3837,7 @@ public static partial class SafeConvert {
         } else if( typeof( T ) == typeof( int ) ) {
             value = GenericTypeConverter.ToInt( input );
         } else if( typeof( T ) == typeof( int? ) ) {
-            value = GenericTypeConverter.ToNullableInt( input ).Value;
+            value = GenericTypeConverter.ToNullableInt( input ).GetValueOrDefault();
         } else if( typeof( T ) == typeof( char ) ) {
             value = ConvertToDecimal( GenericTypeConverter.ToChar( input ) );
         } else if( TypeMeta<T>.IsEnum ) {
@@ -3809,7 +3932,7 @@ public static partial class SafeConvert {
     [EnumParse]
     public static bool TryToDateTime<T>( T input, out DateTime result ) {
         result = default;
-        if( default( T ) is null && EqualityComparer<T>.Default.Equals( input, default ) )
+        if( default( T ) is null && input is null )
             return false;
         if( typeof( T ) == typeof( DateTime ) )
             return TryAssignValue( (DateTime?)(GenericTypeConverter.ToDateTime( input )), out result );
@@ -3822,15 +3945,15 @@ public static partial class SafeConvert {
         if( typeof( T ) == typeof( long ) )
             return TryAssignValue( (DateTime?)(ConvertToDateTime( GenericTypeConverter.ToLong( input ) )), out result );
         if( typeof( T ) == typeof( long? ) )
-            return TryAssignValue( (DateTime?)(ConvertToDateTime( GenericTypeConverter.ToNullableLong( input ).Value )), out result );
+            return TryAssignValue( (DateTime?)(ConvertToDateTime( GenericTypeConverter.ToNullableLong( input ).GetValueOrDefault() )), out result );
         if( typeof( T ) == typeof( int ) )
             return TryAssignValue( (DateTime?)(ConvertToDateTime( GenericTypeConverter.ToInt( input ) )), out result );
         if( typeof( T ) == typeof( int? ) )
-            return TryAssignValue( (DateTime?)(ConvertToDateTime( GenericTypeConverter.ToNullableInt( input ).Value )), out result );
+            return TryAssignValue( (DateTime?)(ConvertToDateTime( GenericTypeConverter.ToNullableInt( input ).GetValueOrDefault() )), out result );
         if( typeof( T ) == typeof( uint ) )
             return TryAssignValue( (DateTime?)(ConvertToDateTime( GenericTypeConverter.ToUInt( input ) )), out result );
         if( typeof( T ) == typeof( uint? ) )
-            return TryAssignValue( (DateTime?)(ConvertToDateTime( GenericTypeConverter.ToNullableUInt( input ).Value )), out result );
+            return TryAssignValue( (DateTime?)(ConvertToDateTime( GenericTypeConverter.ToNullableUInt( input ).GetValueOrDefault() )), out result );
         if( typeof( T ) == typeof( char ) )
             return TryAssignValue( (DateTime?)(ConvertToDateTime( (long)GenericTypeConverter.ToChar( input ) )), out result );
         if( typeof( T ) == typeof( DateTimeOffset ) || typeof( T ) == typeof( DateOnly ) )
@@ -3845,7 +3968,7 @@ public static partial class SafeConvert {
     }
 
     /// <summary>
-    /// 尝试将装箱对象转换为日期时间
+    /// 转换为日期时间
     /// </summary>
     /// <param name="input">输入值</param>
     /// <param name="result">转换结果</param>
@@ -3894,7 +4017,7 @@ public static partial class SafeConvert {
         if ( typeof( T ) == typeof( ulong ) )
             return ConvertToDateTime( GenericTypeConverter.ToULong( input ) );
         if ( typeof( T ) == typeof( ulong? ) )
-            return ConvertToDateTime( GenericTypeConverter.ToNullableULong( input ).Value );
+            return ConvertToDateTime( GenericTypeConverter.ToNullableULong( input ).GetValueOrDefault() );
         return null;
     }
 
@@ -3943,7 +4066,7 @@ public static partial class SafeConvert {
     [EnumParse]
     public static bool TryToGuid<T>( T input, out Guid result ) {
         result = default;
-        if( default( T ) is null && EqualityComparer<T>.Default.Equals( input, default ) )
+        if( default( T ) is null && input is null )
             return false;
         if( typeof( T ) == typeof( Guid ) )
             return TryAssignValue( (Guid?)(GenericTypeConverter.ToGuid( input )), out result );
@@ -3969,7 +4092,7 @@ public static partial class SafeConvert {
     }
 
     /// <summary>
-    /// 尝试将装箱对象转换为Guid
+    /// 转换为Guid
     /// </summary>
     /// <param name="input">输入值</param>
     /// <param name="result">转换结果</param>
@@ -4050,7 +4173,7 @@ public static partial class SafeConvert {
     }
 
     /// <summary>
-    /// 尝试将装箱对象转换为时间跨度
+    /// 转换为时间跨度
     /// </summary>
     /// <param name="input">输入值</param>
     /// <param name="result">转换结果</param>
@@ -4116,7 +4239,7 @@ public static partial class SafeConvert {
     }
 
     /// <summary>
-    /// 尝试将装箱对象转换为带偏移时间
+    /// 转换为带偏移时间
     /// </summary>
     /// <param name="input">输入值</param>
     /// <param name="result">转换结果</param>
@@ -4179,7 +4302,7 @@ public static partial class SafeConvert {
     }
 
     /// <summary>
-    /// 尝试将装箱对象转换为日期
+    /// 转换为日期
     /// </summary>
     /// <param name="input">输入值</param>
     /// <param name="result">转换结果</param>
@@ -4249,7 +4372,7 @@ public static partial class SafeConvert {
     }
 
     /// <summary>
-    /// 尝试将装箱对象转换为时间
+    /// 转换为时间
     /// </summary>
     /// <param name="input">输入值</param>
     /// <param name="result">转换结果</param>
@@ -4311,7 +4434,7 @@ public static partial class SafeConvert {
     }
 
     /// <summary>
-    /// 尝试将装箱对象转换为字符
+    /// 转换为字符
     /// </summary>
     /// <param name="input">输入值</param>
     /// <param name="result">转换结果</param>
@@ -4373,7 +4496,7 @@ public static partial class SafeConvert {
     /// 按输入类型写出字节数组
     /// </summary>
     private static byte[] ToBytesCore<T>( T input, bool isLittleEndian ) {
-        if( default( T ) is null && EqualityComparer<T>.Default.Equals( input, default ) )
+        if( default( T ) is null && input is null )
             return null;
         if( typeof( T ) == typeof( byte[] ) )
             return GenericTypeConverter.ToByteArray( input );

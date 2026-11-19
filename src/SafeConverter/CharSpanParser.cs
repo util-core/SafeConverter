@@ -329,14 +329,15 @@ public static class CharSpanParser {
     }
 
     /// <summary>
-    /// 解析为可空 int
+    /// 解析为 int,自动清理输入
     /// </summary>
     /// <param name="input">输入值</param>
-    internal static int? ParseInt32OrNull( ReadOnlySpan<char> input ) {
+    /// <param name="result">解析结果</param>
+    internal static bool TryParseInt32( ReadOnlySpan<char> input, out int result ) {
+        result = default;
         if ( input.IsEmpty )
-            return null;
-        input = SpanCleaner.Clean( input );
-        return TryParseInt32( input, out int result ) ? result : null;
+            return false;
+        return TryParseInt32( SpanCleaner.Clean( input ), out result, true );
     }
 
     /// <summary>

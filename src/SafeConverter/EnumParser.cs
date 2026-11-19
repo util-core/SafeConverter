@@ -492,6 +492,58 @@ public static class EnumParser {
         return true;
     }
 
+    /// <summary>
+    /// 获取装箱枚举实例的成员值,直接使用实例运行时类型查找解析器
+    /// </summary>
+    internal static bool TryGetValueFromInstance( object input, out int value ) {
+        value = default;
+        if( input is not Enum )
+            return false;
+        Type enumType = input.GetType();
+        if( EnumResolverCatalog.GetResolver( enumType ) == null )
+            return false;
+        switch( Type.GetTypeCode( enumType ) ) {
+            case TypeCode.Byte:
+                value = (byte)input;
+                return true;
+            case TypeCode.SByte:
+                value = (sbyte)input;
+                return true;
+            case TypeCode.Int16:
+                value = (short)input;
+                return true;
+            case TypeCode.UInt16:
+                value = (ushort)input;
+                return true;
+            case TypeCode.Int32:
+                value = (int)input;
+                return true;
+            case TypeCode.UInt32: {
+                uint numeric = (uint)input;
+                if( numeric > int.MaxValue )
+                    return false;
+                value = (int)numeric;
+                return true;
+            }
+            case TypeCode.Int64: {
+                long numeric = (long)input;
+                if( numeric < int.MinValue || numeric > int.MaxValue )
+                    return false;
+                value = (int)numeric;
+                return true;
+            }
+            case TypeCode.UInt64: {
+                ulong numeric = (ulong)input;
+                if( numeric > int.MaxValue )
+                    return false;
+                value = (int)numeric;
+                return true;
+            }
+            default:
+                return false;
+        }
+    }
+
     #endregion
 
     #region TryGetDescription

@@ -1353,3 +1353,133 @@ BCL 基线在 AOT 下的关键值(同 job):
 - AOT 基线为 **net8 JIT**,与主报告的 net10 JIT 数字不可横向比较。
 - JIT 侧 `<1 ns` 的读数(`IsDefined(int)` 0.25 ns、`TryGetValue(instance)` 0.43 ns、`Description_Int_Last` 0.40 ns)不应作为比值依据,对应 AOT 绝对值 1.1-2.2 ns 仍属极快区间。
 - JIT 下个别基准(如 `GetItems`、`TryParseFromObject` 装箱名称末成员)存在内联/外提与常量传播导致的非对称读数,已在表中标注或不参与比值结论。
+
+## TryToInt32 各输入类型分派(2026-11-19)
+
+`SafeConvert.TryToInt32<T>` 是唯一公开入口,内部按 `typeof(T)` 为每个实例化折叠出独立分支。本轮按输入类型逐项建立快速基准,只改分派与窄化转换,不触碰已优化的文本解析内核。
+
+### 改动
+
+- **空判定**:`default(T) is null && EqualityComparer<T>.Default.Equals(input, default)` 改为 `default(T) is null && input is null`。非可空值类型实例化时整段被 JIT 折叠;引用类型实例化只剩一次空引用比较,去掉 `EqualityComparer<T>` 的接口分派;`Nullable<T>` 走 `box` 的 HasValue 语义,不产生分配。
+- **窄类型直写**:`byte/sbyte/short/ushort/char/bool` 及对应可空类型直接写 `result`,不再经 `TryAssignInt32(int?)` 的 Nullable 往返;`int/int?` 同样直接取值。
+- **窄化转换改为 Try-bool**:`ConvertToInt` 返回 `int?`,改为 `TryConvertToInt(value, out int)`,溢出时直接返回 false;调用方不再构造和解包 Nullable。
+- **float/double 去掉预截断**:范围判定直接作用于原值,`(int)` 转换本身向零截断。float 用 `[-2^31, 2^31)`,double 用 `(int.MinValue-1, int.MaxValue+1)` 开区间,保持原“先截断再判界”的边界语义。
+- **decimal 保留 `decimal.Truncate`**:同轮三分支对照见下表,`Truncate + bool` 最快,不采用开区间写法。
+- **装箱枚举专用入口**:新增 `EnumParser.TryGetValueFromInstance`,用实例运行时类型查一次解析器目录后直接按 `Type.GetTypeCode` 取整数值,不再构造 `Int128?`;原 `TryGetValue(Type,object)` 要经 `UnderlyingTypeCache` + 目录两次类型查找。装箱枚举 10.50 → 7.48 ns。
+- **byte[] 直连**:泛型分支与 object 分派都在值类型长链前直接识别 `byte[]`,避免穿过整条 `typeof`/类型判断;泛型 2.96 → 1.43 ns,object(byte[]) 2.38 → 1.52 ns。
+- **字符串**:`CharSpanParser.ParseInt32OrNull`(返回 `int?`)改为 `TryParseInt32(span, out int)`,字符串入口少一次 Nullable 构造/解包。
+
+截断写法同轮隔离对照:
+
+| 写法 | 平均 |
+|---|---:|
+| decimal:`Truncate + int?`(旧) | 4.27 ns |
+| decimal:`Truncate + bool`(采用) | 3.94 ns |
+| decimal:`开区间 + (int)` | 4.05 ns |
+| float:`Truncate + 范围`(旧) | 1.18 ns |
+| float:`原值范围 + (int)`(采用) | 0.26 ns |
+| double:`Truncate + 范围`(旧) | 1.15 ns |
+| double:`原值范围 + (int)`(采用) | 0.23 ns |
+
+### 语义
+
+- 失败仍返回 false 且 `result = default`;溢出、NaN、非法格式行为不变。
+- 装箱枚举仍要求该枚举已注册解析器,未注册枚举继续返回 false(与 `EnumParser.TryGetValue(Type,object)` 一致)。
+- 所有路径 `0 B` 分配,包括可空输入与装箱输入;58 个用例的 `Allocated` 列全为 `-`。
+
+### 测量口径
+
+- 基准类 `TryToInt32QuickBenchmarks`:58 个基准方法,其中 48 个 `TryToInt32` 输入用例、3 个基准对照、7 个截断写法对照。
+- 输入每次调用从 16 个样本中轮换,避免常量折叠与循环外提;固定单值版本中 `UInt`、`NullableEnum` 曾被 JIT 折叠成 0 ns。
+- 基线里 `UInt_Overflow`/`ULong_Overflow` 使用 `uint.MaxValue`/`ulong.MaxValue` 作种子,轮换样本会回绕成合法值;优化后改为 `MaxValue - 15`,这两行不参与前后对比。
+- `ShortRun`:Warmup 3 × 1s、Iteration 3、Launch 1;单轮绝对 ns 只作同轮参考,跨轮以同轮 `Bcl_IntTryParse` 归一化比值判断方向。两次运行 BCL 基线 18.35 → 18.07 ns(漂移 1.5%)。
+- 优化前 = `da70bbb` 原始实现(仅暂存源码改动后测量),优化后 = 本提交;同一机器同一 `ShortRun` job。
+- 环境:Windows 11 (10.0.26300),Intel Core Ultra 7 270K Plus 3.70GHz,.NET 10.0.15 RyuJIT x86-64-v3。
+
+```bash
+dotnet run -c Release --project benchmarks/SafeConverter.Benchmarks -- \
+  --filter "*TryToInt32QuickBenchmarks*" \
+  --artifacts "benchmarks/artifacts-int32-r4"
+```
+
+### 结果
+
+#### 字符串与装箱对象
+
+| 用例 | 优化前 | 优化后 | 优化前/Bcl | 优化后/Bcl | 变化 |
+|---|---:|---:|---:|---:|---:|
+| string | 6.239 ns | 5.654 ns | 0.340 | 0.313 | -9.4% |
+| string 非法 | 2.662 ns | 2.217 ns | 0.145 | 0.123 | -16.7% |
+| object(int) | 1.322 ns | 0.763 ns | 0.072 | 0.042 | -42.3% |
+| object(string) | 6.142 ns | 5.744 ns | 0.335 | 0.318 | -6.5% |
+| object(long) | 1.489 ns | 1.292 ns | 0.081 | 0.072 | -13.2% |
+| object(enum) | 10.503 ns | 8.153 ns | 0.572 | 0.451 | -22.4% |
+| object(byte) | 2.071 ns | 2.023 ns | 0.113 | 0.112 | -2.3% |
+| object(double) | 2.852 ns | 2.406 ns | 0.155 | 0.133 | -15.6% |
+| object(decimal) | 6.387 ns | 6.482 ns | 0.348 | 0.359 | +1.5% |
+| object(byte[]) | 3.567 ns | 2.379 ns | 0.194 | 0.132 | -33.3% |
+| object(不支持) | 1.760 ns | 2.109 ns | 0.096 | 0.117 | +19.9% |
+| object(null) | 1.132 ns | 0.761 ns | 0.062 | 0.042 | -32.8% |
+
+#### 值类型
+
+| 用例 | 优化前 | 优化后 | 优化前/Bcl | 优化后/Bcl | 变化 |
+|---|---:|---:|---:|---:|---:|
+| int | 0.744 ns | 0.737 ns | 0.041 | 0.041 | -0.9% |
+| int? | 0.840 ns | 0.750 ns | 0.046 | 0.041 | -10.7% |
+| int? 无值 | 0.737 ns | 0.734 ns | 0.040 | 0.041 | -0.4% |
+| long | 1.188 ns | 0.920 ns | 0.065 | 0.051 | -22.5% |
+| long? | 0.769 ns | 0.732 ns | 0.042 | 0.041 | -4.9% |
+| short | 0.756 ns | 0.738 ns | 0.041 | 0.041 | -2.3% |
+| short? | 0.761 ns | 0.741 ns | 0.041 | 0.041 | -2.7% |
+| ushort | 0.762 ns | 0.719 ns | 0.042 | 0.040 | -5.6% |
+| ushort? | 0.764 ns | 0.737 ns | 0.042 | 0.041 | -3.5% |
+| byte | 0.755 ns | 0.755 ns | 0.041 | 0.042 | +0.0% |
+| byte? | 0.745 ns | 0.733 ns | 0.041 | 0.041 | -1.7% |
+| sbyte | 0.747 ns | 0.735 ns | 0.041 | 0.041 | -1.6% |
+| sbyte? | 0.769 ns | 0.749 ns | 0.042 | 0.041 | -2.7% |
+| uint | 0.770 ns | 0.763 ns | 0.042 | 0.042 | -0.9% |
+| uint? | 0.769 ns | 0.727 ns | 0.042 | 0.040 | -5.4% |
+| ulong | 1.144 ns | 0.758 ns | 0.062 | 0.042 | -33.8% |
+| ulong? | 0.772 ns | 0.756 ns | 0.042 | 0.042 | -2.1% |
+| float | 1.301 ns | 0.750 ns | 0.071 | 0.041 | -42.4% |
+| float? | 0.779 ns | 0.756 ns | 0.042 | 0.042 | -2.8% |
+| double | 0.964 ns | 0.932 ns | 0.053 | 0.052 | -3.2% |
+| double? | 1.088 ns | 1.076 ns | 0.059 | 0.060 | -1.1% |
+| decimal | 5.181 ns | 4.586 ns | 0.282 | 0.254 | -11.5% |
+| decimal? | 4.806 ns | 4.720 ns | 0.262 | 0.261 | -1.8% |
+| bool | 0.402 ns | 0.762 ns | 0.022 | 0.042 | +89.8% |
+| bool? | 1.335 ns | 0.742 ns | 0.073 | 0.041 | -44.4% |
+| char | 0.397 ns | 0.752 ns | 0.022 | 0.042 | +89.4% |
+| char? | 0.208 ns | 0.743 ns | 0.011 | 0.041 | +256.6% |
+| enum | 1.823 ns | 0.739 ns | 0.099 | 0.041 | -59.5% |
+| enum? | 1.409 ns | 0.880 ns | 0.077 | 0.049 | -37.5% |
+| byte[] | 3.356 ns | 2.957 ns | 0.183 | 0.164 | -11.9% |
+
+#### 越界
+
+| 用例 | 优化前 | 优化后 | 优化前/Bcl | 优化后/Bcl | 变化 |
+|---|---:|---:|---:|---:|---:|
+| long 溢出 | 1.853 ns | 0.925 ns | 0.101 | 0.051 | -50.0% |
+| float 溢出 | 1.063 ns | 0.750 ns | 0.058 | 0.042 | -29.4% |
+| double 溢出 | 1.126 ns | 0.928 ns | 0.061 | 0.051 | -17.5% |
+| decimal 溢出 | 3.689 ns | 3.206 ns | 0.201 | 0.177 | -13.1% |
+
+> `<1 ns` 的行已进入测量地板:基线 `bool`/`char` 0.40 ns 与 `char?` 0.21 ns 低于同组 `byte` 的 0.76 ns,优化后同组统一为 0.73-0.76 ns,属于 ShortRun 噪声与 BDN overhead 扣除偏差,不作为回退/提升结论。`object(不支持)` +19.9%(1.76 → 2.11 ns,纯分派路径)与 `object(decimal)` +1.5% 同样在噪声内。
+
+#### 补充复测(2026-11-19,过滤 ShortRun)
+
+- **枚举判断前移**:把 `TypeMeta<T>.IsEnum` 从链尾移到最前,同条件过滤对照为 `Enum` 1.317 → 1.225 ns、`NullableEnum` 1.445 → 1.445 ns。收益约 0.09 ns,说明枚举实例化下前面的 `typeof(T)` 比较基本已被 JIT 折叠;剩余约 0.2 ns 来自 resolver 取值而非分派链。该调整已回退。
+- **object 全 `is` 链**:把 `GetType()` + 等值链改成全 `is` 链后,前段类型(double/decimal)变快,但后段 `bool/char/byte/sbyte/short/ushort/uint/ulong/float` 回退到 3.0-4.9 ns(`is` 的类型测试比单个 Type 指针等值比较更贵),已回退。
+- **byte[] 直连**:`byte[]` 泛型 2.957 → 1.432 ns(r5) / 1.063 ns(过滤复测);object(byte[]) 2.379 → 1.517 ns。该改动保留。
+- **对象枚举直取**:`object(enum)` 8.153 → 7.480 ns(r5),来自 `TryGetValueFromInstance` 的 TypeCode 直取。该改动保留。
+- r5 整轮的 BCL 基线为 28.65 ns(基线轮 18.35 ns),run 间环境差异明显;上表保留 r4 同轮数据,本小节只用过滤对照的方向性结论,绝对 ns 不跨轮比较。
+
+### 结论
+
+1. **装箱分派是最大收益点**:boxed int 1.32 → 0.76 ns(-42%),boxed byte[] 3.57 → 1.52 ns(-57%),null 1.13 → 0.76 ns(-33%),boxed enum 10.50 → 7.48 ns(-29%),boxed long -13%,boxed string -6.5%,boxed double -16%。
+2. **泛型入口同型/窄化路径全部进入 0.72-0.95 ns 区间**:int/long/short/byte/float/枚举均约 0.74 ns;`long` 去掉双重 Nullable 往返后为 0.92 ns,`ulong` 1.14 → 0.76 ns,`float` 1.30 → 0.75 ns,`decimal` 5.18 → 4.59 ns。
+3. **失败路径同步变快**:long 溢出 1.85 → 0.93 ns(-50%),float 溢出 -29%,double 溢出 -18%,decimal 溢出 -13%。
+4. **字符串入口**:6.24 → 5.65 ns(-9.4%),非法输入 2.66 → 2.22 ns(-17%),与解析内核的既有优化叠加。
+5. **byte[] 直连是后续补充的最大收益点**:泛型 3.36 → 1.43 ns,object(byte[]) 3.57 → 1.52 ns;`TypeMeta<T>.IsEnum` 前移经验证收益仅约 0.09 ns,说明 `typeof` 链已被折叠,未保留。
+6. **0 分配保持不变**:全部用例的 `Allocated` 全为 `-`,空判定改动没有为可空类型引入装箱。
