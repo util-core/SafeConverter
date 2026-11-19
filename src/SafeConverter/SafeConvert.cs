@@ -4053,6 +4053,7 @@ public static partial class SafeConvert {
             return BufferConvert.ReadDateTimeOrNull( (byte[])input );
         return null;
     }
+
     #endregion
 
     #region TryToGuid
@@ -4150,7 +4151,7 @@ public static partial class SafeConvert {
     public static bool TryToTimeSpan<T>( T input, out TimeSpan result ) {
         result = default;
         if( typeof( T ) == typeof( string ) ) {
-            return TryToTimeSpan( GenericTypeConverter.ToString( input ), out result );
+            return TryToTimeSpan( (string)(object)input, out result );
         }
         if( typeof( T ) == typeof( TimeSpan ) ) {
             result = GenericTypeConverter.ToTimeSpan( input );
@@ -4485,11 +4486,37 @@ public static partial class SafeConvert {
     /// <param name="isLittleEndian">是否小端序</param>
     /// <param name="result">转换结果</param>
     [EnumParse]
+    [MethodImpl( MethodImplOptions.AggressiveInlining )]
     public static bool TryToBytes<T>( T input, bool isLittleEndian, out byte[] result ) {
-        result = ToBytesCore( input, isLittleEndian );
-        if( result == null )
+        result = null;
+        if( default( T ) is null && input is null )
             return false;
-        return true;
+        if( typeof( T ) == typeof( byte[] ) ) {
+            result = GenericTypeConverter.ToByteArray( input );
+            return result != null;
+        }
+        if( typeof( T ) == typeof( int ) ) {
+            result = BufferConvert.ToBytes( GenericTypeConverter.ToInt( input ), isLittleEndian );
+            return true;
+        }
+        if( typeof( T ) == typeof( long ) ) {
+            result = BufferConvert.ToBytes( GenericTypeConverter.ToLong( input ), isLittleEndian );
+            return true;
+        }
+        if( typeof( T ) == typeof( bool ) ) {
+            result = BufferConvert.ToBytes( GenericTypeConverter.ToBool( input ) );
+            return true;
+        }
+        if( typeof( T ) == typeof( byte ) ) {
+            result = BufferConvert.ToBytes( GenericTypeConverter.ToByte( input ) );
+            return true;
+        }
+        if( typeof( T ) == typeof( string ) ) {
+            result = BufferConvert.ToBytes( GenericTypeConverter.ToString( input ) );
+            return result != null;
+        }
+        result = ToBytesCore( input, isLittleEndian );
+        return result != null;
     }
 
     /// <summary>
