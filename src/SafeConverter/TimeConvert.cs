@@ -53,7 +53,7 @@ public static class TimeConvert {
     /// 标准化日期
     /// </summary>
     /// <param name="date">日期</param>
-    /// <param name="options">转换选项,null 时使用静态默认值</param>
+    /// <param name="options">转换选项</param>
     public static DateTime? Normalize( DateTime? date, TimeConvertOptions options ) {
         if( date == null )
             return null;
@@ -107,7 +107,7 @@ public static class TimeConvert {
     /// 标准化日期,使用调用方提供的选项
     /// </summary>
     /// <param name="date">日期</param>
-    /// <param name="options">转换选项,null 时使用静态默认值</param>
+    /// <param name="options">转换选项</param>
     public static DateTime Normalize( DateTime date, TimeConvertOptions options ) {
         return NormalizeCore( date, options );
     }
@@ -121,10 +121,10 @@ public static class TimeConvert {
     }
 
     /// <summary>
-    /// 标准化带偏移时间,使用调用方提供的选项
+    /// 标准化带偏移时间
     /// </summary>
     /// <param name="offsetTime">带偏移时间</param>
-    /// <param name="options">转换选项,null 时使用静态默认值</param>
+    /// <param name="options">转换选项</param>
     public static DateTimeOffset? Normalize( DateTimeOffset? offsetTime, TimeConvertOptions options ) {
         if( offsetTime == null )
             return null;
@@ -140,10 +140,10 @@ public static class TimeConvert {
     }
 
     /// <summary>
-    /// 标准化带偏移时间,使用调用方提供的选项
+    /// 标准化带偏移时间
     /// </summary>
     /// <param name="offsetTime">带偏移时间</param>
-    /// <param name="options">转换选项,null 时使用静态默认值</param>
+    /// <param name="options">转换选项</param>
     public static DateTimeOffset Normalize( DateTimeOffset offsetTime, TimeConvertOptions options ) {
         if( options?.IsUseUtc ?? IsUseUtc )
             return offsetTime.ToUniversalTime();
@@ -155,7 +155,7 @@ public static class TimeConvert {
     #region TryNormalizeLocal
 
     /// <summary>
-    /// 按本地时间语义标准化日期时间,无偏移信息时与 DateTimeOffset 的本地假设一致
+    /// 按本地时间语义标准化日期时间
     /// </summary>
     /// <param name="dateTime">未指定时区的日期时间</param>
     /// <param name="result">标准化结果</param>

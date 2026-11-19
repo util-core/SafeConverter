@@ -278,169 +278,6 @@ public static partial class SafeConvert {
     }
 
     /// <summary>
-    /// 尝试转换字符跨度为目标类型,按目标类型转发到具名入口
-    /// </summary>
-    /// <typeparam name="T">目标类型</typeparam>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryTo<T>( ReadOnlySpan<char> input, out T result ) {
-        Type targetType = typeof( T );
-        if( targetType == typeof( bool ) ) {
-            if( TryToBool( input, out bool value ) == false ) {
-                result = default;
-                return false;
-            }
-            result = (T)(object)value;
-            return true;
-        }
-        if( targetType == typeof( byte ) ) {
-            if( TryToByte( input, out byte value ) == false ) {
-                result = default;
-                return false;
-            }
-            result = (T)(object)value;
-            return true;
-        }
-        if( targetType == typeof( sbyte ) ) {
-            if( TryToSByte( input, out sbyte value ) == false ) {
-                result = default;
-                return false;
-            }
-            result = (T)(object)value;
-            return true;
-        }
-        if( targetType == typeof( short ) ) {
-            if( TryToInt16( input, out short value ) == false ) {
-                result = default;
-                return false;
-            }
-            result = (T)(object)value;
-            return true;
-        }
-        if( targetType == typeof( ushort ) ) {
-            if( TryToUInt16( input, out ushort value ) == false ) {
-                result = default;
-                return false;
-            }
-            result = (T)(object)value;
-            return true;
-        }
-        if( targetType == typeof( int ) ) {
-            if( TryToInt32( input, out int value ) == false ) {
-                result = default;
-                return false;
-            }
-            result = (T)(object)value;
-            return true;
-        }
-        if( targetType == typeof( uint ) ) {
-            if( TryToUInt32( input, out uint value ) == false ) {
-                result = default;
-                return false;
-            }
-            result = (T)(object)value;
-            return true;
-        }
-        if( targetType == typeof( long ) ) {
-            if( TryToInt64( input, out long value ) == false ) {
-                result = default;
-                return false;
-            }
-            result = (T)(object)value;
-            return true;
-        }
-        if( targetType == typeof( ulong ) ) {
-            if( TryToUInt64( input, out ulong value ) == false ) {
-                result = default;
-                return false;
-            }
-            result = (T)(object)value;
-            return true;
-        }
-        if( targetType == typeof( float ) ) {
-            if( TryToSingle( input, out float value ) == false ) {
-                result = default;
-                return false;
-            }
-            result = (T)(object)value;
-            return true;
-        }
-        if( targetType == typeof( double ) ) {
-            if( TryToDouble( input, out double value ) == false ) {
-                result = default;
-                return false;
-            }
-            result = (T)(object)value;
-            return true;
-        }
-        if( targetType == typeof( decimal ) ) {
-            if( TryToDecimal( input, out decimal value ) == false ) {
-                result = default;
-                return false;
-            }
-            result = (T)(object)value;
-            return true;
-        }
-        if( targetType == typeof( DateTime ) ) {
-            if( TryToDateTime( input, out DateTime value ) == false ) {
-                result = default;
-                return false;
-            }
-            result = (T)(object)value;
-            return true;
-        }
-        if( targetType == typeof( Guid ) ) {
-            if( TryToGuid( input, out Guid value ) == false ) {
-                result = default;
-                return false;
-            }
-            result = (T)(object)value;
-            return true;
-        }
-        if( targetType == typeof( TimeSpan ) ) {
-            if( TryToTimeSpan( input, out TimeSpan value ) == false ) {
-                result = default;
-                return false;
-            }
-            result = (T)(object)value;
-            return true;
-        }
-        if( targetType == typeof( DateTimeOffset ) ) {
-            if( TryToDateTimeOffset( input, out DateTimeOffset value ) == false ) {
-                result = default;
-                return false;
-            }
-            result = (T)(object)value;
-            return true;
-        }
-        if( targetType == typeof( DateOnly ) ) {
-            if( TryToDateOnly( input, out DateOnly value ) == false ) {
-                result = default;
-                return false;
-            }
-            result = (T)(object)value;
-            return true;
-        }
-        if( targetType == typeof( TimeOnly ) ) {
-            if( TryToTimeOnly( input, out TimeOnly value ) == false ) {
-                result = default;
-                return false;
-            }
-            result = (T)(object)value;
-            return true;
-        }
-        if( targetType == typeof( char ) ) {
-            if( TryToChar( input, out char value ) == false ) {
-                result = default;
-                return false;
-            }
-            result = (T)(object)value;
-            return true;
-        }
-        return CharSpanParser.TryParse<T>( input, out result );
-    }
-
-    /// <summary>
     /// 尝试转换任意输入为目标类型,复用对象分派
     /// </summary>
     /// <typeparam name="TInput">输入类型</typeparam>
@@ -603,24 +440,13 @@ public static partial class SafeConvert {
     }
 
     /// <summary>
-    /// 尝试将二进制字节跨度读取为目标类型
-    /// </summary>
-    /// <typeparam name="T">目标类型</typeparam>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryTo<T>( ReadOnlySpan<byte> input, out T result ) {
-        return TryTo<T>( input, true, out result );
-    }
-
-    /// <summary>
     /// 尝试将二进制字节跨度按端序读取为目标类型
     /// </summary>
     /// <typeparam name="T">目标类型</typeparam>
     /// <param name="input">输入值</param>
     /// <param name="isLittleEndian">是否小端序</param>
     /// <param name="result">转换结果</param>
-    [EnumParse]
-    public static bool TryTo<T>( ReadOnlySpan<byte> input, bool isLittleEndian, out T result ) {
+    private static bool TryToBinary<T>( ReadOnlySpan<byte> input, bool isLittleEndian, out T result ) {
         Type targetType = typeof( T );
         if( targetType == typeof( bool ) ) {
             result = GenericTypeConverter.FromBool<T>( BufferConvert.ReadBoolOrNull( input ) ?? false );
@@ -794,7 +620,7 @@ public static partial class SafeConvert {
             result = (T)(object)input;
             return true;
         }
-        return TryTo<T>( input.AsSpan(), isLittleEndian, out result );
+        return TryToBinary<T>( input.AsSpan(), isLittleEndian, out result );
     }
 
     #endregion
@@ -802,7 +628,7 @@ public static partial class SafeConvert {
     #region TryToInt32
 
     /// <summary>
-    /// 尝试将泛型输入转换为 32 位有符号整数
+    /// 转换为 32 位有符号整数
     /// </summary>
     /// <typeparam name="T">输入类型</typeparam>
     /// <param name="input">输入值</param>
@@ -938,35 +764,7 @@ public static partial class SafeConvert {
             result = default;
             return false;
         }
-        return TryToInt32( input.AsSpan(), out result );
-    }
-
-    /// <summary>
-    /// 尝试将字符跨度转换为 32 位有符号整数
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToInt32( ReadOnlySpan<char> input, out int result ) {
-        return TryAssignInt32( CharSpanParser.ParseInt32OrNull( input ), out result );
-    }
-
-    /// <summary>
-    /// 尝试将二进制字节跨度按端序读取为 32 位有符号整数
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="isLittleEndian">是否小端序</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToInt32( ReadOnlySpan<byte> input, bool isLittleEndian, out int result ) {
-        return TryAssignInt32( BufferConvert.ReadInt32OrNull( input, isLittleEndian ), out result );
-    }
-
-    /// <summary>
-    /// 尝试将 UTF-8 文本字节跨度解析为 32 位有符号整数
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToInt32FromUtf8( ReadOnlySpan<byte> input, out int result ) {
-        return ByteSpanParser.TryParse<int>( input, out result );
+        return TryAssignInt32( CharSpanParser.ParseInt32OrNull( input.AsSpan() ), out result );
     }
 
     /// <summary>
@@ -1045,7 +843,7 @@ public static partial class SafeConvert {
     #region TryToBool
 
     /// <summary>
-    /// 尝试将泛型输入转换为布尔值
+    /// 转换为布尔值
     /// </summary>
     /// <typeparam name="T">输入类型</typeparam>
     /// <param name="input">输入值</param>
@@ -1118,32 +916,11 @@ public static partial class SafeConvert {
     }
 
     /// <summary>
-    /// 尝试将字符跨度转换为布尔值
+    /// 解析指定类型,失败返回默认值
     /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToBool( ReadOnlySpan<char> input, out bool result ) {
-        result = default;
-        return TryAssignValue( (bool?)(CharSpanParser.TryParse<bool>( input, out bool parsed ) ? parsed : null), out result );
-    }
-
-    /// <summary>
-    /// 尝试从二进制字节跨度读取布尔值
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToBool( ReadOnlySpan<byte> input, out bool result ) {
-        result = default;
-        return TryAssignValue( (bool?)(BufferConvert.ReadBoolOrNull( input )), out result );
-    }
-
-    /// <summary>
-    /// 尝试将 UTF-8 文本字节跨度解析为布尔值
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToBoolFromUtf8( ReadOnlySpan<byte> input, out bool result ) {
-        return ByteSpanParser.TryParse<bool>( input, out result );
+    private static T ParseOrDefault<T>( ReadOnlySpan<char> input ) {
+        CharSpanParser.TryParse<T>( input, out var result );
+        return result;
     }
 
     /// <summary>
@@ -1268,7 +1045,7 @@ public static partial class SafeConvert {
     #region TryToByte
 
     /// <summary>
-    /// 尝试将泛型输入转换为字节
+    /// 转换为字节
     /// </summary>
     /// <typeparam name="T">输入类型</typeparam>
     /// <param name="input">输入值</param>
@@ -1352,35 +1129,6 @@ public static partial class SafeConvert {
         if( input == null )
             return false;
         return TryAssignValue( (byte?)(CharSpanParser.TryParse<byte>( input, out byte parsed ) ? parsed : null), out result );
-    }
-
-    /// <summary>
-    /// 尝试将字符跨度转换为字节
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToByte( ReadOnlySpan<char> input, out byte result ) {
-        result = default;
-        return TryAssignValue( (byte?)(CharSpanParser.TryParse<byte>( input, out byte parsed ) ? parsed : null), out result );
-    }
-
-    /// <summary>
-    /// 尝试从二进制字节跨度读取字节
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToByte( ReadOnlySpan<byte> input, out byte result ) {
-        result = default;
-        return TryAssignValue( (byte?)(BufferConvert.ReadByteOrNull( input )), out result );
-    }
-
-    /// <summary>
-    /// 尝试将 UTF-8 文本字节跨度解析为字节
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToByteFromUtf8( ReadOnlySpan<byte> input, out byte result ) {
-        return ByteSpanParser.TryParse<byte>( input, out result );
     }
 
     /// <summary>
@@ -1614,7 +1362,7 @@ public static partial class SafeConvert {
     #region TryToSByte
 
     /// <summary>
-    /// 尝试将泛型输入转换为有符号字节
+    /// 转换为有符号字节
     /// </summary>
     /// <typeparam name="T">输入类型</typeparam>
     /// <param name="input">输入值</param>
@@ -1688,35 +1436,6 @@ public static partial class SafeConvert {
         if( input == null )
             return false;
         return TryAssignValue( (sbyte?)(CharSpanParser.TryParse<sbyte>( input, out sbyte parsed ) ? parsed : null), out result );
-    }
-
-    /// <summary>
-    /// 尝试将字符跨度转换为有符号字节
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToSByte( ReadOnlySpan<char> input, out sbyte result ) {
-        result = default;
-        return TryAssignValue( (sbyte?)(CharSpanParser.TryParse<sbyte>( input, out sbyte parsed ) ? parsed : null), out result );
-    }
-
-    /// <summary>
-    /// 尝试从二进制字节跨度读取有符号字节
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToSByte( ReadOnlySpan<byte> input, out sbyte result ) {
-        result = default;
-        return TryAssignValue( (sbyte?)(BufferConvert.ReadSByteOrNull( input )), out result );
-    }
-
-    /// <summary>
-    /// 尝试将 UTF-8 文本字节跨度解析为有符号字节
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToSByteFromUtf8( ReadOnlySpan<byte> input, out sbyte result ) {
-        return ByteSpanParser.TryParse<sbyte>( input, out result );
     }
 
     /// <summary>
@@ -1950,7 +1669,7 @@ public static partial class SafeConvert {
     #region TryToInt16
 
     /// <summary>
-    /// 尝试将泛型输入转换为16 位有符号整数
+    /// 转换为 16 位有符号整数
     /// </summary>
     /// <typeparam name="T">输入类型</typeparam>
     /// <param name="input">输入值</param>
@@ -1991,7 +1710,7 @@ public static partial class SafeConvert {
     }
 
     /// <summary>
-    /// 尝试将装箱对象转换为16 位有符号整数
+    /// 尝试将装箱对象转换为 16 位有符号整数
     /// </summary>
     /// <param name="input">输入值</param>
     /// <param name="result">转换结果</param>
@@ -2015,7 +1734,7 @@ public static partial class SafeConvert {
     }
 
     /// <summary>
-    /// 尝试将字符串转换为16 位有符号整数
+    /// 尝试将字符串转换为 16 位有符号整数
     /// </summary>
     /// <param name="input">输入值</param>
     /// <param name="result">转换结果</param>
@@ -2024,36 +1743,6 @@ public static partial class SafeConvert {
         if( input == null )
             return false;
         return TryAssignValue( (short?)(CharSpanParser.TryParse<short>( input, out short parsed ) ? parsed : null), out result );
-    }
-
-    /// <summary>
-    /// 尝试将字符跨度转换为16 位有符号整数
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToInt16( ReadOnlySpan<char> input, out short result ) {
-        result = default;
-        return TryAssignValue( (short?)(CharSpanParser.TryParse<short>( input, out short parsed ) ? parsed : null), out result );
-    }
-
-    /// <summary>
-    /// 尝试将二进制字节跨度按端序读取为16 位有符号整数
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="isLittleEndian">是否小端序</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToInt16( ReadOnlySpan<byte> input, bool isLittleEndian, out short result ) {
-        result = default;
-        return TryAssignValue( (short?)(BufferConvert.ReadInt16OrNull( input, isLittleEndian )), out result );
-    }
-
-    /// <summary>
-    /// 尝试将 UTF-8 文本字节跨度解析为16 位有符号整数
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToInt16FromUtf8( ReadOnlySpan<byte> input, out short result ) {
-        return ByteSpanParser.TryParse<short>( input, out result );
     }
 
     /// <summary>
@@ -2261,7 +1950,7 @@ public static partial class SafeConvert {
     #region TryToUInt16
 
     /// <summary>
-    /// 尝试将泛型输入转换为16 位无符号整数
+    /// 转换为 16 位无符号整数
     /// </summary>
     /// <typeparam name="T">输入类型</typeparam>
     /// <param name="input">输入值</param>
@@ -2302,7 +1991,7 @@ public static partial class SafeConvert {
     }
 
     /// <summary>
-    /// 尝试将装箱对象转换为16 位无符号整数
+    /// 尝试将装箱对象转换为 16 位无符号整数
     /// </summary>
     /// <param name="input">输入值</param>
     /// <param name="result">转换结果</param>
@@ -2326,7 +2015,7 @@ public static partial class SafeConvert {
     }
 
     /// <summary>
-    /// 尝试将字符串转换为16 位无符号整数
+    /// 尝试将字符串转换为 16 位无符号整数
     /// </summary>
     /// <param name="input">输入值</param>
     /// <param name="result">转换结果</param>
@@ -2335,36 +2024,6 @@ public static partial class SafeConvert {
         if( input == null )
             return false;
         return TryAssignValue( (ushort?)(CharSpanParser.TryParse<ushort>( input, out ushort parsed ) ? parsed : null), out result );
-    }
-
-    /// <summary>
-    /// 尝试将字符跨度转换为16 位无符号整数
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToUInt16( ReadOnlySpan<char> input, out ushort result ) {
-        result = default;
-        return TryAssignValue( (ushort?)(CharSpanParser.TryParse<ushort>( input, out ushort parsed ) ? parsed : null), out result );
-    }
-
-    /// <summary>
-    /// 尝试将二进制字节跨度按端序读取为16 位无符号整数
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="isLittleEndian">是否小端序</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToUInt16( ReadOnlySpan<byte> input, bool isLittleEndian, out ushort result ) {
-        result = default;
-        return TryAssignValue( (ushort?)(BufferConvert.ReadUInt16OrNull( input, isLittleEndian )), out result );
-    }
-
-    /// <summary>
-    /// 尝试将 UTF-8 文本字节跨度解析为16 位无符号整数
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToUInt16FromUtf8( ReadOnlySpan<byte> input, out ushort result ) {
-        return ByteSpanParser.TryParse<ushort>( input, out result );
     }
 
     /// <summary>
@@ -2583,7 +2242,7 @@ public static partial class SafeConvert {
     #region TryToUInt32
 
     /// <summary>
-    /// 尝试将泛型输入转换为32 位无符号整数
+    /// 转换为 32 位无符号整数
     /// </summary>
     /// <typeparam name="T">输入类型</typeparam>
     /// <param name="input">输入值</param>
@@ -2623,7 +2282,7 @@ public static partial class SafeConvert {
     }
 
     /// <summary>
-    /// 尝试将装箱对象转换为32 位无符号整数
+    /// 尝试将装箱对象转换为 32 位无符号整数
     /// </summary>
     /// <param name="input">输入值</param>
     /// <param name="result">转换结果</param>
@@ -2646,7 +2305,7 @@ public static partial class SafeConvert {
     }
 
     /// <summary>
-    /// 尝试将字符串转换为32 位无符号整数
+    /// 尝试将字符串转换为 32 位无符号整数
     /// </summary>
     /// <param name="input">输入值</param>
     /// <param name="result">转换结果</param>
@@ -2655,36 +2314,6 @@ public static partial class SafeConvert {
         if( input == null )
             return false;
         return TryAssignValue( (uint?)(CharSpanParser.TryParse<uint>( input, out uint parsed ) ? parsed : null), out result );
-    }
-
-    /// <summary>
-    /// 尝试将字符跨度转换为32 位无符号整数
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToUInt32( ReadOnlySpan<char> input, out uint result ) {
-        result = default;
-        return TryAssignValue( (uint?)(CharSpanParser.TryParse<uint>( input, out uint parsed ) ? parsed : null), out result );
-    }
-
-    /// <summary>
-    /// 尝试将二进制字节跨度按端序读取为32 位无符号整数
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="isLittleEndian">是否小端序</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToUInt32( ReadOnlySpan<byte> input, bool isLittleEndian, out uint result ) {
-        result = default;
-        return TryAssignValue( (uint?)(BufferConvert.ReadUInt32OrNull( input, isLittleEndian )), out result );
-    }
-
-    /// <summary>
-    /// 尝试将 UTF-8 文本字节跨度解析为32 位无符号整数
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToUInt32FromUtf8( ReadOnlySpan<byte> input, out uint result ) {
-        return ByteSpanParser.TryParse<uint>( input, out result );
     }
 
     /// <summary>
@@ -2890,7 +2519,7 @@ public static partial class SafeConvert {
     #region TryToInt64
 
     /// <summary>
-    /// 尝试将泛型输入转换为64 位有符号整数
+    /// 转换为 64 位有符号整数
     /// </summary>
     /// <typeparam name="T">输入类型</typeparam>
     /// <param name="input">输入值</param>
@@ -2924,7 +2553,7 @@ public static partial class SafeConvert {
     }
 
     /// <summary>
-    /// 尝试将装箱对象转换为64 位有符号整数
+    /// 尝试将装箱对象转换为 64 位有符号整数
     /// </summary>
     /// <param name="input">输入值</param>
     /// <param name="result">转换结果</param>
@@ -2945,7 +2574,7 @@ public static partial class SafeConvert {
     }
 
     /// <summary>
-    /// 尝试将字符串转换为64 位有符号整数
+    /// 尝试将字符串转换为 64 位有符号整数
     /// </summary>
     /// <param name="input">输入值</param>
     /// <param name="result">转换结果</param>
@@ -2954,36 +2583,6 @@ public static partial class SafeConvert {
         if( input == null )
             return false;
         return TryAssignValue( (long?)(CharSpanParser.TryParse<long>( input, out long parsed ) ? parsed : null), out result );
-    }
-
-    /// <summary>
-    /// 尝试将字符跨度转换为64 位有符号整数
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToInt64( ReadOnlySpan<char> input, out long result ) {
-        result = default;
-        return TryAssignValue( (long?)(CharSpanParser.TryParse<long>( input, out long parsed ) ? parsed : null), out result );
-    }
-
-    /// <summary>
-    /// 尝试将二进制字节跨度按端序读取为64 位有符号整数
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="isLittleEndian">是否小端序</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToInt64( ReadOnlySpan<byte> input, bool isLittleEndian, out long result ) {
-        result = default;
-        return TryAssignValue( (long?)(BufferConvert.ReadInt64OrNull( input, isLittleEndian )), out result );
-    }
-
-    /// <summary>
-    /// 尝试将 UTF-8 文本字节跨度解析为64 位有符号整数
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToInt64FromUtf8( ReadOnlySpan<byte> input, out long result ) {
-        return ByteSpanParser.TryParse<long>( input, out result );
     }
 
     /// <summary>
@@ -3141,7 +2740,7 @@ public static partial class SafeConvert {
     #region TryToUInt64
 
     /// <summary>
-    /// 尝试将泛型输入转换为64 位无符号整数
+    /// 转换为 64 位无符号整数
     /// </summary>
     /// <typeparam name="T">输入类型</typeparam>
     /// <param name="input">输入值</param>
@@ -3179,7 +2778,7 @@ public static partial class SafeConvert {
     }
 
     /// <summary>
-    /// 尝试将装箱对象转换为64 位无符号整数
+    /// 尝试将装箱对象转换为 64 位无符号整数
     /// </summary>
     /// <param name="input">输入值</param>
     /// <param name="result">转换结果</param>
@@ -3200,7 +2799,7 @@ public static partial class SafeConvert {
     }
 
     /// <summary>
-    /// 尝试将字符串转换为64 位无符号整数
+    /// 尝试将字符串转换为 64 位无符号整数
     /// </summary>
     /// <param name="input">输入值</param>
     /// <param name="result">转换结果</param>
@@ -3209,36 +2808,6 @@ public static partial class SafeConvert {
         if( input == null )
             return false;
         return TryAssignValue( (ulong?)(CharSpanParser.TryParse<ulong>( input, out ulong parsed ) ? parsed : null), out result );
-    }
-
-    /// <summary>
-    /// 尝试将字符跨度转换为64 位无符号整数
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToUInt64( ReadOnlySpan<char> input, out ulong result ) {
-        result = default;
-        return TryAssignValue( (ulong?)(CharSpanParser.TryParse<ulong>( input, out ulong parsed ) ? parsed : null), out result );
-    }
-
-    /// <summary>
-    /// 尝试将二进制字节跨度按端序读取为64 位无符号整数
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="isLittleEndian">是否小端序</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToUInt64( ReadOnlySpan<byte> input, bool isLittleEndian, out ulong result ) {
-        result = default;
-        return TryAssignValue( (ulong?)(BufferConvert.ReadUInt64OrNull( input, isLittleEndian )), out result );
-    }
-
-    /// <summary>
-    /// 尝试将 UTF-8 文本字节跨度解析为64 位无符号整数
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToUInt64FromUtf8( ReadOnlySpan<byte> input, out ulong result ) {
-        return ByteSpanParser.TryParse<ulong>( input, out result );
     }
 
     /// <summary>
@@ -3443,7 +3012,7 @@ public static partial class SafeConvert {
     #region TryToSingle
 
     /// <summary>
-    /// 尝试将泛型输入转换为单精度浮点数
+    /// 转换为单精度浮点数
     /// </summary>
     /// <typeparam name="T">输入类型</typeparam>
     /// <param name="input">输入值</param>
@@ -3469,34 +3038,6 @@ public static partial class SafeConvert {
     /// <param name="result">转换结果</param>
     public static bool TryToSingle( string input, out float result ) {
         return TryToSingle( input, null, out result );
-    }
-
-    /// <summary>
-    /// 尝试将字符跨度转换为单精度浮点数
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToSingle( ReadOnlySpan<char> input, out float result ) {
-        return TryToSingle( input, null, out result );
-    }
-
-    /// <summary>
-    /// 尝试将二进制字节跨度按端序读取为单精度浮点数
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="isLittleEndian">是否小端序</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToSingle( ReadOnlySpan<byte> input, bool isLittleEndian, out float result ) {
-        return TryToSingle( input, isLittleEndian, null, out result );
-    }
-
-    /// <summary>
-    /// 尝试将 UTF-8 文本字节跨度解析为单精度浮点数
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToSingleFromUtf8( ReadOnlySpan<byte> input, out float result ) {
-        return ByteSpanParser.TryParse<float>( input, out result );
     }
 
     /// <summary>
@@ -3726,12 +3267,13 @@ public static partial class SafeConvert {
         float? parsedValue = BufferConvert.ReadSingleOrNull( input, isLittleEndian );
         return TryAssignValue( (float?)(Rounding( parsedValue, digits )), out result );
     }
+
     #endregion
 
     #region TryToDouble
 
     /// <summary>
-    /// 尝试将泛型输入转换为双精度浮点数
+    /// 转换为双精度浮点数
     /// </summary>
     /// <typeparam name="T">输入类型</typeparam>
     /// <param name="input">输入值</param>
@@ -3757,34 +3299,6 @@ public static partial class SafeConvert {
     /// <param name="result">转换结果</param>
     public static bool TryToDouble( string input, out double result ) {
         return TryToDouble( input, null, out result );
-    }
-
-    /// <summary>
-    /// 尝试将字符跨度转换为双精度浮点数
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToDouble( ReadOnlySpan<char> input, out double result ) {
-        return TryToDouble( input, null, out result );
-    }
-
-    /// <summary>
-    /// 尝试将二进制字节跨度按端序读取为双精度浮点数
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="isLittleEndian">是否小端序</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToDouble( ReadOnlySpan<byte> input, bool isLittleEndian, out double result ) {
-        return TryToDouble( input, isLittleEndian, null, out result );
-    }
-
-    /// <summary>
-    /// 尝试将 UTF-8 文本字节跨度解析为双精度浮点数
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToDoubleFromUtf8( ReadOnlySpan<byte> input, out double result ) {
-        return ByteSpanParser.TryParse<double>( input, out result );
     }
 
     /// <summary>
@@ -4014,7 +3528,7 @@ public static partial class SafeConvert {
     #region TryToDecimal
 
     /// <summary>
-    /// 尝试将泛型输入转换为十进制数
+    /// 转换为十进制数
     /// </summary>
     /// <typeparam name="T">输入类型</typeparam>
     /// <param name="input">输入值</param>
@@ -4040,34 +3554,6 @@ public static partial class SafeConvert {
     /// <param name="result">转换结果</param>
     public static bool TryToDecimal( string input, out decimal result ) {
         return TryToDecimal( input, null, out result );
-    }
-
-    /// <summary>
-    /// 尝试将字符跨度转换为十进制数
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToDecimal( ReadOnlySpan<char> input, out decimal result ) {
-        return TryToDecimal( input, null, out result );
-    }
-
-    /// <summary>
-    /// 尝试将二进制字节跨度按端序读取为十进制数
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="isLittleEndian">是否小端序</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToDecimal( ReadOnlySpan<byte> input, bool isLittleEndian, out decimal result ) {
-        return TryToDecimal( input, isLittleEndian, null, out result );
-    }
-
-    /// <summary>
-    /// 尝试将 UTF-8 文本字节跨度解析为十进制数
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToDecimalFromUtf8( ReadOnlySpan<byte> input, out decimal result ) {
-        return ByteSpanParser.TryParse<decimal>( input, out result );
     }
 
     /// <summary>
@@ -4329,7 +3815,7 @@ public static partial class SafeConvert {
     #region TryToDateTime
 
     /// <summary>
-    /// 尝试将泛型输入转换为日期时间
+    /// 转换为日期时间
     /// </summary>
     /// <typeparam name="T">输入类型</typeparam>
     /// <param name="input">输入值</param>
@@ -4416,36 +3902,6 @@ public static partial class SafeConvert {
     }
 
     /// <summary>
-    /// 尝试将字符跨度转换为日期时间
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToDateTime( ReadOnlySpan<char> input, out DateTime result ) {
-        result = default;
-        return TryAssignValue( (DateTime?)(CharSpanParser.TryParse<DateTime>( input, out DateTime parsed ) ? parsed : null), out result );
-    }
-
-    /// <summary>
-    /// 尝试将二进制字节跨度按端序读取为日期时间
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="isLittleEndian">是否小端序</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToDateTime( ReadOnlySpan<byte> input, bool isLittleEndian, out DateTime result ) {
-        result = default;
-        return TryAssignValue( (DateTime?)(BufferConvert.ReadDateTimeOrNull( input, isLittleEndian )), out result );
-    }
-
-    /// <summary>
-    /// 尝试将 UTF-8 文本字节跨度解析为日期时间
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToDateTimeFromUtf8( ReadOnlySpan<byte> input, out DateTime result ) {
-        return ByteSpanParser.TryParse<DateTime>( input, out result );
-    }
-
-    /// <summary>
     /// 转换为可空日期时间
     /// </summary>
     private static DateTime? ToDateTimeOrNullRest<T>( T input ) {
@@ -4493,7 +3949,7 @@ public static partial class SafeConvert {
     #region TryToGuid
 
     /// <summary>
-    /// 尝试将泛型输入转换为Guid
+    /// 转换为Guid
     /// </summary>
     /// <typeparam name="T">输入类型</typeparam>
     /// <param name="input">输入值</param>
@@ -4560,36 +4016,6 @@ public static partial class SafeConvert {
     }
 
     /// <summary>
-    /// 尝试将字符跨度转换为Guid
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToGuid( ReadOnlySpan<char> input, out Guid result ) {
-        result = default;
-        return TryAssignValue( (Guid?)(CharSpanParser.ParseGuidOrNull( input )), out result );
-    }
-
-    /// <summary>
-    /// 尝试将二进制字节跨度按端序读取为Guid
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="isLittleEndian">是否小端序</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToGuid( ReadOnlySpan<byte> input, bool isLittleEndian, out Guid result ) {
-        result = default;
-        return TryAssignValue( (Guid?)(BufferConvert.ReadGuidOrNull( input, isLittleEndian )), out result );
-    }
-
-    /// <summary>
-    /// 尝试将 UTF-8 文本字节跨度解析为Guid
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToGuidFromUtf8( ReadOnlySpan<byte> input, out Guid result ) {
-        return ByteSpanParser.TryParse<Guid>( input, out result );
-    }
-
-    /// <summary>
     /// 转换为可空 Guid
     /// </summary>
     private static Guid? ToGuidOrNullFromObjectRest( Type type, object input ) {
@@ -4606,7 +4032,7 @@ public static partial class SafeConvert {
     #region TryToTimeSpan
 
     /// <summary>
-    /// 尝试将泛型输入转换为时间跨度
+    /// 转换为时间跨度
     /// </summary>
     /// <typeparam name="T">输入类型</typeparam>
     /// <param name="input">输入值</param>
@@ -4672,43 +4098,12 @@ public static partial class SafeConvert {
         return TryAssignValue( (TimeSpan?)(TimeSpanParser.TryParse( input, out TimeSpan parsedValue ) ? parsedValue : null), out result );
     }
 
-    /// <summary>
-    /// 尝试将字符跨度转换为时间跨度
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToTimeSpan( ReadOnlySpan<char> input, out TimeSpan result ) {
-        result = default;
-        return TryAssignValue( (TimeSpan?)(TimeSpanParser.TryParse( input, out TimeSpan parsedValue ) ? parsedValue : null), out result );
-    }
-
-    /// <summary>
-    /// 尝试将二进制字节跨度按端序读取为时间跨度
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="isLittleEndian">是否小端序</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToTimeSpan( ReadOnlySpan<byte> input, bool isLittleEndian, out TimeSpan result ) {
-        result = default;
-        long? ticks = BufferConvert.ReadInt64OrNull( input, isLittleEndian );
-        return TryAssignValue( (TimeSpan?)(ticks.HasValue ? new TimeSpan( ticks.Value ) : null), out result );
-    }
-
-    /// <summary>
-    /// 尝试将 UTF-8 文本字节跨度解析为时间跨度
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToTimeSpanFromUtf8( ReadOnlySpan<byte> input, out TimeSpan result ) {
-        return ByteSpanParser.TryParse<TimeSpan>( input, out result );
-    }
-
     #endregion
 
     #region TryToDateTimeOffset
 
     /// <summary>
-    /// 尝试将泛型输入转换为带偏移时间
+    /// 转换为带偏移时间
     /// </summary>
     /// <typeparam name="T">输入类型</typeparam>
     /// <param name="input">输入值</param>
@@ -4766,31 +4161,12 @@ public static partial class SafeConvert {
         return TryAssignValue( (DateTimeOffset?)(CharSpanParser.TryParse<DateTimeOffset>( input, out DateTimeOffset parsedValue ) ? parsedValue : null), out result );
     }
 
-    /// <summary>
-    /// 尝试将字符跨度转换为带偏移时间
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToDateTimeOffset( ReadOnlySpan<char> input, out DateTimeOffset result ) {
-        result = default;
-        return TryAssignValue( (DateTimeOffset?)(CharSpanParser.TryParse<DateTimeOffset>( input, out DateTimeOffset parsedValue ) ? parsedValue : null), out result );
-    }
-
-    /// <summary>
-    /// 尝试将 UTF-8 文本字节跨度解析为带偏移时间
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToDateTimeOffsetFromUtf8( ReadOnlySpan<byte> input, out DateTimeOffset result ) {
-        return ByteSpanParser.TryParse<DateTimeOffset>( input, out result );
-    }
-
     #endregion
 
     #region TryToDateOnly
 
     /// <summary>
-    /// 尝试将泛型输入转换为日期
+    /// 转换为日期
     /// </summary>
     /// <typeparam name="T">输入类型</typeparam>
     /// <param name="input">输入值</param>
@@ -4848,31 +4224,12 @@ public static partial class SafeConvert {
         return TryAssignValue( (DateOnly?)(CharSpanParser.TryParse<DateOnly>( input, out DateOnly parsedValue ) ? parsedValue : null), out result );
     }
 
-    /// <summary>
-    /// 尝试将字符跨度转换为日期
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToDateOnly( ReadOnlySpan<char> input, out DateOnly result ) {
-        result = default;
-        return TryAssignValue( (DateOnly?)(CharSpanParser.TryParse<DateOnly>( input, out DateOnly parsedValue ) ? parsedValue : null), out result );
-    }
-
-    /// <summary>
-    /// 尝试将 UTF-8 文本字节跨度解析为日期
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToDateOnlyFromUtf8( ReadOnlySpan<byte> input, out DateOnly result ) {
-        return ByteSpanParser.TryParse<DateOnly>( input, out result );
-    }
-
     #endregion
 
     #region TryToTimeOnly
 
     /// <summary>
-    /// 尝试将泛型输入转换为时间
+    /// 转换为时间
     /// </summary>
     /// <typeparam name="T">输入类型</typeparam>
     /// <param name="input">输入值</param>
@@ -4939,31 +4296,12 @@ public static partial class SafeConvert {
         return TryAssignValue( (TimeOnly?)(CharSpanParser.TryParse<TimeOnly>( input, out TimeOnly parsedValue ) ? parsedValue : null), out result );
     }
 
-    /// <summary>
-    /// 尝试将字符跨度转换为时间
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToTimeOnly( ReadOnlySpan<char> input, out TimeOnly result ) {
-        result = default;
-        return TryAssignValue( (TimeOnly?)(CharSpanParser.TryParse<TimeOnly>( input, out TimeOnly parsedValue ) ? parsedValue : null), out result );
-    }
-
-    /// <summary>
-    /// 尝试将 UTF-8 文本字节跨度解析为时间
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToTimeOnlyFromUtf8( ReadOnlySpan<byte> input, out TimeOnly result ) {
-        return ByteSpanParser.TryParse<TimeOnly>( input, out result );
-    }
-
     #endregion
 
     #region TryToChar
 
     /// <summary>
-    /// 尝试将泛型输入转换为字符
+    /// 转换为字符
     /// </summary>
     /// <typeparam name="T">输入类型</typeparam>
     /// <param name="input">输入值</param>
@@ -5014,25 +4352,6 @@ public static partial class SafeConvert {
         if( input == null )
             return false;
         return TryAssignValue( (char?)(CharSpanParser.TryParse<char>( input, out char parsedValue ) ? parsedValue : null), out result );
-    }
-
-    /// <summary>
-    /// 尝试将字符跨度转换为字符
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToChar( ReadOnlySpan<char> input, out char result ) {
-        result = default;
-        return TryAssignValue( (char?)(CharSpanParser.TryParse<char>( input, out char parsedValue ) ? parsedValue : null), out result );
-    }
-
-    /// <summary>
-    /// 尝试将 UTF-8 文本字节跨度解析为字符
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToCharFromUtf8( ReadOnlySpan<byte> input, out char result ) {
-        return ByteSpanParser.TryParse<char>( input, out result );
     }
 
     #endregion
@@ -5251,18 +4570,6 @@ public static partial class SafeConvert {
             return true;
         result = System.Convert.ToBase64String( Encoding.UTF8.GetBytes( input ) );
         return true;
-    }
-
-    #endregion
-
-    #region 辅助操作
-
-    /// <summary>
-    /// 解析指定类型,失败返回默认值
-    /// </summary>
-    private static T ParseOrDefault<T>( ReadOnlySpan<char> input ) {
-        CharSpanParser.TryParse<T>( input, out var result );
-        return result;
     }
 
     #endregion

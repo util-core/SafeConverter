@@ -18,7 +18,7 @@ public static class AllocationVerifier {
         for( int i = 0; i < 10_000; i++ ) {
             _sink += BoxRoundTrip<int>( 1 );
             _sink += UnsafeRoundTrip<int>( 1 );
-            SafeConvert.TryTo<int>( "42".AsSpan(), out int warmup );
+            CharSpanParser.TryParse<int>( "42".AsSpan(), out int warmup );
             _sink += warmup;
             SafeConvert.TryTo<long, int>( 42L, out _ );
             SafeConvert.TryToInt32( 42L, out _ );
@@ -36,7 +36,7 @@ public static class AllocationVerifier {
         long unboxed = GC.GetAllocatedBytesForCurrentThread() - unsafeBefore;
         long pathBefore = GC.GetAllocatedBytesForCurrentThread();
         for( int i = 0; i < 10_000; i++ ) {
-            SafeConvert.TryTo<int>( "42".AsSpan(), out int parsed );
+            CharSpanParser.TryParse<int>( "42".AsSpan(), out int parsed );
             _sink += parsed;
         }
         long path = GC.GetAllocatedBytesForCurrentThread() - pathBefore;

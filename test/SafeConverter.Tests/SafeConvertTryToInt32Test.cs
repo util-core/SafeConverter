@@ -38,21 +38,6 @@ public class SafeConvertTryToInt32Test {
     }
 
     /// <summary>
-    /// 测试尝试转换为 32 位有符号整数 - 字符跨度与整数边界
-    /// </summary>
-    [Fact]
-    public void TestTryToInt32_SpanChar() {
-        Assert.True( SafeConvert.TryToInt32( "42".AsSpan(), out int value ) );
-        Assert.Equal( 42, value );
-        Assert.True( SafeConvert.TryToInt32( "2147483647".AsSpan(), out int max ) );
-        Assert.Equal( int.MaxValue, max );
-        Assert.True( SafeConvert.TryToInt32( "-2147483648".AsSpan(), out int min ) );
-        Assert.Equal( int.MinValue, min );
-        Assert.False( SafeConvert.TryToInt32( ReadOnlySpan<char>.Empty, out int empty ) );
-        Assert.Equal( 0, empty );
-    }
-
-    /// <summary>
     /// 测试尝试转换为 32 位有符号整数 - 泛型输入与窄化越界
     /// </summary>
     [Fact]
@@ -78,21 +63,6 @@ public class SafeConvertTryToInt32Test {
         Assert.Equal( 42, fromText );
         Assert.False( SafeConvert.TryToInt32( (object)null, out int nullInput ) );
         Assert.Equal( 0, nullInput );
-    }
-
-    /// <summary>
-    /// 测试尝试转换为 32 位有符号整数 - 二进制字节跨度按端序读取
-    /// </summary>
-    [Fact]
-    public void TestTryToInt32_BinaryBytes() {
-        byte[] littleEndian = BitConverter.GetBytes( 42 );
-        Assert.True( SafeConvert.TryToInt32( new ReadOnlySpan<byte>( littleEndian ), true, out int little ) );
-        Assert.Equal( 42, little );
-        byte[] bigEndian = { 0, 0, 0, 42 };
-        Assert.True( SafeConvert.TryToInt32( new ReadOnlySpan<byte>( bigEndian ), false, out int big ) );
-        Assert.Equal( 42, big );
-        Assert.False( SafeConvert.TryToInt32( new ReadOnlySpan<byte>( new byte[] { 1, 2 } ), true, out int shortBuffer ) );
-        Assert.Equal( 0, shortBuffer );
     }
 
     /// <summary>
@@ -226,33 +196,6 @@ public class SafeConvertTryToInt32Test {
         Assert.Equal( 0, fromDouble );
         Assert.False( SafeConvert.TryToInt32( decimal.MaxValue, out int fromDecimal ) );
         Assert.Equal( 0, fromDecimal );
-    }
-
-    #endregion
-
-    #region TryToInt32FromUtf8
-
-    /// <summary>
-    /// 测试从 UTF-8 文本字节跨度尝试转换为 32 位有符号整数 - 成功与失败
-    /// </summary>
-    [Fact]
-    public void TestTryToInt32FromUtf8_Text() {
-        byte[] text = Encoding.UTF8.GetBytes( "42" );
-        Assert.True( SafeConvert.TryToInt32FromUtf8( text, out int result ) );
-        Assert.Equal( 42, result );
-        byte[] invalid = Encoding.UTF8.GetBytes( "abc" );
-        Assert.False( SafeConvert.TryToInt32FromUtf8( invalid, out int failed ) );
-        Assert.Equal( 0, failed );
-    }
-
-    /// <summary>
-    /// 测试从 UTF-8 文本字节跨度尝试转换为 32 位有符号整数 - 二进制字节不作文本解析
-    /// </summary>
-    [Fact]
-    public void TestTryToInt32FromUtf8_BinaryBytesAreNotText() {
-        byte[] binary = BitConverter.GetBytes( 42 );
-        Assert.False( SafeConvert.TryToInt32FromUtf8( binary, out int result ) );
-        Assert.Equal( 0, result );
     }
 
     #endregion

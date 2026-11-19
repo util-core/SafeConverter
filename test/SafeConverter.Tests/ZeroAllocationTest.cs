@@ -106,20 +106,6 @@ public class ZeroAllocationTest {
     }
 
     /// <summary>
-    /// 测试字符跨度泛型目标入口
-    /// </summary>
-    [Fact]
-    public void TestTryTo_SpanCharTarget_NoAllocation() {
-        for( int i = 0; i < 2_000; i++ )
-            SafeConvert.TryTo<int>( "42".AsSpan(), out _ );
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for( int i = 0; i < 1_000; i++ )
-            SafeConvert.TryTo<int>( "42".AsSpan(), out _ );
-        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-        Assert.True( allocated == 0, $"TryTo<T>(span<char>) 分配 {allocated} B" );
-    }
-
-    /// <summary>
     /// 测试具名泛型入口 - 数值目标
     /// </summary>
     [Fact]
@@ -227,21 +213,6 @@ public class ZeroAllocationTest {
             SafeConvert.TryToDecimal( "1.2345", 2, out _ );
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
         Assert.True( allocated == 0, $"TryToDecimal(string,int?) 分配 {allocated} B" );
-    }
-
-    /// <summary>
-    /// 测试字节跨度泛型目标入口
-    /// </summary>
-    [Fact]
-    public void TestTryTo_SpanByteTarget_NoAllocation() {
-        byte[] bytes = BufferConvert.ToBytes( 42 );
-        for( int i = 0; i < 2_000; i++ )
-            SafeConvert.TryTo<int>( bytes.AsSpan(), true, out _ );
-        long before = GC.GetAllocatedBytesForCurrentThread();
-        for( int i = 0; i < 1_000; i++ )
-            SafeConvert.TryTo<int>( bytes.AsSpan(), true, out _ );
-        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-        Assert.True( allocated == 0, $"TryTo<T>(span<byte>) 分配 {allocated} B" );
     }
 
     /// <summary>
