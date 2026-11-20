@@ -1,1 +1,1910 @@
 # SafeConverter
+
+SafeConverter 是一个零抛异常、零分配的基元类型转换类库。
+
+它把对象、字符串、字符片段、UTF‑8 字节片段和二进制缓冲区转换为常见基元类型与时间类型,并为每个目标类型提供统一的 `TryToXxx` 入口。
+
+枚举解析由源生成器在编译期生成解析器,运行期无反射、无动态代码生成,原生 AOT 兼容。
+
+## 目录
+
+- [特点](#特点)
+- [术语](#术语)
+- [功能矩阵](#功能矩阵)
+- [性能测试](#性能测试)
+  - [测试方法](#测试方法)
+  - [字符串解析](#字符串解析)
+  - [泛型与装箱](#泛型与装箱)
+  - [枚举](#枚举)
+  - [二进制](#二进制)
+  - [失败路径](#失败路径)
+  - [分配](#分配)
+- [环境要求](#环境要求)
+- [安装与配置](#安装与配置)
+  - [安装 NuGet 包](#安装-nuget-包)
+    - [NuGet 依赖](#nuget-依赖)
+  - [源生成器集成](#源生成器集成)
+  - [时间归一化配置( 可选 )](#时间归一化配置-可选-)
+  - [枚举解析器配置( 可选 )](#枚举解析器配置-可选-)
+- [入门](#入门)
+- [最佳实践](#最佳实践)
+- [开发指南](#开发指南)
+  - [类型转换](#类型转换)
+    - [TryTo&lt;T&gt;](#tryto-t)
+    - [TryTo&lt;TInput,TResult&gt;](#tryto-tinput-tresult)
+    - [TryToXxx](#trytoxxx)
+    - [可空目标](#可空目标)
+    - [舍入参数](#舍入参数)
+    - [TryToBytes](#trytobytes)
+    - [TryToList](#trytolist)
+    - [支持矩阵](#支持矩阵)
+  - [文本解析](#文本解析)
+    - [CharSpanParser](#charspanparser)
+    - [ByteSpanParser](#bytespanparser)
+    - [清洗规则](#清洗规则)
+    - [数字文本](#数字文本)
+    - [布尔文本](#布尔文本)
+    - [日期时间文本](#日期时间文本)
+    - [DateOnly 与 TimeOnly](#dateonly-与-timeonly)
+    - [TimeSpan 文本](#timespan-文本)
+    - [Guid 文本](#guid-文本)
+    - [char 文本](#char-文本)
+    - [string、byte\[\] 与 object](#stringbyte-与-object)
+  - [二进制转换](#二进制转换)
+    - [读取](#读取)
+    - [OrNull 读取](#ornull-读取)
+    - [写入](#写入)
+    - [端序与布局](#端序与布局)
+    - [十六进制](#十六进制)
+  - [枚举解析](#枚举解析)
+    - [源生成器](#源生成器)
+    - [EnumParser](#enumparser)
+    - [描述与元数据](#描述与元数据)
+    - [Flags](#flags)
+    - [自定义解析器](#自定义解析器)
+    - [忽略枚举](#忽略枚举)
+  - [时间转换](#时间转换)
+    - [归一化](#归一化)
+    - [Unix 时间戳](#unix-时间戳)
+  - [低级类型桥接](#低级类型桥接)
+  - [AOT 与裁剪](#aot-与裁剪)
+  - [诊断](#诊断)
+- [说明](#说明)
+- [作者](#作者)
+- [许可](#许可)
+
+## 特点
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**全 Try 模式,不抛异常**
+
+- 所有公开转换入口均为 `TryXxx` 形态,失败返回 `false`,`out` 参数写入 `default`。
+- 不使用异常做控制流,脏数据不会因异常拖慢整条解析链。
+- 数值溢出、格式非法、长度不足、类型不支持均在返回值中体现。
+
+**零分配**
+
+- 标量、时间、Guid、枚举的解析与转换路径不产生托管堆分配,成功与失败路径一致。
+- `string`、`byte[]`、`List<T>` 等引用结果只分配结果对象本身,没有中间缓冲区。
+- 二进制写入提供 `TryWrite<T>` 直接写入调用方缓冲区,零分配;`ToBytes<T>` 只分配返回数组。
+
+**多入口**
+
+- 目标类型已知:`SafeConvert.TryToInt32<T>( input, out result )`,按输入类型 JIT 特化。
+- 输入为装箱对象:`SafeConvert.TryToInt32( object input, out result )`。
+- 输入为文本:`CharSpanParser.TryParse<T>( ReadOnlySpan<char>, out result )`。
+- 输入为 UTF‑8 字节:`ByteSpanParser.TryParse<T>( ReadOnlySpan<byte>, out result )`。
+- 输入为二进制缓冲区:`BufferConvert.ReadInt32( buffer )` / `TryWrite( value, buffer )`。
+- 输入为 `object` 且目标未知:`SafeConvert.TryTo<T>( object input, out T result )`。
+
+**自研解析内核**
+
+- 整数、浮点、decimal、日期时间、Duration、Guid 均有独立快路径。
+- 常见格式直接解析,非法结构与溢出在扫描阶段早退,不再执行后续 BCL 尝试链。
+- 快路径不满足语义边界时回退 BCL,保证结果与 `TryParse` 的既有语义一致。
+
+**枚举零反射**
+
+- 源生成器在编译期读取枚举成员、底层类型、`[Description]` 与 `[Flags]`。
+- 生成名称桶、数值区间、Flags 掩码与静态 `EnumItem` 表,运行期只做静态字段访问。
+- 模块初始化器自动注册解析器,无需手工配置。
+
+**兼容性**
+
+- 目标框架:`net8.0` 与 `net10.0`。
+- 原生 AOT 与裁剪兼容,枚举解析器随包分发并在编译期生成。
+- 不依赖动态代理、表达式树或运行期反射。
+
+## 术语
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+| 术语 | 含义 |
+|---|---|
+| 目标类型 | 调用方希望得到的类型,如 `int`、`DateTime`、`Guid`、自定义枚举 |
+| 输入形态 | 转换的数据来源,包括装箱对象、字符串、字符片段、UTF‑8 片段与二进制缓冲区 |
+| 文本入口 | `CharSpanParser` 与 `ByteSpanParser`,分别按 UTF‑16 字符与 UTF‑8 字节解析文本 |
+| 二进制入口 | `BufferConvert`,按固定字节布局读写,与文本语义无关 |
+| 清洗 | 文本解析前去除首尾空白、BOM 与成对引号,见[清洗规则](#清洗规则) |
+| 快路径 | 为常见输入形态编写的专用扫描代码,不经过 BCL 通用解析 |
+| 回退 | 快路径无法覆盖时交给 BCL `TryParse` 等既有实现,保持语义不变 |
+| 归一化 | 按 `TimeConvert.IsUseUtc` 把日期时间统一为本地时间或 UTC,见[时间转换](#时间转换) |
+| 解析器 | 描述单个枚举的名称、数值、描述与 Flags 规则的组件,由源生成器生成 |
+| 装箱输入 | 以 `object` 传入的值类型实例,读取时需要类型判断与拆箱 |
+
+**注意**
+
+SafeConverter 只处理基元类型、时间类型、Guid、枚举、`string` 与 `byte[]`。它不是对象映射器,不递归转换复杂对象图,也不解析 JSON/CSV 结构。
+
+## 功能矩阵
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+下面按能力类别对照 SafeConverter、`System.Convert`、BCL `TryParse` 与 `Utf8Parser`/`BinaryPrimitives`。
+
+说明:
+
+- `✓` 表示有内置支持。
+- `部分` 表示需要额外参数、存在格式限制,或只覆盖部分场景。
+- `✗` 表示没有对应能力。
+- BCL 列只描述各 API 的通用能力,不包含调用方自行拼装的逻辑。
+
+| 分类 | 功能 | SafeConverter | System.Convert | BCL TryParse | Utf8Parser / BinaryPrimitives | 备注 |
+|---|---|:---:|:---:|:---:|:---:|---|
+| 入口 | 失败不抛异常 | ✓ | ✗ | ✓ | 部分 | `Utf8Parser` 返回 `false`;`BinaryPrimitives` 长度不足会抛异常 |
+| 入口 | 泛型目标类型分派 | ✓ | 部分 | ✗ | ✗ | `TryToXxx<T>` 按 `typeof(T)` 特化 |
+| 入口 | 装箱对象入口 | ✓ | 部分 | ✗ | ✗ | `TryToXxx(object)` |
+| 入口 | 字符 Span 入口 | ✓ | ✗ | 部分 | ✗ | .NET 8+ 的部分 `TryParse` 重载 |
+| 入口 | UTF‑8 字节入口 | ✓ | ✗ | ✗ | ✓ | `ByteSpanParser` |
+| 入口 | 二进制缓冲区读写 | ✓ | ✗ | ✗ | ✓ | `BufferConvert` |
+| 入口 | 可空目标 | ✓ | ✗ | ✗ | ✗ | `int?`、`DateTime?` 等 |
+| 入口 | 标量路径零堆分配 | ✓ | ✗ | ✓ | ✓ | 成功与失败路径均为 `0 B` |
+| 文本 | 首尾空白、BOM、成对引号清洗 | ✓ | 部分 | 部分 | ✗ | BCL 只处理部分空白 |
+| 数字 | 千分位 | ✓ | 部分 | 部分 | ✗ | BCL 需要 `NumberStyles.AllowThousands` |
+| 数字 | `0x` 十六进制前缀 | ✓ | ✗ | ✗ | ✗ | 只支持无符号前缀形式 |
+| 数字 | 小数截断为整数 | ✓ | ✗ | ✗ | ✗ | `1.9 -> 1`,`-1.9 -> -1` |
+| 数字 | 简单十进制浮点解析 | ✓ | ✓ | ✓ | ✓ | 指数与特殊值回退 BCL |
+| 数字 | `decimal` 高精度文本 | ✓ | ✓ | ✓ | 部分 | 不支持指数,保留输入 scale |
+| 时间 | Unix 秒/毫秒时间戳 | ✓ | ✗ | ✗ | ✗ | 10 位秒,11‑13 位毫秒 |
+| 时间 | 紧凑日期 8/14 位 | ✓ | ✗ | ✗ | ✗ | `yyyyMMdd`、`yyyyMMddHHmmss` |
+| 时间 | ISO 偏移与 `Z` | ✓ | 部分 | ✓ | 部分 | 偏移上限 `±14:00` |
+| 时间 | `DateOnly` / `TimeOnly` | ✓ | ✗ | ✓ | ✗ | 含自研固定格式快路径 |
+| 时间 | 复合时长 `1h30m` | ✓ | ✗ | ✗ | ✗ | `d/h/m/s/ms`,大小写不敏感 |
+| 时间 | 时区归一化开关 | ✓ | ✗ | 部分 | ✗ | `TimeConvert.IsUseUtc` |
+| 枚举 | 名称解析,忽略大小写 | ✓ | ✗ | ✓ | ✗ | 生成名称桶,无反射 |
+| 枚举 | 数值文本解析 | ✓ | ✗ | ✓ | ✗ | 未定义值返回 `false` |
+| 枚举 | `[Description]` 读取 | ✓ | ✗ | ✗ | ✗ | 编译期写入解析器 |
+| 枚举 | Flags 逗号组合 | ✓ | ✗ | ✓ | ✗ | `Read, Write` |
+| 枚举 | 枚举项静态元数据 | ✓ | ✗ | ✓ | ✗ | `GetItems<TEnum>()` |
+| 枚举 | 编译期生成,无反射 | ✓ | ✗ | ✗ | ✗ | 源生成器生成解析器 |
+| 二进制 | 显式端序控制 | ✓ | ✗ | ✗ | ✓ | 默认小端 |
+| 二进制 | 长度不足返回 `null` | ✓ | ✗ | ✗ | ✗ | `ReadXxxOrNull` |
+| 二进制 | 写入调用方缓冲区 | ✓ | ✗ | ✗ | ✓ | `TryWrite<T>`,零分配 |
+| 工程 | 原生 AOT / 裁剪 | ✓ | ✓ | ✓ | ✓ | 无动态代码生成 |
+| 工程 | 源生成器随包分发 | ✓ | — | — | — | 无需额外安装 |
+
+**说明**:BCL 的 `DateTime.TryParse` 能处理部分 ISO 格式与偏移,但不支持紧凑日期、Unix 时间戳与 Duration 语义;表中按通用能力标注,具体格式差异见[文本解析](#文本解析)。
+
+## 性能测试
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+基准项目覆盖字符串解析、装箱对象分派、枚举、二进制读写、失败路径与分配;完整基准说明与运行方式见 [benchmarks/README.md](benchmarks/README.md),逐类型 BCL 对照见 [benchmarks/BCL-COMPARISON.md](benchmarks/BCL-COMPARISON.md)。
+
+> 耗时按 ns/µs/ms 显示,分配为每次操作的托管堆字节。除特别注明外,数值来自 2026‑11‑20 的全量默认 job 单轮数据;跨轮绝对 ns 不可比,比值只取同轮 BCL。
+
+### 测试方法
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+- BenchmarkDotNet 0.15.8,未标注 job 的基准类使用默认 job(Overhead 校准 + Pilot + 6 次预热 + 15 次迭代),`*QuickBenchmarks` 类使用 `ShortRun`。
+- 全量套件规模:58 个基准类 / 1853 个用例,总耗时约 8 小时 15 分,0 失败。
+- 启用 `MemoryDiagnoser`,统计每次操作的托管堆分配。
+- 输入经 `[GlobalSetup]` 写入实例字段,避免常量折叠与循环外提。
+- 字符串解析的 BCL 基线为对应 `xx.TryParse( text, styles, InvariantCulture )`;整数基线使用 `Integer | AllowThousands`,浮点使用 `Float | AllowThousands`,decimal 使用 `DecimalPoint | LeadingSign | AllowThousands`。
+- 时间类型的 BCL 基线为对应 `TryParse( text, InvariantCulture, AllowWhiteSpaces )`;BCL 不支持的格式(紧凑日期、Unix 时间戳、Duration)不计入同语义比较。
+- 枚举数据为 3 轮独立运行的逐基准中位数;其余表格为同轮单次全量数据,只作同轮比值判断。
+- 测试环境:Windows 11 (10.0.26300),Intel Core Ultra 7 270K Plus 3.70GHz,.NET 10.0.15 RyuJIT x86‑64‑v3,SDK 11.0.100。
+- 数值随机器与运行时浮动,重点看量级关系与同轮比值。
+
+### 字符串解析
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+文本入口为 `CharSpanParser`;表中“本库”为该入口的同轮读数,“BCL”为对应 `xx.TryParse` 的同轮读数。
+
+**整数**
+
+| 目标 | 用例 | 本库 | BCL | 比值 |
+|---|---|---:|---:|---:|
+| `int` | `digits` | 5.14 ns | 18.51 ns | 0.28x |
+| `int` | `fraction` | 3.18 ns | 12.43 ns | 0.26x |
+| `int` | `thousands` | 5.92 ns | 18.19 ns | 0.33x |
+| `int` | `hex` | 6.07 ns | 8.94 ns | 0.68x |
+| `int` | `invalid` | 2.03 ns | 7.22 ns | 0.28x |
+| `long` | `digits` | 7.35 ns | 24.70 ns | 0.30x |
+| `long` | `max` | 10.68 ns | 37.49 ns | 0.28x |
+| `long` | `min` | 10.85 ns | 33.73 ns | 0.32x |
+| `long` | `hex` | 9.94 ns | 9.31 ns | 1.07x |
+| `short` | `digits` | 3.08 ns | 12.14 ns | 0.25x |
+| `ushort` | `digits` | 3.02 ns | 13.24 ns | 0.23x |
+| `uint` | `digits` | 3.78 ns | 14.70 ns | 0.26x |
+| `ulong` | `digits` | 6.76 ns | 21.93 ns | 0.31x |
+| `byte` | `digits` | 2.67 ns | 11.20 ns | 0.24x |
+| `sbyte` | `digits` | 2.73 ns | 11.90 ns | 0.23x |
+
+**浮点与 decimal**
+
+| 目标 | 用例 | 本库 | BCL | 比值 |
+|---|---|---:|---:|---:|
+| `float` | `integer` | 6.39 ns | 17.04 ns | 0.38x |
+| `float` | `decimal` | 7.14 ns | 18.09 ns | 0.39x |
+| `float` | `exponent` | 30.61 ns | 24.11 ns | 1.27x |
+| `double` | `integer` | 7.02 ns | 23.71 ns | 0.30x |
+| `double` | `decimal` | 7.46 ns | 23.83 ns | 0.31x |
+| `double` | `exponent` | 29.07 ns | 23.52 ns | 1.24x |
+| `decimal` | `int` | 6.44 ns | 14.42 ns | 0.45x |
+| `decimal` | `max` | 26.23 ns | 60.60 ns | 0.43x |
+| `decimal` | `precision28` | 26.86 ns | 56.16 ns | 0.48x |
+
+**bool 与 char**
+
+| 目标 | 用例 | 本库 | BCL | 比值 |
+|---|---|---:|---:|---:|
+| `bool` | `true` | 1.54 ns | 0.57 ns | 2.71x |
+| `bool` | `false` | 1.65 ns | 0.93 ns | 1.78x |
+| `bool` | `invalid` | 1.48 ns | 1.68 ns | 0.89x |
+| `char` | `ascii` | 1.49 ns | 0.37 ns | 4.05x |
+
+`bool` 与 `char` 的 BCL 实现接近“长度判断 + 单字符比较”,不含清洗与泛型桥接;本库绝对值仍在 1.5 ns 量级,表中比值只说明固定成本,不构成性能问题。
+
+**日期时间**
+
+| 目标 | 用例 | 本库 | BCL | 比值 |
+|---|---|---:|---:|---:|
+| `DateTime` | `iso` | 11.31 ns | 71.82 ns | 0.16x |
+| `DateTime` | `date_only` | 11.53 ns | 42.03 ns | 0.27x |
+| `DateTime` | `compact` | 11.72 ns | 19.96 ns | 0.59x |
+| `DateTime` | `timestamp` | 5.90 ns | 17.28 ns | 0.34x¹ |
+| `DateTime` | `invalid` | 8.73 ns | 36.44 ns | 0.24x |
+| `DateTimeOffset` | `iso` | 9.56 ns | 74.24 ns | 0.13x |
+| `DateTimeOffset` | `iso_offset` | 9.18 ns | 70.07 ns | 0.13x |
+| `DateTimeOffset` | `iso_z` | 10.30 ns | 55.67 ns | 0.18x |
+| `DateTimeOffset` | `timestamp` | 8.89 ns | 14.62 ns | 0.61x¹ |
+| `DateTimeOffset` | `invalid` | 9.19 ns | 37.11 ns | 0.25x |
+
+¹ BCL `TryParse` 不支持 Unix 时间戳语义,该行 BCL 读数是快速失败返回,不是同语义成功路径。
+
+**DateOnly、TimeOnly、TimeSpan 与 Guid**
+
+| 目标 | 用例 | 本库 | BCL | 比值 |
+|---|---|---:|---:|---:|
+| `DateOnly` | `iso` | 4.34 ns | 41.24 ns | 0.11x |
+| `DateOnly` | `compact` | 5.44 ns | 13.49 ns | 0.40x² |
+| `DateOnly` | `invalid` | 7.08 ns | 35.77 ns | 0.20x |
+| `DateOnly` | `named` | 66.91 ns | 64.77 ns | 1.03x |
+| `TimeOnly` | `hhmmss` | 3.03 ns | 60.74 ns | 0.05x |
+| `TimeOnly` | `hhmm` | 3.57 ns | 48.12 ns | 0.07x |
+| `TimeOnly` | `date_t` | 8.18 ns | 50.09 ns | 0.16x |
+| `TimeOnly` | `ampm` | 75.08 ns | 71.31 ns | 1.05x |
+| `TimeSpan` | `combined` | 9.84 ns | 107.09 ns | 0.09x³ |
+| `TimeSpan` | `single_s` | 5.58 ns | 105.56 ns | 0.05x³ |
+| `TimeSpan` | `standard` | 48.05 ns | 43.87 ns | 1.10x |
+| `TimeSpan` | `invalid` | 13.46 ns | 11.77 ns | 1.14x |
+| `Guid` | `d` | 11.34 ns | 16.00 ns | 0.71x |
+| `Guid` | `n` | 16.45 ns | 15.39 ns | 1.07x |
+| `Guid` | `hex` | 11.65 ns | 0.91 ns | —⁴ |
+| `Guid` | `x` | 88.33 ns | 88.59 ns | 1.00x |
+
+² BCL `DateOnly.TryParse` 不支持 8/14 位紧凑格式,该行 BCL 读数是快速失败返回。
+³ BCL `TimeSpan.TryParse` 不支持 `1h30m` 等 Duration 格式,该行 BCL 读数为失败且分配 424 B,不是同语义成功路径。
+⁴ BCL `Guid.TryParse` 不支持 `0x` 前缀,该行 BCL 读数是快速失败返回;`hex` 由本库清洗并按 `N` 格式解析。
+
+**结论**
+
+- 纯数字、符号、千分位、单小数点截断进入快路径,常见整数成功路径约为同轮 BCL 的 0.23‑0.33x。
+- 失败输入在扫描阶段早退,`invalid`、`overflow`、`underflow`、`multidot`、`suffix` 通常为 2‑10 ns,不再走完 BCL 回退链。
+- 十六进制与 BCL 基本持平;BCL 在 `long`/`ulong` 上已高度优化,本库不主张额外收益。
+- 浮点简单十进制约 0.30‑0.40x BCL;指数、`NaN`、`Infinity` 回退 BCL,比 BCL 多一次探测(约 1.2‑1.3x)。
+- `decimal` 常规输入约 0.43‑0.48x BCL,29 位上限与 28 位小数仍覆盖在快路径内。
+- 固定格式日期时间显著快于 BCL;紧凑日期与 Unix 时间戳是 BCL 不支持的语义,表中比值只作量级参考。
+- 名称日期、AM/PM、8 位以上小数秒、标准 `TimeSpan` 格式与 `Guid` 的 `x` 格式继续走 BCL,本库只多出清洗与分派成本,约为 1.0‑1.14x。
+- 全部文本用例的本库入口均为 `0 B` 分配。
+
+### 泛型与装箱
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**TryToInt32**
+
+`TryToInt32<T>` 按 `typeof(T)` 为每个实例化生成独立分支;装箱输入走 object 分派。
+
+| 路径 | Mean | 说明 |
+|---|---:|---|
+| `TryToInt32( string )` | 5.12 ns | 约为同轮 BCL `int.TryParse` 的 0.27x |
+| `TryToInt32( string )` 非法 | 1.50 ns | 失败早退 |
+| `TryToInt32( object(int) )` | 0.285 ns | 装箱整数直取 |
+| `TryToInt32( object(long) )` | 0.734 ns | 窄化并检查范围 |
+| `TryToInt32( object(string) )` | 5.62 ns | 分派到文本入口 |
+| `TryToInt32( object(decimal) )` | 4.91 ns | `Truncate` 后检查范围 |
+| `TryToInt32( object(enum) )` | 7.39 ns | 解析器取值主导 |
+| `TryToInt32( object(byte[]) )` | 2.20 ns | 二进制 Int32 |
+| `TryToInt32( object(null) )` | 0.042 ns | 空引用直接失败 |
+| `TryToInt32( object(不支持) )` | 1.76 ns | 类型分派失败 |
+| 全部路径 | — | `0 B` 分配 |
+
+**通用 TryTo**
+
+| 路径 | Mean | 说明 |
+|---|---:|---|
+| `TryTo<int>( boxed int )` | 0.758 ns | 目标分派地板 |
+| `TryTo<int>( string )` | 5.62 ns | 直调 `TryToInt32(string)` 5.12 ns,分派 +0.5 ns |
+| `TryTo<int>( boxed double )` | 2.06 ns | 向零截断 |
+| `TryTo<bool>( string )` | 3.17 ns | |
+| `TryTo<long>( string )` | 9.75 ns | |
+| `TryTo<double>( string )` | 8.73 ns | |
+| `TryTo<decimal>( string )` | 18.42 ns | 解析内核主导 |
+| `TryTo<DateTime>( string )` | 9.55 ns | |
+| `TryTo<Guid>( string )` | 23.87 ns | |
+| `TryTo<TimeSpan>( string )` | 47.89 ns | 直调 object 重载 45.79 ns |
+| `TryTo<string>( boxed int )` | 12.64 ns | 结果字符串分配 40 B |
+| `TryTo<string>( boxed double )` | 36.37 ns | double 格式化主导 |
+
+值类型目标被 JIT 折叠为精简方法体,引用类型目标( `object`、`string`、`byte[]` )位于分派链前 4 位;分派开销 ≤2 ns。
+
+**TryToBytes**
+
+| 路径 | 全量基线 | 分配 |
+|---|---:|---:|
+| `TryToBytes( byte[] )` | 0.029 ns | 0 B,返回原引用 |
+| `TryToBytes( int )` | 1.84 ns | 32 B(结果数组) |
+| `TryToBytes( long )` | 1.82 ns | 32 B(结果数组) |
+| `TryToBytes( bool )` | 1.93 ns | 32 B(结果数组) |
+| `TryToBytes( string )` | 6.00 ns | 结果数组 |
+| `TryToBytes( decimal )` | 5.26 ns | 40 B(结果数组) |
+| `TryToBytes( Guid )` | 4.42 ns | 40 B(结果数组) |
+
+> 32/40 B 为返回数组本身的分配,不是 API 额外分配。
+
+**object 推断**
+
+`CharSpanParser.TryParse<object>` / `ByteSpanParser.TryParse<object>` 在目标未知时按首字符与形状推断类型。
+
+| 用例 | Char | Byte | 推断结果 |
+|---|---:|---:|---|
+| `true` | 4.99 ns | 5.13 ns | `bool` |
+| `123456` | 7.01 ns | 7.02 ns | `int` |
+| `9223372036854775807` | 18.45 ns | 18.48 ns | `long` |
+| `18446744073709551615` | 31.38 ns | 31.71 ns | `ulong` |
+| `12345.678` | 32.55 ns | 29.81 ns | `double` |
+| Guid D 格式 | 15.41 ns | 16.13 ns | `Guid` |
+| `2023-01-15` | 24.70 ns | 25.04 ns | `DateTime` |
+| `1h30m` | 24.87 ns | 28.17 ns | `TimeSpan` |
+| `hello` | 8.05 ns | 10.26 ns | `string` |
+| 64 × `x` | 28.21 ns | 32.18 ns | `string` |
+| `123abc` | 203.69 ns | 229.95 ns | `string`(40 B) |
+
+object 结果本身需要装箱,标量结果分配 24/32 B,字符串按内容分配;上表只统计 API 自身路径,不把结果装箱计入解析成本。
+
+### 枚举
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+被测枚举为 20 成员订单状态枚举,全部成员带 `[Description]`;第一列为 3 轮独立运行的逐基准中位数。
+
+| 入口 | 输入 | 位置 | 本库 | BCL 基线 | BCL | 对比 | 分配(本/BCL) |
+|---|---|---|---:|---|---:|---|---|
+| `TryParse(char span)` | 名称 | 首 | 1.89 ns | `Enum.Parse<T>(span,true)` | 7.46 ns | 快 3.9x | 0 B / 0 B |
+| `TryParse(char span)` | 名称 | 末 | 3.13 ns | `Enum.Parse<T>(span,true)` | 34.25 ns | 快 10.9x | 0 B / 0 B |
+| `TryParse(char span)` | 数值文本 | 首 | 3.42 ns | `Enum.Parse<T>(span,true)` | 3.87 ns | 快 1.1x | 0 B / 0 B |
+| `TryParse(char span)` | 数值文本 | 末 | 3.70 ns | `Enum.Parse<T>(span,true)` | 2.81 ns | 慢 1.3x | 0 B / 0 B |
+| `TryParseFromObject` | 装箱名称 | 首 | 2.42 ns | `Enum.Parse(Type,string,true)` | 8.18 ns | 快 3.4x | 0 B / 24 B |
+| `TryParseFromObject` | 装箱名称 | 末 | 3.54 ns | `Enum.Parse(Type,string,true)` | 21.24 ns | 快 6.0x | 0 B / 24 B |
+| `IsDefined(int)` | 整数值 | 首 | 0.26 ns | `Enum.IsDefined<T>` | 0.93 ns | 快 3.6x | 0 B / 0 B |
+| `IsDefined(char span)` | 名称 | 首 | 1.88 ns | `Enum.IsDefined(Type,object)` | 3.17 ns | 快 1.7x | 0 B / 0 B |
+| `TryGetValue(string)` | 名称→int | 首 | 2.08 ns | `Enum.TryParse<T>` + cast | 7.57 ns | 快 3.6x | 0 B / 0 B |
+| `GetItems<TEnum>()` | — | — | 0.36 ns | `Enum.GetValues<T>` | 9.49 ns | 快 26.4x | 0 B / 104 B |
+| `GetItems<TEnum>()` | — | — | 0.36 ns | `Enum.GetNames<T>` | 12.02 ns | 快 33.4x | 0 B / 184 B |
+
+无 BCL 对应入口的参考读数:
+
+| 入口 | 输入 | 首成员 | 末成员 | 分配 |
+|---|---|---:|---:|---:|
+| `TryParse(byte span)` | 名称 UTF‑8 | 2.41 ns | 4.22 ns | 0 B |
+| `TryParse(byte span)` | 数值 UTF‑8 | 2.42 ns | 2.63 ns | 0 B |
+| `TryParse(int)` | 整数值 | 0.61 ns | 0.61 ns | 0 B |
+| `TryGetNumericValue(instance)` | 枚举实例 | 0.06 ns | 0.07 ns | 0 B |
+| `TryGetDescription(instance)` | 枚举实例 | 0.95 ns | 1.11 ns | 0 B |
+
+**结论**
+
+- 名称解析全面领先 BCL,且成员越靠后优势越大:首成员快 3.9x,末成员快 10.9x;BCL 的名称表查找随表位置从 7.46 ns 涨到 34.25 ns,本库仅从 1.89 ns 涨到 3.13 ns。
+- 数值文本解析与 BCL 基本持平:首成员 1.1x,末成员慢 1.3x(绝对差约 0.9 ns),这是保留“名称/数值双形态”语义的代价。
+- 数值/实例入口进入亚纳秒级:`TryParse(int)` 0.61 ns,`TryGetNumericValue(instance)` 0.06 ns。
+- `GetItems` 是最大收益点:比 `Enum.GetValues` 快 26.4x、比 `Enum.GetNames` 快 33.4x,且从每次分配 104/184 B 变为绝对零分配。
+- `EnumParser` 全部 51 个自有 API 基准每次调用 `0 B`;每个枚举首次使用有一次性的静态表/字符串初始化分配,预热期吸收。
+
+### 二进制
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+`BufferConvert` 的读写与 `BinaryPrimitives` 同布局;下表为读取侧同轮对照。
+
+| 类型 | 本库 | BCL 对照 | 比值 | 分配 |
+|---|---:|---:|---:|---:|
+| `int` | 0.355 ns | 0.308 ns | 1.15x | 0 B |
+| `long` | 0.283 ns | 0.293 ns | 0.97x | 0 B |
+| `float` | 0.350 ns | 0.292 ns | 1.20x | 0 B |
+| `decimal` | 3.178 ns | 1.612 ns | 1.97x | 0 B |
+| `DateTime` | 0.451 ns | 0.353 ns | 1.28x | 0 B |
+| `Guid` | 2.423 ns | 0.877 ns | 2.76x | 0 B |
+
+- `int`、`long` 已接近 BCL 地板,差异在测量噪声与范围检查。
+- `decimal` 的 BCL 对照为 `MemoryMarshal.Read<decimal>`,直接读原始布局;本库额外做 scale/符号校验与 `new decimal( lo, mid, hi, flag, scale )` 构造。
+- `DateTime` 的 BCL 对照为 `BinaryPrimitives.ReadInt64LittleEndian` + `new DateTime( ticks )`。
+- `Guid` 的 BCL 对照为 `new Guid( byte[] )`,直接按 .NET 内存布局读取;本库额外处理端序参数与 `ReadOnlySpan<byte>` 路径。
+- `ReadXxxOrNull` 在长度不足时返回 `null`,同样 `0 B`;非 OrNull 版本返回 `default`。
+
+写入侧:
+
+| 路径 | 本库 | 分配 | 说明 |
+|---|---:|---:|---|
+| 标量 `TryWrite<T>( value, Span<byte> )` | 0.74‑1.48 ns | 0 B | 直接写入调用方缓冲区 |
+| `ToBytes( int )` | 2.09 ns | 32 B | 结果数组 |
+| `ToBytes( decimal )` | 2.65 ns | 40 B | 结果数组 |
+| `ToBytes( string )` | 取决于长度 | 结果数组 | UTF‑8 编码 |
+
+### 失败路径
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+脏数据是转换库的主要成本来源。下表对照 `Parse` + `try/catch` 的失败路径。
+
+> 本表按类型取各自优化轮次的同轮读数,只作失败路径量级对照,不与上方全量表逐行比较。
+
+| 类型 | 用例 | 本库 | 本库分配 | `Parse` + catch | BCL 分配 |
+|---|---|---:|---:|---:|---:|
+| `DateTimeOffset` | `2023-99-99` | 9.19 ns | 0 B | 860.82 ns | 408 B |
+| `DateOnly` | `2023-99-99` | 7.08 ns | 0 B | 114.57 ns | 512 B |
+| `TimeOnly` | `24:00:00` | 2.62 ns | 0 B | 137.85 ns | 496 B |
+| `TimeSpan` | `not-a-duration` | 13.46 ns | 0 B | 83.11 ns | 528 B |
+| `decimal` | 溢出 | 24.22 ns | 0 B | 1,537.89 ns | 488 B |
+| `double` | `abc` | 11.56 ns | 0 B | 1,145.53 ns | 480 B |
+
+- 本库失败路径不构造异常对象,也不进入异常控制流。
+- BCL `Parse` + `catch` 的主要成本是异常构造与堆栈捕获,通常为 0.08‑1.5 µs,并分配 400‑1100 B。
+- 快路径的失败早退让非法结构、溢出与越界不再执行后续 BCL 尝试链。
+
+### 分配
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+- 标量、时间、Guid、枚举的文本解析、装箱分派与二进制读取均为 `0 B`,成功与失败路径一致。
+- `string` 目标只分配结果字符串;`byte[]` 目标只分配结果数组;`List<T>` 目标只分配列表与内部数组。
+- `TryWrite<T>` 写入调用方缓冲区为 `0 B`;`ToBytes<T>` 只分配返回数组。
+- 枚举解析器在首次使用时初始化静态表与名称字符串,属于一次性分配,不按调用计费。
+- `TryTo<T>` 的装箱输入要求调用方已经完成装箱;API 自身不新增装箱。
+
+## 环境要求
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+- 目标框架:`net8.0` 与 `net10.0`;消费项目需面向 .NET 8 及以上。
+- 构建 SDK:项目 `global.json` 固定 `10.0.100`,允许向前滚动到更高主版本。
+- 源生成器随 NuGet 包分发,位于 `analyzers/dotnet/cs`,无需额外安装或配置。
+- 原生 AOT 与裁剪兼容;CI 会发布并运行 AOT 冒烟程序。
+- 库自身关闭可空引用类型(NRT),不影响消费项目的 NRT 设置。
+- 时间归一化依赖运行环境的 `TimeZoneInfo.Local`;跨时区行为见[时间转换](#时间转换)。
+
+## 安装与配置
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+### 安装 NuGet 包
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+```bash
+dotnet add package SafeConverter
+```
+
+#### NuGet 依赖
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+- `TypeMetadata` 1.0.3:提供 `TypeMeta<T>` 的类型缓存,供枚举判断与可空解包使用。
+- `SafeConverter.Generators` 源生成器编译期内嵌进 `SafeConverter` 包,随包分发,无需单独安装。
+- 发布产物包含 README;同时生成 `.snupkg` 符号包。目标框架 `net8.0`、`net10.0` 各一份程序集。
+
+### 源生成器集成
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+安装包后无需任何配置。源生成器会自动:
+
+- 收集当前编译单元内所有可访问的枚举(含嵌套类型中的枚举)。
+- 收集当前类型成员使用的外部 public 枚举。
+- 收集标记了 `[EnumParse]` 的方法在调用点传入的类型实参中的枚举。
+- 为每个枚举生成 `IEnumResolver<TEnum>` 实现与模块初始化器,自动注册到 `EnumResolverCatalog`。
+
+生成产物位于 `SafeConverter.Internal.Generated` 命名空间,为 `internal` 类型,不污染消费方的公开 API。
+
+当枚举来自其他程序集且没有出现在当前类型成员中时,在调用点使用泛型实参即可触发收集:
+
+```csharp
+// SafeConvert 与 EnumParser 的泛型入口本身标记了 [EnumParse]
+SafeConvert.TryTo<ExternalStatus>( "Active", out ExternalStatus status );
+```
+
+### 时间归一化配置( 可选 )
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+默认按本地时间归一化。需要统一使用 UTC 时,在启动阶段配置一次:
+
+```csharp
+SafeConverter.TimeConvert.IsUseUtc = true;
+```
+
+- `IsUseUtc` 是全局静态属性,影响所有日期时间解析与 `TimeConvert.Normalize`。
+- 该属性可在任意线程读写,但并发写入的可见性不保证;请在启动阶段设置,不要在热路径反复切换。
+- 需要按调用粒度覆盖时,使用 `TimeConvert.Normalize( value, options )` 传入 `TimeConvertOptions`。
+- `TimeConvertOptions.UnspecifiedIsUtc` 只影响 `Kind == Unspecified` 的时间,详见[归一化](#归一化)。
+
+### 枚举解析器配置( 可选 )
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**忽略枚举**
+
+不需要生成解析器的枚举,在程序集级声明忽略规则:
+
+```csharp
+[assembly: IgnoreEnumResolver( typeof( LegacyStatus ) )]
+[assembly: IgnoreEnumResolver( FullName = "ThirdParty.Legacy.*" )]
+[assembly: IgnoreEnumResolver( AssemblyName = "ThirdParty.Legacy.*" )]
+```
+
+- `FullName` 与 `AssemblyName` 支持 `*` 通配符。
+- 忽略只影响当前程序集的生成;引用程序集上的同名特性不生效。
+- 被忽略的枚举在解析时返回 `false`。
+
+**自定义解析器**
+
+需要接管某个枚举的解析规则时,实现 `IEnumResolver<TEnum>` 并注册:
+
+```csharp
+EnumResolverCatalog.Add( typeof( LegacyStatus ), new LegacyStatusResolver() );
+```
+
+注册必须发生在首次解析该枚举之前;`EnumResolvers<T>.Resolver` 会缓存首次解析结果。
+
+**扩展入口收集**
+
+自定义的泛型入口需要收集调用点传入的枚举时,标注 `[EnumParse]`:
+
+```csharp
+public static class EnumDefaults {
+    [EnumParse]
+    public static TEnum DefaultOf<TEnum>() where TEnum : struct, Enum {
+        return default;
+    }
+}
+
+// 调用点传入的外部枚举会进入生成器的收集范围
+EnumDefaults.DefaultOf<ExternalStatus>();
+```
+
+## 入门
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+三步上手: 安装包 → 选择入口 → 检查返回值。
+
+**字符串转数值与时间**
+
+```csharp
+using SafeConverter;
+
+SafeConvert.TryToInt32( "1,234.56", out int count );        // true, 1234
+SafeConvert.TryToInt32( "0x10", out int port );             // true, 16
+SafeConvert.TryToDecimal( "0.0000", out decimal amount );   // true, 0.0000(保留 4 位 scale)
+SafeConvert.TryToTimeSpan( "1h30m", out TimeSpan timeout ); // true, 01:30:00
+```
+
+```text
+count   = 1234
+port    = 16
+amount  = 0.0000
+timeout = 01:30:00
+```
+
+- 整数入口会截断单个小数点后的部分,`1,234.56` 得到 `1234`。
+- `0x` 前缀按十六进制解析,只支持无符号前缀形式。
+- decimal 保留输入的小数位数,`0.0000` 的 scale 为 4。
+- Duration 支持 `d/h/m/s/ms` 组合,`1h30m` 是 90 分钟。
+
+**装箱对象转目标类型**
+
+```csharp
+object value = "0x1F";
+if( SafeConvert.TryTo<int>( value, out int result ) )
+    Console.WriteLine( result ); // 31
+```
+
+- `TryTo<int>` 的目标类型已知,内部直接走 `TryToInt32`。
+- 输入可以是字符串、装箱数值、枚举、`byte[]` 或目标类型的实例。
+- 失败时 `result` 为 `0`,返回 `false`。
+
+**枚举解析**
+
+```csharp
+using System.ComponentModel;
+using SafeConverter;
+using SafeConverter.Enums;
+
+public enum OrderStatus {
+    [Description( "新建" )] New = 1,
+    [Description( "已关闭" )] Closed = 20
+}
+
+EnumParser.TryParse<OrderStatus>( "closed", out OrderStatus status ); // true, Closed
+EnumParser.TryGetDescription( status, out string text );               // true, "已关闭"
+
+foreach( EnumItem item in EnumParser.GetItems<OrderStatus>() )
+    Console.WriteLine( $"{item.Name}={item.Value}({item.Description})" );
+```
+
+```text
+New=1(新建)
+Closed=20(已关闭)
+```
+
+- 名称解析忽略大小写。
+- 描述来自 `[Description]`,未声明时回退成员名。
+- `GetItems<TEnum>()` 返回生成器共享的静态数组,不分配。
+
+**UTF‑8 与二进制**
+
+```csharp
+ReadOnlySpan<byte> utf8 = "1,234"u8;
+ByteSpanParser.TryParse<int>( utf8, out int number ); // true, 1234
+
+byte[] buffer = BufferConvert.ToBytes( 123 );          // 7B 00 00 00
+int value = BufferConvert.ReadInt32( buffer );         // 123
+```
+
+- `ByteSpanParser` 把输入按 UTF‑8 文本解析,不分配字符串。
+- `BufferConvert` 按固定二进制布局读写,默认小端序。
+
+## 最佳实践
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+- 已知目标类型时优先使用 `SafeConvert.TryToInt32<T>` / `TryToInt32(string)` 等具体入口,避免 `TryTo<T>` 的额外分派。
+- 已知输入是 `object` 时,先判断实际类型再选择入口,比让 API 推断更可控。
+- 热路径优先使用 `CharSpanParser` / `ByteSpanParser`,避免 `Substring`、`ToLower`、`Trim` 等中间字符串分配。
+- 输入已经是 UTF‑8 字节时使用 `ByteSpanParser`,不要先解码成 `string` 再解析。
+- 二进制数据使用 `BufferConvert.ReadXxxOrNull` 判断长度,使用 `TryWrite<T>` 写入调用方缓冲区以避免结果数组。
+- 枚举解析使用 `EnumParser`,不要回退 `Enum.Parse`;`GetItems` 返回静态数组,可直接缓存遍历。
+- 日期时间在启动阶段确定 `TimeConvert.IsUseUtc`,不要在多线程中反复切换。
+- `SafeConvert.TryToDouble("NaN")` 与 `TryToDouble("Infinity")` 返回 `false`;需要保留非有限值语义时直接使用 `CharSpanParser.TryParse<double>`。
+- `TryToList<T>` 是宽松的逗号分隔解析,不处理 CSV 引号与转义;需要 CSV 语义时请使用专用库。
+- `BufferConvert.ToBytes(string)` 始终按 UTF‑8 文本编码;十六进制文本请显式使用 `ToBytesFromHex` / `TryToBytesFromHex` / `ToBytesAuto`。
+- 始终检查 `TryXxx` 返回值,不要依赖 `out` 参数的默认值表达失败。
+
+## 开发指南
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+SafeConverter 的公开 API 分为五组:
+
+- `SafeConvert`:统一类型转换入口,覆盖目标类型已知、输入已装箱与跨类型数值转换。
+- `CharSpanParser` / `ByteSpanParser`:文本 Span 解析,目标类型由泛型参数指定。
+- `BufferConvert`:二进制缓冲区读写、十六进制转换与泛型写入。
+- `EnumParser` / `EnumResolverCatalog`:枚举解析、描述与元数据。
+- `TimeConvert`:时间归一化与 Unix 时间戳转换。
+
+下面的示例覆盖常见业务场景: 配置读取、数据导入、枚举映射、二进制协议与时间归一化。
+
+### 类型转换
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+#### <a id="tryto-t"></a>TryTo&lt;T&gt;
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**功能**: 目标类型已知、输入为装箱对象时使用。
+
+**方法签名**
+
+```csharp
+public static bool TryTo<T>( object input, out T result )
+```
+
+**行为**
+
+- `input == null` 返回 `false`。
+- 输入已经是 `T` 时直接返回,不装箱。
+- 目标是 `object` 时,返回装箱输入本身(引用类型)或装箱值。
+- 目标是 `string` 时,用 `InvariantCulture` 格式化;格式化异常返回空字符串,但方法仍返回 `true`。
+- 目标是 `byte[]` 且输入是 `string` 时,按 UTF‑8 文本编码。
+- 目标是枚举时,走枚举解析器;未注册解析器返回 `false`。
+- 目标是基元类型或其可空类型时,按[支持矩阵](#支持矩阵)选择文本、装箱数值或二进制路径。
+- 其余不支持的目标返回 `false`。
+
+**示例**
+
+```csharp
+object row = "0x1F";
+if( SafeConvert.TryTo<int>( row, out int port ) )
+    Console.WriteLine( port ); // 31
+
+object flag = 0;
+Console.WriteLine( SafeConvert.TryTo<bool>( flag, out bool enabled ) ); // True
+Console.WriteLine( enabled ); // False
+```
+
+**说明**
+
+- `TryTo<T>` 不做对象图映射,也不递归转换属性。
+- 目标为 `string` 时任何非 `null` 输入都返回 `true`,`ToString` 失败只是得到空字符串;需要判断“是否有意义”时请自行检查结果。
+- 目标为 `byte[]` 的 object 重载只接受 `string` 输入;其他源类型请使用 `TryToBytes<T>` 或 `TryTo<TInput,TResult>`。
+
+#### <a id="tryto-tinput-tresult"></a>TryTo&lt;TInput,TResult&gt;
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**功能**: 输入类型与目标类型都已知时使用,避免装箱分派。
+
+**方法签名**
+
+```csharp
+public static bool TryTo<TInput, TResult>( TInput input, out TResult result )
+```
+
+**行为**
+
+- 两个类型都是引用类型且输入已经是 `TResult` 时,直接返回同一引用。
+- `TInput == object` 时转调 `TryTo<TResult>( object )`。
+- 目标是 `string` 时按 `InvariantCulture` 格式化;输入是 `null` 引用时返回 `false`。
+- 目标是 `object` 时直接装箱/引用转换。
+- 目标是 `byte[]` 时转调 `TryToBytes<TInput>`,默认小端序。
+- 目标是基元/时间/Guid/枚举时,选择对应 `TryToXxx`。
+- 输入是引用类型且目标不是已知类型时,回退到 `TryTo<TResult>( object )`。
+- 输入是值类型且目标不支持时返回 `false`。
+
+**示例**
+
+```csharp
+SafeConvert.TryTo<long, int>( 42L, out int value );         // true, 42
+SafeConvert.TryTo<double, decimal>( 1.25, out decimal d );  // true, 1.25
+SafeConvert.TryTo<string, int>( "42", out int number );     // true, 42
+```
+
+**说明**
+
+- `TryTo<long,int>` 会做范围检查,溢出返回 `false`,不是截断。
+- `TryTo<double,decimal>` 走数值转换,不是位重解释。
+- 需要位级重解释时使用[低级类型桥接](#低级类型桥接)中的 `GenericTypeConverter`,但请只在明确知道位布局时使用。
+
+#### TryToXxx
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**功能**: 每个目标类型提供三组重载,分别面向泛型输入、装箱输入与字符串输入。
+
+以 `int` 为例:
+
+```csharp
+public static bool TryToInt32<T>( T input, out int result )
+public static bool TryToInt32( object input, out int result )
+public static bool TryToInt32( string input, out int result )
+```
+
+**泛型入口**
+
+- 按 `typeof(T)` 为每个实例化生成独立分支,JIT 可常量折叠。
+- 按目标类型提供同类型、可空、窄化数值、文本、二进制或枚举路径。
+- 输入是引用类型但不在已知列表时,回退到 object 分派。
+- 输入是未知值类型时返回 `false`。
+
+**装箱入口**
+
+- 按运行时类型判断;各目标类型的 object 重载按[支持矩阵](#支持矩阵)处理对应输入。
+- 数值转换会做范围检查;`float`/`double` 向零截断,`decimal` 先截断再检查范围。
+- 装箱枚举需要该枚举已注册解析器。
+
+**字符串入口**
+
+- 直接进入文本解析内核,等价于 `CharSpanParser.TryParse<T>( input, out result )`。
+- `null` 或空输入返回 `false`。
+- 清洗、快路径与回退规则见[文本解析](#文本解析)。
+
+**示例**
+
+```csharp
+SafeConvert.TryToInt32( 1.9, out int truncated );          // true, 1
+SafeConvert.TryToInt32( (object)1.9, out int boxed );      // true, 1
+SafeConvert.TryToInt32( "-12.9", out int text );           // true, -12
+SafeConvert.TryToInt32( "1,234.56", out int grouped );     // true, 1234
+SafeConvert.TryToInt32( "0x10", out int hex );             // true, 16
+```
+
+```text
+truncated = 1
+boxed     = 1
+text      = -12
+grouped   = 1234
+hex       = 16
+```
+
+**说明**
+
+- 窄化转换溢出返回 `false`,不抛 `OverflowException`。
+- `float.NaN`、`float.PositiveInfinity`、`double.NaN` 等非有限值在 `TryToInt32` 中返回 `false`。
+- `TryToInt32( char )` 返回字符的 UTF‑16 码点,`'A'` 得到 65。
+- `TryToInt32( bool )` 返回 1/0。
+- `TryToInt32( byte[] )` 读取 4 字节二进制 Int32,不是文本。
+
+#### 可空目标
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**功能**: 目标类型为 `T?` 时,成功写入值,失败写入 `null`。
+
+```csharp
+SafeConvert.TryTo<int?>( "42", out int? number );   // true, 42
+SafeConvert.TryTo<int?>( "abc", out int? failed );  // false, null
+SafeConvert.TryTo<DateTime?>( "2023-01-15", out DateTime? date ); // true
+```
+
+**说明**
+
+- 可空目标在 `TryTo<T>` 与 `TryToXxx<T>` 中均受支持。
+- 输入为 `null` 时返回 `false`,结果写入 `default`(可空类型即为 `null`)。
+- 可空枚举需要枚举解析器已注册。
+
+#### 舍入参数
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**功能**: `float`、`double`、`decimal` 提供带 `digits` 参数的重载,在转换后按指定小数位四舍五入。
+
+```csharp
+public static bool TryToDouble<T>( T input, int? digits, out double result )
+public static bool TryToDecimal<T>( T input, int? digits, out decimal result )
+public static bool TryToSingle<T>( T input, int? digits, out float result )
+```
+
+**规则**
+
+- `digits == null` 或 `digits < 0` 时保持原值。
+- 舍入模式为 `MidpointRounding.AwayFromZero`。
+- 上限:`float` 最多 6 位,`double` 最多 15 位,`decimal` 最多 28 位;超过上限按上限处理。
+- `float`/`double` 的 `NaN` 与 `Infinity` 在舍入入口返回 `false`。
+- 浮点与 decimal 还提供 `ReadOnlySpan<char>` / `ReadOnlySpan<byte>` 的 `digits` 重载;字节版本按二进制读取后再舍入。
+
+**示例**
+
+```csharp
+SafeConvert.TryToDecimal( "1.23456", 2, out decimal money ); // true, 1.23
+SafeConvert.TryToDouble( 1.25, 1, out double rounded );      // true, 1.3
+```
+
+#### TryToBytes
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**功能**: 把输入按二进制布局写为 `byte[]`。
+
+```csharp
+public static bool TryToBytes<T>( T input, out byte[] result )
+public static bool TryToBytes<T>( T input, bool isLittleEndian, out byte[] result )
+```
+
+**行为**
+
+- 标量、可空标量、`char`、`DateTime`、`TimeSpan`、`Guid`、`decimal` 按二进制写出。
+- `string` 按 UTF‑8 文本编码;空串返回 `Array.Empty<byte>()`。
+- `byte[]` 直接返回原引用,不复制。
+- 多字节类型默认小端序,`isLittleEndian` 控制端序。
+- 不支持 `DateTimeOffset`、`DateOnly`、`TimeOnly`、枚举与 `object`。
+- 失败时 `result` 保持 `null`。
+
+```csharp
+SafeConvert.TryToBytes( 123, out byte[] little );              // 7B 00 00 00
+SafeConvert.TryToBytes( 123, false, out byte[] big );          // 00 00 00 7B
+SafeConvert.TryToBytes( "abc", out byte[] text );              // 61 62 63
+```
+
+**说明**
+
+- 返回数组只分配结果本身,`TryToBytes( byte[] )` 零分配。
+- 需要写入调用方缓冲区时使用 `BufferConvert.TryWrite<T>`,见[写入](#写入)。
+
+#### TryToList
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**功能**: 把逗号分隔的文本解析为列表。
+
+```csharp
+public static bool TryToList<T>( ReadOnlySpan<char> input, out List<T> result )
+```
+
+**行为**
+
+- 按逗号分段,每段先清洗再调用 `CharSpanParser.TryParse<T>`。
+- 无法解析的段会被跳过,不会导致整体失败。
+- 空输入返回空列表并返回 `true`。
+- 返回 `true` 表示“解析过程完成”,不表示每一段都成功。
+- 不做 CSV 引号、转义与嵌套逗号处理。
+
+```csharp
+SafeConvert.TryToList<int>( "1,2,abc,3", out List<int> values ); // true, [1, 2, 3]
+SafeConvert.TryToList<int>( "", out List<int> empty );           // true, []
+```
+
+**说明**
+
+- 需要严格校验每一段时,请自行拆分并检查 `TryParse` 结果。
+- 需要 CSV 语义时请使用专用库。
+
+#### 支持矩阵
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**输入形态支持**
+
+| 目标类型 | 文本入口 | 装箱对象 | 二进制 `byte[]` | 可空目标 |
+|---|:---:|:---:|:---:|:---:|
+| `bool` | ✓ | ✓ | ✓ | ✓ |
+| `byte` / `sbyte` | ✓ | ✓ | ✓ | ✓ |
+| `short` / `ushort` | ✓ | ✓ | ✓ | ✓ |
+| `int` / `uint` | ✓ | ✓ | ✓ | ✓ |
+| `long` / `ulong` | ✓ | ✓ | ✓ | ✓ |
+| `float` / `double` / `decimal` | ✓ | ✓ | ✓ | ✓ |
+| `char` | ✓ | ✓ | ✓ | ✓ |
+| `DateTime` | ✓ | ✓ | ✓ | ✓ |
+| `TimeSpan` | ✓ | ✓ | ✓ | ✓ |
+| `Guid` | ✓ | ✓ | ✓ | ✓ |
+| `DateTimeOffset` | ✓ | ✓ | ✗ | ✓ |
+| `DateOnly` | ✓ | ✓ | ✗ | ✓ |
+| `TimeOnly` | ✓ | ✓ | ✗ | ✓ |
+| `string` | ✓ | 格式化 | ✗ | — |
+| `byte[]` | UTF‑8 编码 | 部分 | 原样 | — |
+| 枚举 | ✓ | ✓ | ✗ | ✓ |
+
+- “文本入口”包括 `CharSpanParser`、`ByteSpanParser` 与 `SafeConvert.TryToXxx(string)`。
+- “装箱对象”包括 `SafeConvert.TryToXxx(object)` 与 `TryTo<T>(object)`。
+- 二进制列为 `SafeConvert.TryToXxx(byte[])` 与 `BufferConvert` 的读取能力;`DateTimeOffset`、`DateOnly`、`TimeOnly` 没有二进制布局。
+- `string` 的装箱对象列表示 `TryTo<string>` 使用 `ToString` 格式化,不是从字节解码。
+- `byte[]` 的文本入口是 UTF‑8 编码,不是十六进制解码。
+
+**文本目标类型**
+
+`CharSpanParser.TryParse<T>` 与 `ByteSpanParser.TryParse<T>` 支持:
+
+`bool`、`byte`、`sbyte`、`short`、`ushort`、`int`、`uint`、`long`、`ulong`、`float`、`double`、`decimal`、`char`、`DateTime`、`DateTimeOffset`、`DateOnly`、`TimeOnly`、`TimeSpan`、`Guid`、`string`、`object`、`byte[]`、枚举,以及它们的可空类型。
+
+### 文本解析
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+#### CharSpanParser
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**功能**: 解析 `ReadOnlySpan<char>` 文本。
+
+**方法签名**
+
+```csharp
+public static bool TryParse<T>( ReadOnlySpan<char> input, out T result )
+public static bool TryParse<T>( ReadOnlySpan<char> input, bool isClean, out T result )
+```
+
+- 默认 `isClean = true`,先执行 `SpanCleaner.Clean`。
+- `isClean = false` 跳过清洗,但空输入仍返回 `false`。
+- 目标类型由泛型参数决定,支持可空类型。
+
+**示例**
+
+```csharp
+ReadOnlySpan<char> text = "  \"1,234\"  ";
+CharSpanParser.TryParse<int>( text, out int value ); // true, 1234
+```
+
+#### ByteSpanParser
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**功能**: 解析 UTF‑8 字节片段,不分配中间字符串。
+
+**方法签名**
+
+```csharp
+public static bool TryParse<T>( ReadOnlySpan<byte> input, out T result )
+public static bool TryParse<T>( ReadOnlySpan<byte> input, bool isClean, out T result )
+```
+
+- 输入按 UTF‑8 文本解释;唯一例外是目标 `byte[]`,直接复制原始字节。
+- 默认清洗规则与字符入口一致。
+- 部分 BCL 回退路径有长度上限,见各类型说明。
+
+**示例**
+
+```csharp
+ReadOnlySpan<byte> utf8 = "1,234"u8;
+ByteSpanParser.TryParse<int>( utf8, out int value ); // true, 1234
+```
+
+#### 清洗规则
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+`SpanCleaner.Clean` 只在首字符或末字符属于可清洗字符时执行:
+
+- 去除首尾: 空格、`\t`、`\n`、`\r`、UTF‑8 BOM(`EF BB BF`)或 `U+FEFF`。
+- 去除成对引号: `"`、`'`、`` ` ``;只有首尾引号相同且成对时去除。
+- 顺序: 先 `TrimAll` → `Unquote` → 再 `TrimAll`。
+- 不清除内部空白,不处理 `\f`、`\v` 与其他 Unicode 空白,不做大小写规范化。
+
+```csharp
+CharSpanParser.TryParse<int>( "  \"42\"  ", out int value ); // true, 42
+CharSpanParser.TryParse<int>( "\uFEFF42", out int bom );     // true, 42
+CharSpanParser.TryParse<char>( "'A'", out char c );          // true, A
+```
+
+**说明**
+
+- 引号只在成对时去除;`"42'` 不会被清洗成 `42`。
+- 清洗是文本解析的默认行为;需要保留原始空白时传 `isClean: false`。
+- `ByteSpanParser` 的公开特化方法(如 `TryParseDateTime`)不自动清洗;只有泛型 `TryParse<T>` 会清洗。
+
+#### 数字文本
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**整数**
+
+支持的文本形态:
+
+- 可选前导 `+` / `-`。
+- ASCII 数字。
+- 整数部分允许千分位逗号;逗号分组位置不严格校验,`1,2,3` 与 `1,2,3,456` 均可。
+- 最多一个小数点,小数点后的数字在整数目标中直接截断;`1.9 -> 1`,`-1.9 -> -1`,`1. -> 1`。
+- `0x` / `0X` 前缀按十六进制解析;只支持无符号前缀,`-0x10` 不识别。
+- 无符号类型的 `-0` 解析为 `0`,其余负数返回 `false`。
+
+解析顺序:
+
+1. 自研状态机快路径。
+2. 千分位分组路径。
+3. `0x` 十六进制路径。
+4. BCL `TryParse( Integer | AllowThousands, InvariantCulture )`。
+5. 唯一小数点截断后的 BCL 解析。
+
+失败与溢出的快路径结果为 `Invalid`/`Overflow` 时直接返回;千分位等不确定形态继续回退 BCL。
+
+```csharp
+SafeConvert.TryToInt32( "1,234.56", out int a );    // 1234
+SafeConvert.TryToInt32( "0x10", out int b );        // 16
+SafeConvert.TryToInt32( "-12.9", out int c );       // -12
+SafeConvert.TryToInt32( "0xFFFFFFFF", out int d );  // -1(补码)
+SafeConvert.TryToInt32( "1.2.3", out int e );       // false
+```
+
+**浮点**
+
+- 简单十进制走自研快路径: 可选符号、整数位、小数点、小数位、整数部分千分位。
+- `double` 快路径要求小数位 ≤22 且尾数 ≤`2^53`;`float` 要求小数位 ≤10 且尾数 ≤`2^24`。
+- 纯整数直接转换,不先拼小数。
+- 指数、`NaN`、`Infinity`、超长尾数、多小数点、非法字符回退 BCL `Float | AllowThousands`。
+- `-0` 保留负零。
+
+```csharp
+SafeConvert.TryToDouble( "1,234.5", out double a ); // 1234.5
+SafeConvert.TryToDouble( "1.25E+3", out double b ); // 1250
+```
+
+**decimal**
+
+- 尾数先累加到 `ulong`,超过 `10^18` 后升级到 `UInt128`,上限 `2^96-1`。
+- 小数位 ≤28;尾数溢出且已有小数位时回退 BCL,可能被舍入救回。
+- 纯整数超上限、重复小数点、逗号位置非法、非法字符直接失败。
+- 不支持指数,`1e5` 返回 `false`。
+- 保留输入 scale,`0.0000` 的 scale 为 4。
+
+```csharp
+SafeConvert.TryToDecimal( "0.0000", out decimal a ); // 0.0000
+SafeConvert.TryToDecimal( "1.2300", out decimal b ); // 1.2300
+SafeConvert.TryToDecimal( "1e5", out decimal c );     // false
+```
+
+#### 布尔文本
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+接受以下文本,大小写不敏感:
+
+| 文本 | 结果 |
+|---|---|
+| `1`、`yes`、`true` | `true` |
+| `0`、`no`、`false` | `false` |
+
+- 长度必须精确匹配;`01`、`on`、`off`、`t`、`y`、`2` 均返回 `false`。
+- 没有数字回退;`"1.0"` 返回 `false`。
+- 清洗后的首尾空白与引号会被去除。
+
+```csharp
+SafeConvert.TryToBool( "YES", out bool a );  // true, true
+SafeConvert.TryToBool( "2", out bool b );    // false, false
+SafeConvert.TryToBool( "'0'", out bool c );  // true, false
+```
+
+#### 日期时间文本
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**DateTime**
+
+解析顺序:
+
+1. Unix 时间戳: 长度 ≥10 的纯数字,10 位按秒,11‑13 位按毫秒。
+2. 紧凑格式: 8 位 `yyyyMMdd`,14 位 `yyyyMMddHHmmss`。
+3. ISO 19 位: `yyyy-MM-dd HH:mm:ss`、`yyyy-MM-ddTHH:mm:ss`、`yyyy/MM/dd HH:mm:ss` 等。
+4. 纯日期 10 位: `yyyy-MM-dd`、`yyyy/MM/dd`。
+5. BCL `DateTime.TryParse( InvariantCulture, AllowWhiteSpaces )`。
+6. 紧凑格式再尝试 `TryParseExact`。
+
+- 结构完全匹配但分量非法(如 `2023-99-99`)直接返回 `false`,不再回退 BCL。
+- 成功结果经 `TimeConvert.Normalize` 归一化。
+- 10 位纯数字优先按 Unix 秒解释,`2024010112` 不是紧凑日期。
+
+```csharp
+SafeConvert.TryToDateTime( "2023-01-15 12:34:56", out DateTime a );
+SafeConvert.TryToDateTime( "20230115123456", out DateTime b );
+SafeConvert.TryToDateTime( "1673757296", out DateTime c ); // Unix 秒
+```
+
+**DateTimeOffset**
+
+解析顺序:
+
+1. Unix 时间戳。
+2. 紧凑 8/14 位,按本地时区解释。
+3. 带偏移 ISO: 19 位日期时间 + `Z`/`z`(20 位)或 `±HH:mm`(25 位)。
+4. 无偏移 ISO 19 位,按本地时区解释。
+5. 纯日期 10 位。
+6. BCL `DateTimeOffset.TryParse`。
+
+- 偏移上限 `±14:00`,`+14:01`、`+15:00`、`+08:60` 直接失败。
+- 结构匹配但分量/偏移非法时直接返回 `false`。
+- 默认把结果归一化到本地时区;`TimeConvert.IsUseUtc = true` 时统一为 UTC。
+- `ByteSpanParser` 的 BCL 回退上限为 256 字节。
+
+```csharp
+SafeConvert.TryToDateTimeOffset( "2023-01-15T12:34:56+08:00", out DateTimeOffset a );
+SafeConvert.TryToDateTimeOffset( "2023-01-15T12:34:56Z", out DateTimeOffset b );
+```
+
+```text
+a = 2023-01-15 12:34:56 +08:00
+b = 2023-01-15 20:34:56 +08:00   // 默认本地时区为 GMT+8
+```
+
+#### DateOnly 与 TimeOnly
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**DateOnly**
+
+- 8/14 位紧凑格式: 14 位同时校验时间分量,只取日期部分。
+- 10 位 ISO 日期: `yyyy-MM-dd`、`yyyy/MM/dd`。
+- 19 位 `yyyy-MM-ddTHH:mm:ss` / `t` 分隔: 只取日期部分。
+- 19 位空格分隔的日期时间与 BCL 一致返回 `false`。
+- 结构匹配但分量非法时直接返回 `false`。
+- 其他格式回退 BCL `DateOnly.TryParse`。
+
+```csharp
+SafeConvert.TryToDateOnly( "2023-01-15", out DateOnly a );
+SafeConvert.TryToDateOnly( "20230115", out DateOnly b );
+SafeConvert.TryToDateOnly( "2023-01-15T12:34:56", out DateOnly c );
+```
+
+**TimeOnly**
+
+- 19 位 ISO 日期时间: 取时间部分。
+- `H:mm`、`H:mm:ss`、`H:mm:ss.f...`: 1‑2 位时分秒,1‑7 位小数秒。
+- 8 位及以上小数秒回退 BCL,由其完成四舍五入。
+- `12:34.` 接受为 0 小数秒;`12:30.5`(无秒)回退 BCL。
+- 分量越界(如 `24:00:00`)直接返回 `false`。
+- AM/PM 与其他格式回退 BCL `TimeOnly.TryParse`。
+
+```csharp
+SafeConvert.TryToTimeOnly( "12:30", out TimeOnly a );
+SafeConvert.TryToTimeOnly( "12:34:56.123", out TimeOnly b );
+SafeConvert.TryToTimeOnly( "2023-01-15T12:34:56", out TimeOnly c );
+```
+
+#### TimeSpan 文本
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**功能**: 解析 Duration 语法与 BCL 标准格式。
+
+Duration 语法:
+
+- 单位: `d`、`h`、`m`、`s`、`ms`,大小写不敏感。
+- 每个分量: `数字[.数字]单位`,数字部分只允许 ASCII 数字与最多一个小数点。
+- 可多分量拼接: `1h30m`、`1d2h3m4s`。
+- 分量之间、数字与单位之间允许空白。
+- 可选全局 `+` / `-`,只能出现在最开头。
+- 小数分量按 `double` 语义换算并检查溢出。
+- 整数分量乘积不超过 `2^52` 时精确乘 tick,超过后回退 `double` 语义。
+- 分量总和超过 `long.MaxValue` 返回 `false`。
+
+解析失败后回退 BCL `TimeSpan.TryParse( InvariantCulture )`,因此:
+
+- `"10"` 按 BCL 语义为 10 天。
+- `"01:30:00"`、`"1:30"` 按 BCL 标准格式解析。
+- `"not-a-duration"` 返回 `false`。
+
+`ByteSpanParser` 的转码/标准回退上限为 4096 字节;全 ASCII 且无小数点的整数时长走字节直解,不受该上限影响。
+
+```csharp
+SafeConvert.TryToTimeSpan( "1h30m", out TimeSpan a );      // 01:30:00
+SafeConvert.TryToTimeSpan( "1.5h", out TimeSpan b );       // 01:30:00
+SafeConvert.TryToTimeSpan( "-1h30m10s", out TimeSpan c );  // -01:30:10
+SafeConvert.TryToTimeSpan( "1:30", out TimeSpan d );       // 01:30:00
+SafeConvert.TryToTimeSpan( "1,5h", out TimeSpan e );       // false(逗号不是小数点)
+```
+
+#### Guid 文本
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+支持 BCL 的 `N`、`D`、`B`、`P`、`X` 格式,以及 `0x` + 32 位十六进制前缀形式。
+
+- `Clean` 先去除首尾空白/BOM/引号。
+- `0x` 前缀按 32 位 `N` 格式解析。
+- `ByteSpanParser` 的 UTF‑8 标准格式走 `Utf8Parser` 或 `Guid.TryParse(ReadOnlySpan<byte>)`,零分配。
+- 其他格式回退字符解析,`ByteSpanParser` 回退前有 256 字节上限。
+
+```csharp
+SafeConvert.TryToGuid( "0f8fad5b-d9cb-469f-a165-70867728950e", out Guid a );
+SafeConvert.TryToGuid( "0f8fad5bd9cb469fa16570867728950e", out Guid b );
+SafeConvert.TryToGuid( "0x0f8fad5bd9cb469fa16570867728950e", out Guid c );
+```
+
+#### char 文本
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**字符入口**
+
+- 清洗后长度必须为 1;长度 2 的代理对不会被识别。
+- 空白、空串、多个字符返回 `false`。
+
+**UTF‑8 字节入口**
+
+- 单字节 ASCII 直接转换。
+- 2 字节(`C2`‑`DF`)与 3 字节(`E0`‑`EF`)合法序列手写解码。
+- 4 字节及以上直接返回 `false`,非 BMP 字符无法解析为 `char`。
+- 非法、截断与过长编码回退 `Encoding.UTF8.GetChars`,保留 U+FFFD 替换语义;若解码结果恰好 1 个字符则成功。
+- 这意味着某些非法字节可能成功返回 U+FFFD,而不是失败。
+
+```csharp
+SafeConvert.TryToChar( "A", out char a );                    // A
+ByteSpanParser.TryParse<char>( "中"u8, out char b );          // 中
+ByteSpanParser.TryParse<char>( new byte[] { 0x80 }, out char c ); // 可能为 U+FFFD
+```
+
+#### <a id="stringbyte-与-object"></a>string、byte\[\] 与 object
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**string 目标**
+
+- 字符入口返回清洗后的 `new string( input )`。
+- 字节入口按 UTF‑8 解码,非法序列替换为 U+FFFD。
+- 泛型 `TryParse<T>` 对空输入返回 `false`;直接调用 `ByteSpanParser.TryParseString` 对空字节返回 `string.Empty`。
+
+**byte[] 目标**
+
+- 字符入口: 把清洗后的文本按 UTF‑8 编码为字节数组。
+- 字节入口: 原样复制输入字节。
+- 不是十六进制解析;`"0AFF"` 得到 ASCII 字节 `30 41 46 46`。
+- 十六进制请使用 `BufferConvert.ToBytesFromHex` / `TryToBytesFromHex` / `ToBytesAuto`。
+
+**object 推断**
+
+`CharSpanParser.TryParse<object>` / `ByteSpanParser.TryParse<object>` 的推断顺序:
+
+1. 空输入 → `string.Empty`(仅直接调用 `TryParseObject`)。
+2. `1`/`0`/`yes`/`no`/`true`/`false` → `bool`。
+3. 数字形状 → `int` → `long` → `ulong` → `double`。
+4. `NaN` / `Infinity` → `double`。
+5. Guid 形状 → `Guid`。
+6. 不含 ASCII 数字的文本 → `string`。
+7. Duration 形状(`d/h/m/s`) → `TimeSpan`。
+8. `DateTime`。
+9. `DateTimeOffset`。
+10. 含 `:` 的时长形状 → `TimeSpan`。
+11. 回退 `string`。
+
+由此产生的结果:
+
+- `"1"` 推断为 `bool`,不是 `int`。
+- `"1.5"` 推断为 `double`。
+- 永远不会推断出 `decimal` 或 `float`。
+- `"123456789012345678901"` 超出 `ulong`,推断为 `double` 并损失精度。
+- `"10:30"` 通常先被 `DateTime` 解析为当天时间,不是 `TimeSpan`。
+- `"0xFFFFFFFF"` 推断为 `int -1`。
+
+### 二进制转换
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+#### 读取
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+`BufferConvert` 提供以下读取方法:
+
+| 类型 | 方法 | 字节数 |
+|---|---|---:|
+| `bool` | `ReadBool` | 1 |
+| `char` | `ReadChar` | 2(UTF‑16 code unit) |
+| `byte` / `sbyte` | `ReadByte` / `ReadSByte` | 1 |
+| `short` / `ushort` | `ReadInt16` / `ReadUInt16` | 2 |
+| `int` / `uint` | `ReadInt32` / `ReadUInt32` | 4 |
+| `long` / `ulong` | `ReadInt64` / `ReadUInt64` | 8 |
+| `float` / `double` | `ReadSingle` / `ReadDouble` | 4 / 8 |
+| `decimal` | `ReadDecimal` | 16 |
+| `DateTime` | `ReadDateTime` | 8(Ticks) |
+| `TimeSpan` | `ReadTimeSpan` | 8(Ticks) |
+| `Guid` | `ReadGuid` | 16 |
+| `string` | `ReadString` | 剩余全部字节(UTF‑8) |
+
+- 所有多字节类型默认小端序,通过 `isLittleEndian` 参数切换。
+- 长度不足、数组为 `null`、`startIndex` 越界时,`ReadXxxOrNull` 返回 `null`,`ReadXxx` 返回 `default`。
+- `ReadString` 对空/越界片段返回 `string.Empty`,解码失败也返回空串。
+- `ReadDateTime` 校验 ticks 范围;`ReadDecimal` 校验 scale ≤28,非法时返回 `null`/`default`。
+
+```csharp
+byte[] buffer = { 0x7B, 0x00, 0x00, 0x00 };
+int value = BufferConvert.ReadInt32( buffer ); // 123
+```
+
+#### OrNull 读取
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**功能**: 用 `null` 区分“数据不足”与“值恰好为默认值”。
+
+```csharp
+int? value = BufferConvert.ReadInt32OrNull( new byte[2] ); // null
+int fallback = BufferConvert.ReadInt32( new byte[2] );     // 0
+```
+
+- 除 `ReadString` 外,每个 `ReadXxx` 都有对应的 `ReadXxxOrNull`。
+- `ReadXxxOrNull` 对长度不足、`null` 数组、非法索引返回 `null`。
+- `ReadDecimalOrNull` 额外拒绝 scale >28。
+- `ReadDateTimeOrNull` 额外拒绝越界 ticks。
+
+#### 写入
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**返回数组**
+
+```csharp
+public static byte[] ToBytes( int input, bool isLittleEndian = true )
+public static byte[] ToBytes( decimal input, bool isLittleEndian = true )
+public static byte[] ToBytes( string input )
+```
+
+- 标量返回精确大小的新数组,只分配结果数组。
+- `string` 按 UTF‑8 编码;空串返回 `Array.Empty<byte>()`。
+- `ToBytesFromHex` / `TryToBytesFromHex` / `ToBytesAuto` 处理十六进制文本。
+
+**写入调用方缓冲区**
+
+```csharp
+public static bool TryWrite<T>( T input, Span<byte> buffer, bool isLittleEndian = true )
+public static bool TryWriteString( string input, Span<byte> buffer, Encoding encoding = null )
+```
+
+- 成功返回 `true`,缓冲区不足返回 `false`。
+- 零分配,适合复用缓冲区的高频场景。
+- 支持 `string`、`byte[]`、所有标量、可空标量、`DateTime`、`TimeSpan`、`Guid`、`decimal`。
+- 不支持 `DateTimeOffset`、`DateOnly`、`TimeOnly`、枚举与 `object`。
+
+```csharp
+Span<byte> buffer = stackalloc byte[4];
+BufferConvert.TryWrite( 123, buffer );          // true
+int value = BufferConvert.ReadInt32( buffer );  // 123
+```
+
+#### 端序与布局
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+- 默认小端序;`isLittleEndian: false` 切换为大端。
+- `bool`: 1 字节,非 0 为 `true`。
+- `char`: 按 `ushort` 读写,不做代理对校验。
+- `float`/`double`: IEEE 754 位模式。
+- `decimal`: 16 字节,按 `decimal.GetBits` 的 `lo, mid, hi, flags` 顺序;大端模式是整块 16 字节反转,不是逐 int 只翻内部字节。
+- `DateTime`: 仅写 `Ticks`,`Kind` 不保存,读回为 `Unspecified`。
+- `TimeSpan`: 仅写 `Ticks`。
+- `Guid`: 默认 .NET 内存布局(Data1/Data2/Data3 小端,Data4 原样);大端模式把前三字段改为大端,等价 RFC 4122 字节顺序。
+- `string`: 无长度前缀、无终止符,读取传入的整个 span/slice。
+
+**示例: 协议帧**
+
+```csharp
+Span<byte> frame = stackalloc byte[22];
+BufferConvert.TryWrite( (ushort)0x1234, frame.Slice( 0, 2 ), isLittleEndian: false );
+BufferConvert.TryWrite( 42.5f, frame.Slice( 2, 4 ) );
+BufferConvert.TryWrite( Guid.Parse( "0f8fad5b-d9cb-469f-a165-70867728950e" ), frame.Slice( 6, 16 ) );
+```
+
+#### 十六进制
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+| 方法 | 行为 |
+|---|---|
+| `ToBytesFromHex( string )` | 非法或空输入返回空数组 |
+| `TryToBytesFromHex( string, out byte[] )` | 非法格式返回 `false`,空输入返回 `true` + 空数组 |
+| `ToBytesAuto( string )` | 命中十六进制格式时解码,否则按文本编码 |
+
+- 支持 `0x`/`0X` 前缀与 `-`、`:`、空格分隔。
+- 有效十六进制位数必须为偶数。
+- `ToBytes(string)` 不会自动嗅探十六进制,始终按文本处理。
+
+```csharp
+BufferConvert.ToBytesFromHex( "DE-AD" );      // DE AD
+BufferConvert.ToBytesFromHex( "0x0A0B" );     // 0A 0B
+BufferConvert.ToBytesAuto( "hello" );         // UTF-8 文本
+BufferConvert.ToBytes( "DE-AD" );             // ASCII 文本,不是十六进制
+```
+
+### 枚举解析
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+#### 源生成器
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**收集范围**
+
+- 当前编译单元内所有可访问枚举,包括嵌套类型中的枚举。
+- 当前类型成员(字段、属性、方法返回值/参数)使用的外部 public 枚举。
+- 标记 `[EnumParse]` 的方法在调用点传入的类型实参中的枚举。
+- 可空、数组与泛型实参中的枚举会递归展开。
+
+**不收集的情况**
+
+- 文件局部类型(`file` 修饰)中的枚举。
+- 开放泛型容器中的枚举。
+- 非 public 的外部枚举。
+- 被 `[IgnoreEnumResolver]` 规则命中的枚举。
+
+**生成内容**
+
+- 每个枚举一个 `internal sealed` 解析器,实现 `IEnumResolver<TEnum>` 与 `IEnumResolver<TEnum?>`。
+- 名称按长度分桶,大桶再按区分度最高的字符位置分桶。
+- 数值文本快路径按底层类型做范围检查。
+- Flags 枚举生成掩码子集校验与逗号组合解析。
+- `EnumItem` 静态数组与描述字符串。
+- 模块初始化器把解析器注册到 `EnumResolverCatalog`。
+
+**注意**
+
+- 解析器是 `internal` 的,不进入消费方的公开 API。
+- 未生成解析器时,枚举解析返回 `false`,不会回退到反射。
+- 生成失败会产生 `SCGEN001` 警告,不影响编译。
+
+#### EnumParser
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**解析**
+
+```csharp
+public static bool TryParse<TEnum>( ReadOnlySpan<char> value, out TEnum result )
+public static bool TryParse<TEnum>( ReadOnlySpan<byte> value, out TEnum result )
+public static bool TryParse<TEnum>( int value, out TEnum result )
+public static bool TryParse<TInput, TEnum>( TInput input, out TEnum result )
+public static bool TryParseFromObject<TEnum>( object input, out TEnum result )
+```
+
+- 名称解析忽略大小写;UTF‑8 输入先按 ASCII 忽略大小写比较,含非 ASCII 时回退字符解析。
+- UTF‑8 枚举输入上限为 64 KiB,超长直接返回 `false`。
+- 数值文本解析后必须通过 `IsDefined` 校验;未定义数值返回 `false`。
+- Flags 枚举接受“声明位的任意组合”,即使没有显式声明该组合。
+- `TryParse<TInput,TEnum>` 支持 `string`、`int`、整数族、枚举、可空与 object。
+
+**判断与取值**
+
+```csharp
+public static bool IsDefined<TEnum>( int input )
+public static bool IsDefined<TEnum>( ReadOnlySpan<char> input )
+public static bool IsDefined<TEnum>( ReadOnlySpan<byte> input )
+
+public static bool TryGetNumericValue<TEnum>( TEnum input, out Int128 value )
+public static bool TryGetNumericValue<TEnum>( string input, out Int128 value )
+public static bool TryGetNumericValue<TEnum>( object input, out Int128 value )
+public static bool TryGetNumericValue( Type enumType, object input, out Int128 value )
+
+public static bool TryGetValue<TEnum>( TEnum input, out int value )
+public static bool TryGetValue<TEnum>( string input, out int value )
+public static bool TryGetValue<TEnum>( object input, out int value )
+public static bool TryGetValue( Type enumType, object input, out int value )
+```
+
+- `TryGetNumericValue` 返回 `Int128`,覆盖 `ulong` 底层类型。
+- `TryGetValue` 返回 `int`;超出 `int` 范围返回 `false`。
+- `Type` 重载通过 `EnumResolverCatalog` 查找解析器,适合不知道泛型参数的场景。
+
+**示例**
+
+```csharp
+public enum Color { Red = 1, Green = 2, Blue = 3 }
+
+EnumParser.TryParse<Color>( "green", out Color a );       // true, Green
+EnumParser.TryParse<Color>( "2", out Color b );           // true, Green
+EnumParser.TryParse<Color>( "99", out Color c );          // false, 0
+EnumParser.IsDefined<Color>( 2 );                         // true
+EnumParser.IsDefined<Color>( 99 );                        // false
+EnumParser.TryGetValue( Color.Green, out int value );     // true, 2
+```
+
+#### 描述与元数据
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**描述**
+
+```csharp
+public static bool TryGetDescription<TEnum>( TEnum input, out string description )
+public static bool TryGetDescription<TEnum>( int value, out string description )
+public static bool TryGetDescription<TEnum>( string input, out string description )
+public static bool TryGetDescription<TEnum>( object input, out string description )
+public static bool TryGetDescription( Type enumType, object input, out string description )
+```
+
+- 描述来自 `System.ComponentModel.DescriptionAttribute` 的构造函数参数。
+- 未声明描述时回退成员名。
+- 同值别名只保留第一个声明成员的描述。
+- Flags 组合值没有描述,返回 `false`。
+
+**元数据**
+
+```csharp
+public static IReadOnlyList<EnumItem> GetItems<TEnum>()
+```
+
+`EnumItem` 包含:
+
+| 成员 | 类型 | 含义 |
+|---|---|---|
+| `Name` | `string` | 成员名 |
+| `Value` | `Int128` | 成员值 |
+| `Description` | `string` | 描述,未声明时为成员名 |
+
+- 返回静态数组,按声明顺序排列,同值别名只保留第一个。
+- 调用不分配,可直接遍历或缓存引用。
+
+```csharp
+public enum Status {
+    [Description( "新建" )] New = 1,
+    [Description( "已关闭" )] Closed = 20
+}
+
+foreach( EnumItem item in EnumParser.GetItems<Status>() )
+    Console.WriteLine( $"{item.Name}:{item.Value}:{item.Description}" );
+```
+
+```text
+New:1:新建
+Closed:20:已关闭
+```
+
+#### Flags
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+```csharp
+[Flags]
+public enum Permission {
+    None = 0,
+    Read = 1,
+    Write = 2,
+    Execute = 4
+}
+
+EnumParser.TryParse<Permission>( "Read, Execute", out Permission p ); // true
+EnumParser.TryParse<Permission>( "8", out Permission q );             // false
+EnumParser.IsDefined<Permission>( 3 );                                // true(Read|Write)
+```
+
+- 逗号组合逐段 `Trim` 后按名称或数值解析,再按位 OR。
+- 空段、末尾逗号非法。
+- 组合值必须满足掩码子集校验;未声明的位返回 `false`。
+- `0` 对 Flags 枚举通常视为已定义。
+
+#### 自定义解析器
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+当枚举来自无法修改的库、或需要自定义名称/描述规则时,实现 `IEnumResolver<TEnum>`:
+
+```csharp
+using System;
+using System.Collections.Generic;
+using System.Text;
+using SafeConverter.Enums;
+
+public enum LegacyStatus { Unknown = 0, Active = 1 }
+
+public sealed class LegacyStatusResolver : IEnumResolver<LegacyStatus> {
+    private static readonly EnumItem[] Items = {
+        new( "Unknown", 0, "未知" ),
+        new( "Active", 1, "启用" )
+    };
+
+    public bool TryParseValue( ReadOnlySpan<char> input, out Int128 value ) {
+        foreach( EnumItem item in Items ) {
+            if( input.Equals( item.Name, StringComparison.OrdinalIgnoreCase ) ) {
+                value = item.Value;
+                return true;
+            }
+        }
+        if( int.TryParse( input, out int numeric ) && IsDefined( numeric ) ) {
+            value = numeric;
+            return true;
+        }
+        value = 0;
+        return false;
+    }
+
+    public bool TryParseValue( ReadOnlySpan<byte> input, out Int128 value ) {
+        if( input.Length > 4096 ) {
+            value = 0;
+            return false;
+        }
+        Span<char> chars = stackalloc char[input.Length];
+        Encoding.UTF8.GetChars( input, chars );
+        return TryParseValue( chars, out value );
+    }
+
+    public bool IsDefined( Int128 value ) => value == 0 || value == 1;
+
+    public bool TryGetName( Int128 value, out string name ) {
+        foreach( EnumItem item in Items ) {
+            if( item.Value == value ) {
+                name = item.Name;
+                return true;
+            }
+        }
+        name = null;
+        return false;
+    }
+
+    public bool TryGetDescription( Int128 value, out string description ) {
+        foreach( EnumItem item in Items ) {
+            if( item.Value == value ) {
+                description = item.Description;
+                return true;
+            }
+        }
+        description = null;
+        return false;
+    }
+
+    public IReadOnlyList<EnumItem> GetItems() => Items;
+
+    public Int128? GetValue( LegacyStatus input ) => (int)input;
+
+    public bool TryGetInstance( Int128 value, out LegacyStatus result ) {
+        result = (LegacyStatus)(int)value;
+        return IsDefined( value );
+    }
+}
+```
+
+注册:
+
+```csharp
+EnumResolverCatalog.Add( typeof( LegacyStatus ), new LegacyStatusResolver() );
+```
+
+**说明**
+
+- 注册以最后一次为准;`EnumResolvers<T>.Resolver` 会缓存首次解析结果,因此必须在首次解析前完成注册。
+- `TryGetInstance` 应在内部做定义校验,或依赖调用方先校验。
+- `IEnumResolver` 的字节入口自行处理 UTF‑8 解码,注意长度上限与分配。
+
+#### 忽略枚举
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+```csharp
+[assembly: IgnoreEnumResolver( typeof( LegacyStatus ) )]
+[assembly: IgnoreEnumResolver( FullName = "ThirdParty.Legacy.*" )]
+[assembly: IgnoreEnumResolver( AssemblyName = "ThirdParty.Legacy.*" )]
+```
+
+- 特性只能标注在程序集上。
+- `FullName` 与 `AssemblyName` 支持 `*` 通配符,多星模式会回溯匹配。
+- 命中规则的枚举不生成解析器,解析返回 `false`。
+- 忽略只作用于当前程序集。
+
+### 时间转换
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+#### 归一化
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**功能**: 把 `DateTime` / `DateTimeOffset` 统一到本地时间或 UTC。
+
+```csharp
+public static bool IsUseUtc { get; set; }
+
+public static DateTime? Normalize( DateTime? date )
+public static DateTime? Normalize( DateTime? date, TimeConvertOptions options )
+public static DateTime Normalize( DateTime date )
+public static DateTime Normalize( DateTime date, TimeConvertOptions options )
+public static DateTimeOffset? Normalize( DateTimeOffset? offsetTime )
+public static DateTimeOffset? Normalize( DateTimeOffset? offsetTime, TimeConvertOptions options )
+public static DateTimeOffset Normalize( DateTimeOffset offsetTime )
+public static DateTimeOffset Normalize( DateTimeOffset offsetTime, TimeConvertOptions options )
+```
+
+**规则**
+
+- `DateTime.MinValue` 特殊处理: 只保留原 `Kind`,不做时区换算。
+- `IsUseUtc == true`:
+  - `Kind == Utc`: 原样返回。
+  - `Kind == Local`: `ToUniversalTime()`。
+  - `Kind == Unspecified`: `UnspecifiedIsUtc == true` 时直接标记为 UTC,否则按本地时间转 UTC。
+- `IsUseUtc == false`:
+  - `Kind == Local`: 原样返回。
+  - `Kind == Unspecified`: `UnspecifiedIsUtc == false` 时直接标记为 Local,否则按 UTC 转本地。
+  - `Kind == Utc`: `ToLocalTime()`。
+- `DateTimeOffset` 归一化: `IsUseUtc` 为 `true` 时 `ToUniversalTime()`,否则 `ToLocalTime()`。
+
+**示例**
+
+```csharp
+TimeConvert.IsUseUtc = true;
+DateTime utc = TimeConvert.Normalize( new DateTime( 2023, 1, 15, 12, 0, 0, DateTimeKind.Local ) );
+```
+
+**说明**
+
+- `TimeConvertOptions.UnspecifiedIsUtc` 只对 `Kind == Unspecified` 生效。
+- `Normalize` 是纯函数,不修改输入;返回新的 `DateTime`/`DateTimeOffset`。
+- 全局 `IsUseUtc` 影响文本解析与 `SafeConvert.TryToDateTime` 的结果;需要固定语义时在启动阶段设置。
+
+#### Unix 时间戳
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+```csharp
+public static DateTime GetTimeFromUnixTimeMilliseconds( long milliseconds )
+public static DateTime GetTimeFromUnixTimeSeconds( long seconds )
+```
+
+- 超出 `DateTime` 可表示范围时返回 `default(DateTime)`(即 `DateTime.MinValue`)。
+- `IsUseUtc` 为 `true` 时返回 `UtcDateTime`,否则返回 `LocalDateTime`。
+- 文本解析中的 Unix 时间戳常见形态为 10 位秒、11‑13 位毫秒;其余长度或数值继续按其他格式解析。
+- 数值入口 `TryToDateTime( long )` 先按 Unix 时间戳判断,失败后把值当作 ticks;`0` 会得到 `DateTime.MinValue`。
+
+```csharp
+DateTime a = TimeConvert.GetTimeFromUnixTimeSeconds( 1673757296 );
+DateTime b = TimeConvert.GetTimeFromUnixTimeMilliseconds( 1673757296000 );
+```
+
+### 低级类型桥接
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+`GenericTypeConverter` 是库内使用的基础类型桥接,公开但**不是数值转换器**:
+
+- `FromInt<T>` 接受 `int` / `int?`,`ToInt<T>` 只接受 `int`,`ToNullableInt<T>` 只接受 `int?`;不做 `long -> int` 之类的数值转换。
+- 所有 `FromXxx` / `ToXxx` 都只处理同类型与对应可空类型。
+- `To<TSource,TTarget>` 在尺寸相同且不含引用时使用 `Unsafe.As` 做位重解释。
+- 引用类型之间按继承/实现关系转换。
+- 不支持的组合抛 `NotSupportedException`。
+
+```csharp
+GenericTypeConverter.To<int, uint>( -1 );                        // 4294967295(位重解释)
+GenericTypeConverter.To<DateTime, long>( new DateTime( 2023, 1, 15 ) ); // ticks
+// GenericTypeConverter.ToInt<long>( 1L );                       // 抛 NotSupportedException
+```
+
+**注意**
+
+- 需要数值转换时使用 `SafeConvert.TryToInt32` 等入口,不要使用 `GenericTypeConverter`。
+- 位重解释不检查范围与符号,只在明确知道二进制布局时使用。
+- 该类型主要服务于库内泛型分发与自定义扩展;普通业务代码不需要直接调用。
+
+`SpanCleaner` 位于 `SafeConverter.Internal` 命名空间,公开了 `Trim`、`TrimAll`、`Unquote`、`Clean` 等方法,供需要复用清洗规则的高级场景使用。它属于低级辅助 API,不在稳定 API 的兼容承诺内。
+
+### AOT 与裁剪
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+- 枚举解析器在编译期生成,运行期无反射、无 `MakeGenericType`、无动态 IL。
+- 生成器产物随包分发,消费项目无需额外引用。
+- `EnumResolverCatalog` 使用 `ConcurrentDictionary` 注册解析器,模块初始化器在程序集加载时完成注册。
+- CI 在 `linux-x64` 上发布并运行 `SafeConverter.AotSmoke`,验证:
+  - 模块初始化器注册解析器。
+  - `BufferConvert` 十六进制转换。
+  - `SafeConvert.TryTo` 基本转换。
+  - `EnumParser` 的定义判断、描述与 `GetItems`。
+- 裁剪时不需要 `DynamicDependency` 或 `rd.xml`。
+
+**限制**
+
+- `EnumParser.TryGetDescription( Type, object )` 等 `Type` 重载依赖解析器目录;未注册的枚举返回 `false`。
+- 自定义解析器需要自行保证 AOT 安全,避免在解析路径使用反射。
+
+### 诊断
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+| 诊断 | 级别 | 触发场景 | 处理方式 |
+|---|---|---|---|
+| `SCGEN001` | Warning | 为某个枚举生成解析器时发生异常 | 跳过该枚举,输出异常信息,不影响其他枚举与编译 |
+
+**排查清单**
+
+- 枚举解析返回 `false`: 确认枚举在生成器收集范围内,或已通过 `EnumResolverCatalog.Add` 注册。
+- 外部枚举未生成: 在调用点使用 `SafeConvert.TryTo<ExternalEnum>` / `EnumParser.TryParse<ExternalEnum>`,或给自定义泛型入口标注 `[EnumParse]`。
+- 枚举被忽略: 检查程序集级 `[IgnoreEnumResolver]` 规则是否命中。
+- 生成器未运行: 确认包引用正常,`obj` 下能看到 `SafeConverter.Internal.Generated` 产物;设置 `EmitCompilerGeneratedFiles` 可输出到磁盘查看。
+
+## 说明
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+- SafeConverter 只处理基元类型、时间类型、Guid、枚举、`string` 与 `byte[]`;不递归转换对象图,不解析 JSON/CSV 结构。
+- 文本解析统一使用 `InvariantCulture`;需要其他区域文化时请使用 BCL `TryParse` 并显式传入 `CultureInfo`。
+- 清洗只处理首尾空白、BOM 与成对引号,不处理内部空白、转义字符与其他 Unicode 空白。
+- 整数千分位校验是宽松的,`1,2,3` 会被解析为 `123`;需要严格分组校验时请使用 BCL `TryParse`。
+- `decimal` 不支持指数形式;`1e5` 返回 `false`。
+- `SafeConvert.TryToDouble("NaN")` / `TryToSingle("NaN")` 返回 `false`,因为舍入层把非有限值视为不可转换;需要保留 `NaN`/`Infinity` 时直接使用 `CharSpanParser.TryParse<double>` / `TryParse<float>`。
+- `TryParse<object>` 的推断顺序固定: `"1"` 是 `bool`,`"1.5"` 是 `double`,`"10:30"` 通常是 `DateTime`;需要特定类型时请使用具体目标入口。
+- `SafeConvert.TryToDateTime( long )` 先按 Unix 时间戳判断,失败后按 ticks 解释;`0` 会得到 `DateTime.MinValue`。
+- `DateTimeOffset` 默认归一化到本地时区;需要 UTC 时在启动阶段设置 `TimeConvert.IsUseUtc = true`。
+- `ByteSpanParser` 的 BCL 回退有长度上限: 日期时间/Guid 为 256 字节,`TimeSpan` 为 4096 字节;超长输入直接返回 `false`。
+- `char` 的 UTF‑8 字节入口不支持 4 字节序列,非 BMP 字符无法解析;非法 UTF‑8 可能返回 U+FFFD 而不是失败。
+- `BufferConvert.ToBytes(string)` 始终按 UTF‑8 文本编码,不会自动识别十六进制;十六进制请使用 `ToBytesFromHex` / `TryToBytesFromHex` / `ToBytesAuto`。
+- `GenericTypeConverter` 是位级桥接,不是数值转换器;需要数值转换请使用 `SafeConvert`。
+- `SafeConvert.LegacyExperiment` 是临时 A/B 对照入口,不属于稳定 API,后续版本会删除。
+- `TimeConvert.IsUseUtc` 是全局可变静态属性,请只在启动阶段配置。
+- 所有 `TryXxx` 入口失败时写入 `default`,调用方应检查返回值,不要依赖默认值表达失败。
+
+## 作者
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+何镇汐
+
+## 许可
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+MIT

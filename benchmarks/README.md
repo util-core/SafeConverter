@@ -24,7 +24,7 @@ grep -h -o "\[Benchmark\]" benchmarks/SafeConverter.Benchmarks/*.cs | wc -l
 ## 运行
 
 ```bash
-# 全量(必须 Release,Debug 数字无意义);默认 job 预计 1.5 小时以上
+# 全量(必须 Release,Debug 数字无意义);2026-11-20 实测 58 类 / 1853 用例 / 8h15m
 dotnet run -c Release --project benchmarks/SafeConverter.Benchmarks
 
 # 快速模式:减少迭代次数,适合日常回归;全量预计 30~50 分钟
@@ -1483,3 +1483,136 @@ dotnet run -c Release --project benchmarks/SafeConverter.Benchmarks -- \
 4. **字符串入口**:6.24 → 5.65 ns(-9.4%),非法输入 2.66 → 2.22 ns(-17%),与解析内核的既有优化叠加。
 5. **byte[] 直连是后续补充的最大收益点**:泛型 3.36 → 1.43 ns,object(byte[]) 3.57 → 1.52 ns;`TypeMeta<T>.IsEnum` 前移经验证收益仅约 0.09 ns,说明 `typeof` 链已被折叠,未保留。
 6. **0 分配保持不变**:全部用例的 `Allocated` 全为 `-`,空判定改动没有为可空类型引入装箱。
+
+## 全量正式基准(2026-11-20)
+
+对提交 `46e3f27` 跑完整基准套件(未过滤),作为当前生产基线:
+
+- **规模**:58 个基准类 / **1853 个用例**(含 `[Params]` 展开),总耗时 **8 小时 15 分**;
+- **Job**:未标注 job 的类走 BDN 默认 job(Overhead 校准 + Pilot + 6 次预热 + 15 次迭代);`*QuickBenchmarks` 类保持 `[ShortRunJob]`;
+- **环境**:Windows 11 (10.0.26300.9974),Intel Core Ultra 7 270K Plus 3.70GHz,.NET 10.0.15 RyuJIT x86-64-v3;
+- **质量**:0 失败;22 个类带 `ZeroMeasurement`/`Outliers` 告警,全部集中在已内联到测量地板的方法;
+- **产物**:`benchmarks/artifacts-full-20261120/`(58 类 × Markdown/CSV/HTML + `full-run-console.log`)。
+
+本轮代码包含:`TryToInt32<T>` 快慢路径拆分、`TryToBytes<T>` 入口内联高频分支、`TryToTimeSpan<T>` string 分支直转、全库 `input is null` 卫语句与 `GetValueOrDefault()` 统一、object 分派频率排序。
+
+### TryToInt32(全量 job)
+
+| 路径 | Mean | 说明 |
+|---|---:|---|
+| int / int? / int? 无值 | 0.023 / 0.028 / 0.000 ns | 拆分后入口内联,测量地板 |
+| long | 0.038 ns | 同上 |
+| **object(int)** | **0.285 ns** | 拆分前同口径 ShortRun 1.12 ns(仅方向) |
+| object(long) | 0.734 ns | |
+| object 整数/浮点值类型 | 1.65–1.93 ns | bool/byte/sbyte/short/ushort/uint/ulong/float/double/char |
+| object(string) | 5.62 ns | |
+| object(decimal) | 4.91 ns | |
+| object(enum) | 7.39 ns | 解析器取值主导 |
+| object(byte[]) / object(null) / object(不支持) | 2.20 / 0.042 / 1.76 ns | |
+| string | 5.12 ns | BCL `int.TryParse` 的 **0.265x(快 3.8x)** |
+| 非法字符串 | 1.50 ns | BCL 的 0.078x |
+| 全部路径 | — | `0 B` 分配 |
+
+同轮 A/B(`TryToInt32FastPathBenchmarks`,Current=生产拆分版 vs Fast=实验入口)在 int/int?/string/long/double/decimal/object 上全部持平或更快,确认生产实现即实验验证的实现。
+
+### TryToBytes(入口内联高频分支)
+
+| 路径 | 全量基线 | 同轮 ShortRun A/B(优化前 → 内联入口) |
+|---|---:|---:|
+| byte[] | 0.029 ns(地板) | 0.758 → 0.028 ns |
+| int | 1.84 ns | 2.455 → 2.089 ns |
+| long | 1.82 ns | 3.243 → 1.745 ns |
+| bool | 1.93 ns | 2.380 → 2.458 ns(持平) |
+| byte | 1.83 ns | 2.577 → 2.081 ns |
+| string | 6.00 ns | 6.945 → 6.447 ns |
+| decimal(回退) | 5.26 ns | 5.721 → 6.352 ns |
+| Guid(回退) | 4.42 ns | 5.538 → 5.040 ns |
+
+> 32 B(int/long/bool 等)与 40 B(decimal/Guid)均为返回数组本身的分配,非 API 额外分配。
+
+### 通用 TryTo(全量 job)
+
+| 路径 | Mean | 说明 |
+|---|---:|---|
+| `TryTo<int>(boxed int)` | 0.758 ns | 目标分派地板 |
+| `TryTo<int>(string)` | 5.62 ns | 直调 `TryToInt32(string)` 5.12 ns,分派 +0.5 ns |
+| `TryTo<int>(boxed double)` | 2.06 ns | |
+| `TryTo<bool>(string)` | 3.17 ns | |
+| `TryTo<long>(string)` | 9.75 ns | |
+| `TryTo<double>(string)` | 8.73 ns | |
+| `TryTo<decimal>(string)` | 18.42 ns | 解析内核主导 |
+| `TryTo<DateTime>(string)` | 9.55 ns | |
+| `TryTo<Guid>(string)` | 23.87 ns | |
+| `TryTo<TimeSpan>(string)` | 47.89 ns | 直调 object 重载 45.79 ns,分派 +2.1 ns |
+| `TryTo<string>(boxed int)` | 12.64 ns | 结果字符串分配 40 B |
+| `TryTo<string>(boxed double)` | 36.37 ns | double 格式化主导 |
+
+值类型目标被 JIT 折叠为精简方法体,引用类型目标(object/string/byte[])位于分派链前 4 位;分派开销 ≤2 ns,不做拆分。
+
+### 字符串解析内核(同轮 BCL 对比,节选)
+
+| 用例 | BCL `int.TryParse` | `CharSpanParser` | 比值 |
+|---|---:|---:|---:|
+| digits | 18.51 ns | 5.14 ns | 0.28x |
+| fraction | 12.43 ns | 3.18 ns | 0.26x |
+| max | 19.55 ns | 5.67 ns | 0.29x |
+| hex | 8.94 ns | 6.07 ns | 0.68x |
+| invalid | 7.22 ns | 2.03 ns | 0.28x |
+
+### 结论
+
+1. 两处拆分(`TryToInt32`、`TryToBytes`)在全量 job 下守住收益,未发现路径回退;通用 `TryTo` 分派 ≤2 ns,不再拆分。
+2. `TryToInt32` 的 int/int?/long 入口进入测量地板,object(int) 0.285 ns,string 为 BCL 的 0.265x。
+3. `TryToTimeSpan(string)` 的 string 直转在同轮 ShortRun A/B 中为 53.5 → 48.3 ns(-9.8%),全量下 `TryTo<TimeSpan>(string)` 为 47.89 ns。
+4. 1853 用例 0 失败;未引入新的装箱或额外分配。
+5. 完整逐类结果见 `benchmarks/artifacts-full-20261120/results/`,本 README 只保留关键路径摘要。
+
+## TryToList 快速基准与优化(2026-11-20)
+
+`TryToList<T>` 此前没有基准与测试覆盖。本轮新增 `TryToListQuickBenchmarks`,覆盖小/中/大列表、带空格与引号、含非法段五类输入:
+
+- **基准方法**:8 个(3 组 BCL 对照 + 5 个 TryToList 用例);
+- **BCL 对照**:小型列表用 `string.Split(',') + int.TryParse`;中/大型用相同切分结构的 `ReadOnlySpan<char>` 循环 + `int.TryParse`,避免 Split 分配干扰;
+- **快速模式**:ShortRun,预热 3 × 1s、迭代 3 次,单轮;r1/r2 为优化前后两次独立运行,绝对 ns 只作同轮方向判断;
+- **输入**:构造函数生成 16 个轮换样本,`[GlobalSetup]` 校验元素数与 Split 对照一致;
+- **环境**:Windows 11 (10.0.26300),Intel Core Ultra 7 270K Plus 3.70GHz,.NET 10.0.15 RyuJIT x86-64-v3。
+
+```bash
+dotnet run -c Release --project benchmarks/SafeConverter.Benchmarks -- \
+  --filter "*TryToListQuickBenchmarks*" \
+  --artifacts "benchmarks/artifacts-trytolist-r1"   # 优化前
+dotnet run -c Release --project benchmarks/SafeConverter.Benchmarks -- \
+  --filter "*TryToListQuickBenchmarks*" \
+  --artifacts "benchmarks/artifacts-trytolist-r2"   # 优化后
+```
+
+### 优化内容
+
+1. **预分配容量**:`new List<T>( input.Count( ',' ) + 1 )`,逗号计数走 `MemoryExtensions.Count` 向量化路径,消除中/大列表的多次扩容与元素拷贝;
+2. **只清洗一次**:先 `SpanCleaner.Clean( segment )`,再以 `isClean: false` 调用 `CharSpanParser.TryParse`,去掉解析入口内的重复清洗;对无边界字符的普通数字段 `Clean` 只做首尾两次判断,语义不变。
+
+### 结果(r1 优化前 → r2 优化后)
+
+| 用例 | 输入规模 | r1 Mean | r2 Mean | 变化 | r1 Allocated | r2 Allocated | 变化 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Small | 3 元素 | 19.04 ns | 16.91 ns | -11.2% | 72 B | 72 B | 0% |
+| Medium | 32 元素 | 233.50 ns | 215.02 ns | -7.9% | 368 B | 184 B | -50.0% |
+| Large | 256 元素 | 1,795.08 ns | 1,705.74 ns | -5.0% | 2,232 B | 1,080 B | -51.6% |
+| Whitespace | 32 元素(空格/引号) | 399.29 ns | 279.10 ns | -30.1% | 368 B | 184 B | -50.0% |
+| Invalid | 32 元素(空段/字母/溢出) | 234.15 ns | 217.39 ns | -7.1% | 368 B | 184 B | -50.0% |
+
+同轮 r2 BCL 对照:
+
+| 用例 | BCL 基线 | TryToList r2 | 比值 | Allocated 对照 |
+|---|---|---:|---:|---|
+| Small | `Split + int.TryParse` 50.50 ns | 16.91 ns | 0.33x | 130 B vs 72 B |
+| Medium | span 循环 363.81 ns | 215.02 ns | 0.59x | 0 B vs 184 B |
+| Large | span 循环 2,991.51 ns | 1,705.74 ns | 0.57x | 0 B vs 1,080 B |
+
+### 结论
+
+1. **分配减半**:Medium 368 → 184 B、Large 2,232 → 1,080 B,剩余分配仅为 `List<T>` 对象与其最终容量数组,不再包含扩容历史;Small 容量 3 与默认容量 4 的数组尺寸相同,故分配不变。
+2. **空白/引号输入收益最大**:重复清洗去掉后 399.29 → 279.10 ns(-30.1%),此时清洗与解析各只做一次。
+3. **非空白输入同步小幅变快**:Medium -7.9%、Large -5.0%,来自预分配免去扩容拷贝;Small -11.2% 在 ShortRun 噪声内,但未回退。
+4. **相对 BCL**:Small 为 `Split + TryParse` 的 0.33x;Medium/Large 比同结构 span 循环快约 1.7x,该优势在优化前已存在(0.59x / 0.57x),本轮未被削弱。
+5. `TryToList` 返回 `List<T>`,不适用 0 分配口径;优化目标是消除扩容历史与重复清洗,而非零分配。

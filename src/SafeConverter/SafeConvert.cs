@@ -8,7 +8,7 @@ public static partial class SafeConvert {
     #region TryTo
 
     /// <summary>
-    /// 尝试转换对象为目标类型,失败时返回 false 且 result 为 default
+    /// 转换对象为目标类型
     /// </summary>
     /// <typeparam name="T">目标类型</typeparam>
     /// <param name="input">输入值</param>
@@ -233,7 +233,7 @@ public static partial class SafeConvert {
     }
 
     /// <summary>
-    /// 尝试将输入转换为枚举,存在解析器时校验已定义值或合法 Flags 组合
+    /// 尝试将输入转换为枚举
     /// </summary>
     private static bool TryToEnum<T>( object input, out T result ) {
         result = default;
@@ -278,7 +278,7 @@ public static partial class SafeConvert {
     }
 
     /// <summary>
-    /// 尝试转换任意输入为目标类型,复用对象分派
+    /// 转换为目标类型
     /// </summary>
     /// <typeparam name="TInput">输入类型</typeparam>
     /// <typeparam name="TResult">目标类型</typeparam>
@@ -286,9 +286,29 @@ public static partial class SafeConvert {
     /// <param name="result">转换结果</param>
     public static bool TryTo<TInput, TResult>( TInput input, out TResult result ) {
         result = default;
+        if( default( TInput ) is null && input is null )
+            return false;
+        if( typeof( TInput ).IsValueType == false && typeof( TResult ).IsValueType == false && input is TResult typed ) {
+            result = typed;
+            return true;
+        }
         if( typeof( TInput ) == typeof( object ) )
             return TryTo<TResult>( (object)input, out result );
         Type targetType = typeof( TResult );
+        if( targetType == typeof( string ) ) {
+            result = GenericTypeConverter.FromString<TResult>( ToInvariantString( input ) );
+            return true;
+        }
+        if( targetType == typeof( object ) ) {
+            result = (TResult)(object)input;
+            return true;
+        }
+        if( targetType == typeof( byte[] ) ) {
+            if( TryToBytes( input, true, out byte[] value ) == false )
+                return false;
+            result = (TResult)(object)value;
+            return true;
+        }
         if( targetType == typeof( bool ) || targetType == typeof( bool? ) ) {
             if( TryToBool( input, out bool value ) == false )
                 return false;
@@ -403,31 +423,13 @@ public static partial class SafeConvert {
             result = (TResult)(object)value;
             return true;
         }
-        if( targetType == typeof( byte[] ) ) {
-            if( TryToBytes( input, true, out byte[] value ) == false )
-                return false;
-            result = (TResult)(object)value;
-            return true;
-        }
-        if( targetType == typeof( object ) ) {
-            if( typeof( TInput ).IsValueType == false && (object)input == null )
-                return false;
-            result = (TResult)(object)input;
-            return true;
-        }
-        if( targetType == typeof( string ) ) {
-            if( typeof( TInput ).IsValueType == false && (object)input == null )
-                return false;
-            result = GenericTypeConverter.FromString<TResult>( ToInvariantString( input ) );
-            return true;
-        }
         if( TypeMeta<TResult>.IsEnum ) {
-            if( typeof( TInput ).IsValueType == false && (object)input == null )
-                return false;
             return TryToEnum<TResult>( (object)input, out result );
         }
-        if( typeof( TInput ).IsValueType == false )
-            return TryTo<TResult>( (object)input, out result );
+        if( typeof( TInput ).IsValueType == false && typeof( TResult ).IsValueType && input is TResult matched ) {
+            result = matched;
+            return true;
+        }
         return false;
     }
 
@@ -437,186 +439,6 @@ public static partial class SafeConvert {
     private static bool TryAssignValue<T>( T? value, out T result ) where T : struct {
         result = value.GetValueOrDefault();
         return value.HasValue;
-    }
-
-    /// <summary>
-    /// 尝试将二进制字节跨度按端序读取为目标类型
-    /// </summary>
-    private static bool TryToBinary<T>( ReadOnlySpan<byte> input, bool isLittleEndian, out T result ) {
-        Type targetType = typeof( T );
-        if( targetType == typeof( bool ) ) {
-            result = GenericTypeConverter.FromBool<T>( BufferConvert.ReadBoolOrNull( input ) ?? false );
-            return true;
-        }
-        if( targetType == typeof( bool? ) ) {
-            result = (T)(object)BufferConvert.ReadBoolOrNull( input );
-            return true;
-        }
-        if( targetType == typeof( byte ) ) {
-            result = GenericTypeConverter.FromByte<T>( BufferConvert.ReadByteOrNull( input ) ?? 0 );
-            return true;
-        }
-        if( targetType == typeof( byte? ) ) {
-            result = (T)(object)BufferConvert.ReadByteOrNull( input );
-            return true;
-        }
-        if( targetType == typeof( sbyte ) ) {
-            result = GenericTypeConverter.FromSByte<T>( BufferConvert.ReadSByteOrNull( input ) ?? 0 );
-            return true;
-        }
-        if( targetType == typeof( sbyte? ) ) {
-            result = (T)(object)BufferConvert.ReadSByteOrNull( input );
-            return true;
-        }
-        if( targetType == typeof( short ) ) {
-            result = GenericTypeConverter.FromShort<T>( BufferConvert.ReadInt16OrNull( input, isLittleEndian ) ?? 0 );
-            return true;
-        }
-        if( targetType == typeof( short? ) ) {
-            result = (T)(object)BufferConvert.ReadInt16OrNull( input, isLittleEndian );
-            return true;
-        }
-        if( targetType == typeof( ushort ) ) {
-            result = GenericTypeConverter.FromUShort<T>( BufferConvert.ReadUInt16OrNull( input, isLittleEndian ) ?? 0 );
-            return true;
-        }
-        if( targetType == typeof( ushort? ) ) {
-            result = (T)(object)BufferConvert.ReadUInt16OrNull( input, isLittleEndian );
-            return true;
-        }
-        if( targetType == typeof( int ) ) {
-            result = GenericTypeConverter.FromInt<T>( BufferConvert.ReadInt32OrNull( input, isLittleEndian ) ?? 0 );
-            return true;
-        }
-        if( targetType == typeof( int? ) ) {
-            result = (T)(object)BufferConvert.ReadInt32OrNull( input, isLittleEndian );
-            return true;
-        }
-        if( targetType == typeof( uint ) ) {
-            result = GenericTypeConverter.FromUInt<T>( BufferConvert.ReadUInt32OrNull( input, isLittleEndian ) ?? 0 );
-            return true;
-        }
-        if( targetType == typeof( uint? ) ) {
-            result = (T)(object)BufferConvert.ReadUInt32OrNull( input, isLittleEndian );
-            return true;
-        }
-        if( targetType == typeof( long ) ) {
-            result = GenericTypeConverter.FromLong<T>( BufferConvert.ReadInt64OrNull( input, isLittleEndian ) ?? 0 );
-            return true;
-        }
-        if( targetType == typeof( long? ) ) {
-            result = (T)(object)BufferConvert.ReadInt64OrNull( input, isLittleEndian );
-            return true;
-        }
-        if( targetType == typeof( ulong ) ) {
-            result = GenericTypeConverter.FromULong<T>( BufferConvert.ReadUInt64OrNull( input, isLittleEndian ) ?? 0 );
-            return true;
-        }
-        if( targetType == typeof( ulong? ) ) {
-            result = (T)(object)BufferConvert.ReadUInt64OrNull( input, isLittleEndian );
-            return true;
-        }
-        if( targetType == typeof( float ) ) {
-            result = GenericTypeConverter.FromFloat<T>( BufferConvert.ReadSingleOrNull( input, isLittleEndian ) ?? 0f );
-            return true;
-        }
-        if( targetType == typeof( float? ) ) {
-            result = (T)(object)BufferConvert.ReadSingleOrNull( input, isLittleEndian );
-            return true;
-        }
-        if( targetType == typeof( double ) ) {
-            result = GenericTypeConverter.FromDouble<T>( BufferConvert.ReadDoubleOrNull( input, isLittleEndian ) ?? 0d );
-            return true;
-        }
-        if( targetType == typeof( double? ) ) {
-            result = (T)(object)BufferConvert.ReadDoubleOrNull( input, isLittleEndian );
-            return true;
-        }
-        if( targetType == typeof( decimal ) ) {
-            result = GenericTypeConverter.FromDecimal<T>( BufferConvert.ReadDecimalOrNull( input, isLittleEndian ) ?? 0m );
-            return true;
-        }
-        if( targetType == typeof( decimal? ) ) {
-            result = (T)(object)BufferConvert.ReadDecimalOrNull( input, isLittleEndian );
-            return true;
-        }
-        if( targetType == typeof( char ) ) {
-            result = GenericTypeConverter.FromChar<T>( BufferConvert.ReadCharOrNull( input, isLittleEndian ) ?? '\0' );
-            return true;
-        }
-        if( targetType == typeof( char? ) ) {
-            result = (T)(object)BufferConvert.ReadCharOrNull( input, isLittleEndian );
-            return true;
-        }
-        if( targetType == typeof( DateTime ) ) {
-            result = GenericTypeConverter.FromDateTime<T>( BufferConvert.ReadDateTimeOrNull( input, isLittleEndian ) ?? default );
-            return true;
-        }
-        if( targetType == typeof( DateTime? ) ) {
-            result = (T)(object)BufferConvert.ReadDateTimeOrNull( input, isLittleEndian );
-            return true;
-        }
-        if( targetType == typeof( Guid ) ) {
-            result = GenericTypeConverter.FromGuid<T>( BufferConvert.ReadGuidOrNull( input, isLittleEndian ) ?? Guid.Empty );
-            return true;
-        }
-        if( targetType == typeof( Guid? ) ) {
-            result = (T)(object)BufferConvert.ReadGuidOrNull( input, isLittleEndian );
-            return true;
-        }
-        if( targetType == typeof( string ) ) {
-            result = GenericTypeConverter.FromString<T>( BufferConvert.ReadString( input ) );
-            return true;
-        }
-        if( targetType == typeof( byte[] ) ) {
-            result = GenericTypeConverter.FromByteArray<T>( input.ToArray() );
-            return true;
-        }
-        if( targetType == typeof( TimeSpan ) ) {
-            long? ticks = BufferConvert.ReadInt64OrNull( input, isLittleEndian );
-            result = GenericTypeConverter.FromTimeSpan<T>( ticks.HasValue ? new TimeSpan( ticks.Value ) : default );
-            return true;
-        }
-        if( targetType == typeof( TimeSpan? ) ) {
-            long? ticks = BufferConvert.ReadInt64OrNull( input, isLittleEndian );
-            result = (T)(object)( ticks.HasValue ? new TimeSpan( ticks.Value ) : (TimeSpan?)null );
-            return true;
-        }
-        result = default;
-        return false;
-    }
-
-    /// <summary>
-    /// 尝试将字节数组读取为目标类型
-    /// </summary>
-    /// <typeparam name="T">目标类型</typeparam>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryTo<T>( byte[] input, out T result ) {
-        return TryTo<T>( input, true, out result );
-    }
-
-    /// <summary>
-    /// 尝试将字节数组按端序读取为目标类型
-    /// </summary>
-    /// <typeparam name="T">目标类型</typeparam>
-    /// <param name="input">输入值</param>
-    /// <param name="isLittleEndian">是否小端序</param>
-    /// <param name="result">转换结果</param>
-    [EnumParse]
-    public static bool TryTo<T>( byte[] input, bool isLittleEndian, out T result ) {
-        result = default;
-        if( input == null )
-            return false;
-        if( typeof( T ) == typeof( byte[] ) ) {
-            result = GenericTypeConverter.FromByteArray<T>( input );
-            return true;
-        }
-        if( typeof( T ) == typeof( object ) ) {
-            result = (T)(object)input;
-            return true;
-        }
-        return TryToBinary<T>( input.AsSpan(), isLittleEndian, out result );
     }
 
     #endregion
@@ -4486,7 +4308,6 @@ public static partial class SafeConvert {
     /// <param name="isLittleEndian">是否小端序</param>
     /// <param name="result">转换结果</param>
     [EnumParse]
-    [MethodImpl( MethodImplOptions.AggressiveInlining )]
     public static bool TryToBytes<T>( T input, bool isLittleEndian, out byte[] result ) {
         result = null;
         if( default( T ) is null && input is null )
@@ -4674,37 +4495,23 @@ public static partial class SafeConvert {
     /// <param name="result">转换结果</param>
     [EnumParse]
     public static bool TryToList<T>( ReadOnlySpan<char> input, out List<T> result ) {
-        result = new List<T>();
-        if( input.IsEmpty )
+        if( input.IsEmpty ) {
+            result = new List<T>();
             return true;
+        }
+        result = new List<T>( input.Count( ',' ) + 1 );
         int startIndex = 0;
         while( startIndex <= input.Length ) {
             ReadOnlySpan<char> remaining = input.Slice( startIndex );
             int commaIndex = remaining.IndexOf( ',' );
             ReadOnlySpan<char> segment = commaIndex < 0 ? remaining : remaining.Slice( 0, commaIndex );
-            if( SpanCleaner.Clean( segment ).IsEmpty == false && CharSpanParser.TryParse<T>( segment, out var value ) )
+            ReadOnlySpan<char> cleaned = SpanCleaner.Clean( segment );
+            if( cleaned.IsEmpty == false && CharSpanParser.TryParse<T>( cleaned, false, out var value ) )
                 result.Add( value );
             if( commaIndex < 0 )
                 break;
             startIndex += commaIndex + 1;
         }
-        return true;
-    }
-
-    #endregion
-
-    #region TryToBase64
-
-    /// <summary>
-    /// 尝试将字符串编码为 base64 字符串
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">转换结果</param>
-    public static bool TryToBase64( string input, out string result ) {
-        result = string.Empty;
-        if( string.IsNullOrWhiteSpace( input ) )
-            return true;
-        result = System.Convert.ToBase64String( Encoding.UTF8.GetBytes( input ) );
         return true;
     }
 

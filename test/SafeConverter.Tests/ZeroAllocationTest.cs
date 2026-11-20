@@ -136,6 +136,26 @@ public class ZeroAllocationTest {
     }
 
     /// <summary>
+    /// 可空值类型源的无值判断不得引入装箱
+    /// </summary>
+    [Fact]
+    public void TestTryTo_TwoGeneric_NullableGuard_NoAllocation() {
+        int? value = 42;
+        int? none = null;
+        for( int i = 0; i < 2_000; i++ ) {
+            SafeConvert.TryTo<int?, int>( value, out _ );
+            SafeConvert.TryTo<int?, object>( none, out _ );
+        }
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for( int i = 0; i < 1_000; i++ ) {
+            SafeConvert.TryTo<int?, int>( value, out _ );
+            SafeConvert.TryTo<int?, object>( none, out _ );
+        }
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.True( allocated == 0, $"TryTo 可空源 null 判断分配 {allocated} B" );
+    }
+
+    /// <summary>
     /// 测试具名泛型入口 - 数值目标
     /// </summary>
     [Fact]
@@ -290,12 +310,12 @@ public class ZeroAllocationTest {
     public void TestTryTo_BytesTarget_NoAllocation() {
         byte[] bytes = BufferConvert.ToBytes( 42 );
         for( int i = 0; i < 2_000; i++ )
-            SafeConvert.TryTo<int>( bytes, true, out _ );
+            SafeConvert.TryTo<byte[], int>( bytes, out _ );
         long before = GC.GetAllocatedBytesForCurrentThread();
         for( int i = 0; i < 1_000; i++ )
-            SafeConvert.TryTo<int>( bytes, true, out _ );
+            SafeConvert.TryTo<byte[], int>( bytes, out _ );
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-        Assert.True( allocated == 0, $"TryTo<T>(byte[]) 分配 {allocated} B" );
+        Assert.True( allocated == 0, $"TryTo<byte[],int> 分配 {allocated} B" );
     }
 
     /// <summary>
