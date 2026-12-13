@@ -16,6 +16,7 @@ public static class EnumResolverCatalogVerifier {
         VerifyRegistered();
         VerifyIgnored();
         VerifyAdd();
+        VerifyInterfaceMembers();
     }
 
     #endregion
@@ -99,6 +100,38 @@ public static class EnumResolverCatalogVerifier {
         Require( EnumParser.TryGetDescription<SampleCustomResolverEnum>( SampleCustomResolverEnum.Beta, out description ) && description == "自定义乙", "TryGetDescription(实例) 路由手工解析器" );
         var items = EnumParser.GetItems<SampleCustomResolverEnum>();
         Require( items.Count == 2 && items[0].Name == "Alpha" && items[0].Description == "自定义甲", "GetItems 路由手工解析器" );
+    }
+
+    #endregion
+
+    #region 接口成员
+
+    /// <summary>
+    /// 验证自定义解析器的 IEnumResolver 与 IEnumResolver&lt;TEnum&gt; 接口成员
+    /// </summary>
+    private static void VerifyInterfaceMembers() {
+        VerifyResolver( SampleCustomEnumResolver.Instance );
+        VerifyGenericResolver( SampleCustomEnumResolver.Instance );
+    }
+
+    /// <summary>
+    /// 通过 IEnumResolver 接口调用成员
+    /// </summary>
+    private static void VerifyResolver( IEnumResolver resolver ) {
+        Require( resolver.TryParseValue( "alpha".AsSpan(), out Int128 value ) && value == 10, "IEnumResolver.TryParseValue(char)" );
+        Require( resolver.TryParseValue( "20"u8, out value ) && value == 20, "IEnumResolver.TryParseValue(UTF-8)" );
+        Require( resolver.IsDefined( 10 ) && resolver.IsDefined( 30 ) == false, "IEnumResolver.IsDefined" );
+        Require( resolver.TryGetName( 20, out string name ) && name == "Beta", "IEnumResolver.TryGetName" );
+        Require( resolver.TryGetDescription( 10, out string description ) && description == "自定义甲", "IEnumResolver.TryGetDescription" );
+        Require( resolver.GetItems().Count == 2 && resolver.GetItems()[0].Name == "Alpha", "IEnumResolver.GetItems" );
+    }
+
+    /// <summary>
+    /// 通过 IEnumResolver&lt;TEnum&gt; 接口调用成员
+    /// </summary>
+    private static void VerifyGenericResolver( IEnumResolver<SampleCustomResolverEnum> resolver ) {
+        Require( resolver.GetValue( SampleCustomResolverEnum.Alpha ) == 10, "IEnumResolver<T>.GetValue" );
+        Require( resolver.TryGetInstance( 20, out SampleCustomResolverEnum beta ) && beta == SampleCustomResolverEnum.Beta, "IEnumResolver<T>.TryGetInstance" );
     }
 
     #endregion

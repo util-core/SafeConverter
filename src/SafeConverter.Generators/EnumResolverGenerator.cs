@@ -45,9 +45,68 @@ public sealed class EnumResolverGenerator : IIncrementalGenerator {
     }
 
     /// <summary>
-    /// 是否为候选入口调用节点
+    /// 是否为候选入口调用节点:仅泛型调用或 Try 前缀调用,避免普通调用点触发语义查询
     /// </summary>
-    private static bool IsEntryCall( SyntaxNode node, CancellationToken cancellationToken ) => node is InvocationExpressionSyntax;
+    private static bool IsEntryCall( SyntaxNode node, CancellationToken cancellationToken ) {
+        if( node is not InvocationExpressionSyntax invocation )
+            return false;
+        if( HasGenericTypeArgument( invocation.Expression ) )
+            return true;
+        string name = GetInvokedName( invocation.Expression );
+        return name != null && name.StartsWith( "Try", StringComparison.Ordinal );
+    }
+
+    /// <summary>
+    /// 调用表达式中是否包含泛型类型实参
+    /// </summary>
+    private static bool HasGenericTypeArgument( ExpressionSyntax expression ) {
+        switch( expression ) {
+            case GenericNameSyntax:
+                return true;
+            case MemberAccessExpressionSyntax member:
+                return member.Name is GenericNameSyntax || HasGenericTypeArgument( member.Expression );
+            case MemberBindingExpressionSyntax binding:
+                return binding.Name is GenericNameSyntax;
+            case InvocationExpressionSyntax invocation:
+                return HasGenericTypeArgument( invocation.Expression );
+            case ParenthesizedExpressionSyntax parenthesized:
+                return HasGenericTypeArgument( parenthesized.Expression );
+            case ConditionalAccessExpressionSyntax conditional:
+                return HasGenericTypeArgument( conditional.Expression ) || HasGenericTypeArgument( conditional.WhenNotNull );
+            case ElementAccessExpressionSyntax elementAccess:
+                return HasGenericTypeArgument( elementAccess.Expression );
+            default:
+                foreach( var child in expression.ChildNodes() ) {
+                    if( child is GenericNameSyntax )
+                        return true;
+                    if( child is ExpressionSyntax childExpression && HasGenericTypeArgument( childExpression ) )
+                        return true;
+                }
+                return false;
+        }
+    }
+
+    /// <summary>
+    /// 取调用表达式的被调方法名
+    /// </summary>
+    private static string GetInvokedName( ExpressionSyntax expression ) {
+        switch( expression ) {
+            case SimpleNameSyntax simple:
+                return simple.Identifier.ValueText;
+            case MemberAccessExpressionSyntax member:
+                return member.Name.Identifier.ValueText;
+            case MemberBindingExpressionSyntax binding:
+                return binding.Name.Identifier.ValueText;
+            case InvocationExpressionSyntax invocation:
+                return GetInvokedName( invocation.Expression );
+            case ParenthesizedExpressionSyntax parenthesized:
+                return GetInvokedName( parenthesized.Expression );
+            case ConditionalAccessExpressionSyntax conditional:
+                return GetInvokedName( conditional.WhenNotNull );
+            default:
+                return null;
+        }
+    }
 
     /// <summary>
     /// 从入口方法调用点提取类型实参、所在泛型容器的类型实参与实参类型,收集其中的枚举,用于补收方法体中使用的外部枚举;

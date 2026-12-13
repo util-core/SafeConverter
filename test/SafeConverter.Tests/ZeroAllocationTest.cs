@@ -136,6 +136,40 @@ public class ZeroAllocationTest {
     }
 
     /// <summary>
+    /// 测试双泛型入口 - 值类型源到枚举目标不装箱
+    /// </summary>
+    [Fact]
+    public void TestTryTo_TwoGeneric_EnumTarget_NoAllocation() {
+        TryToInt32ProbeEnum? nullableSource = TryToInt32ProbeEnum.Two;
+        for( int i = 0; i < 2_000; i++ ) {
+            _sink += SafeConvert.TryTo<int, TryToInt32ProbeEnum>( 2, out TryToInt32ProbeEnum fromInt ) ? (int)fromInt : 0;
+            _sink += SafeConvert.TryTo<long, TryToInt32ProbeEnum>( 2L, out TryToInt32ProbeEnum fromLong ) ? (int)fromLong : 0;
+            _sink += SafeConvert.TryTo<int, TryToInt32ProbeEnum?>( 2, out TryToInt32ProbeEnum? fromIntNullable ) ? (int)( fromIntNullable ?? 0 ) : 0;
+            _sink += SafeConvert.TryTo<TryToInt32ProbeEnum, TryToInt32ProbeEnum>( TryToInt32ProbeEnum.Two, out TryToInt32ProbeEnum sameType ) ? (int)sameType : 0;
+            _sink += SafeConvert.TryTo<TryToInt32ProbeEnum?, TryToInt32ProbeEnum>( nullableSource, out TryToInt32ProbeEnum fromNullableSource ) ? (int)fromNullableSource : 0;
+        }
+        Assert.True( SafeConvert.TryTo<int, TryToInt32ProbeEnum>( 2, out TryToInt32ProbeEnum assertInt ) );
+        Assert.Equal( TryToInt32ProbeEnum.Two, assertInt );
+        Assert.True( SafeConvert.TryTo<int, TryToInt32ProbeEnum?>( 2, out TryToInt32ProbeEnum? assertNullableTarget ) );
+        Assert.Equal( (TryToInt32ProbeEnum?)TryToInt32ProbeEnum.Two, assertNullableTarget );
+        Assert.True( SafeConvert.TryTo<TryToInt32ProbeEnum, TryToInt32ProbeEnum>( TryToInt32ProbeEnum.Two, out TryToInt32ProbeEnum assertSameType ) );
+        Assert.Equal( TryToInt32ProbeEnum.Two, assertSameType );
+        Assert.True( SafeConvert.TryTo<TryToInt32ProbeEnum?, TryToInt32ProbeEnum>( nullableSource, out TryToInt32ProbeEnum assertNullableSource ) );
+        Assert.Equal( TryToInt32ProbeEnum.Two, assertNullableSource );
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for( int i = 0; i < 1_000; i++ ) {
+            _sink += SafeConvert.TryTo<int, TryToInt32ProbeEnum>( 2, out TryToInt32ProbeEnum fromInt ) ? (int)fromInt : 0;
+            _sink += SafeConvert.TryTo<long, TryToInt32ProbeEnum>( 2L, out TryToInt32ProbeEnum fromLong ) ? (int)fromLong : 0;
+            _sink += SafeConvert.TryTo<int, TryToInt32ProbeEnum?>( 2, out TryToInt32ProbeEnum? fromIntNullable ) ? (int)( fromIntNullable ?? 0 ) : 0;
+            _sink += SafeConvert.TryTo<TryToInt32ProbeEnum, TryToInt32ProbeEnum>( TryToInt32ProbeEnum.Two, out TryToInt32ProbeEnum sameType ) ? (int)sameType : 0;
+            _sink += SafeConvert.TryTo<TryToInt32ProbeEnum?, TryToInt32ProbeEnum>( nullableSource, out TryToInt32ProbeEnum fromNullableSource ) ? (int)fromNullableSource : 0;
+        }
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.True( allocated == 0, $"TryTo<TInput,枚举> 分配 {allocated} B" );
+    }
+
+    /// <summary>
     /// 可空值类型源的无值判断不得引入装箱
     /// </summary>
     [Fact]

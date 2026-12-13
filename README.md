@@ -1,13 +1,80 @@
 # SafeConverter
 
-SafeConverter 是一个零抛异常、零分配的基元类型转换类库。
+SafeConverter 是一个 .Net 高性能类型转换库。
 
-它把对象、字符串、字符片段、UTF‑8 字节片段和二进制缓冲区转换为常见基元类型与时间类型,并为每个目标类型提供统一的 `TryToXxx` 入口。
+## 背景
 
-枚举解析由源生成器在编译期生成解析器,运行期无反射、无动态代码生成,原生 AOT 兼容。
+在 .Net 中有多种类型转换方法,每种方法的性能和健壮性差异很大。
+
+### <a id="bg-cast"></a>强制类型转换
+
+`(T)value` 即强制类型转换。
+
+```csharp
+// 转换成功
+long id = 42L;
+int value = (int)id;          // 42,范围足够
+double ratio = 1.9;
+int truncated = (int)ratio;   // 1,向零截断
+object boxed = 42;
+int unboxed = (int)boxed;     // 42,装箱类型恰好是 int
+```
+
+```csharp
+// 转换失败
+object boxedLong = 1L;
+int wrongType = (int)boxedLong;       // InvalidCastException
+object nullValue = null;
+int fromNull = (int)nullValue;        // NullReferenceException
+object value = new Order();
+User user = (User)value;              // InvalidCastException:Order 不是 User
+
+// int fromText = (int)"42";          // 编译失败:string 不能直接转为 int
+```
+
+类型和范围已确定时的数值窄化、向下转型、精确拆箱、枚举与整数互转,以及 `char`、指针等互操作场景。
+
+不分配、不处理文化与格式,数值转换通常编译为 0‑2 条指令;恒等转换会被 JIT 消除,引用下转与拆箱有类型检查。
+
+默认 `unchecked` 的窄化会静默截断,浮点越界与 `NaN` 的结果未定义,拆箱要求精确类型,枚举强转不校验定义值;它也不处理文本。
+
+### <a id="bg-as"></a>as 与模式匹配
+
+`as` 只适用于引用类型与可空值类型,失败返回 `null` 而不是抛异常;它不做数值转换,也不触发用户定义转换。它会把“输入为 `null`”与“类型不匹配”混在一起,现代 C# 更常用 `is` 模式匹配。
+
+### <a id="bg-convert"></a>Convert.ToXXX
+
+`Convert.ToXxx` 提供 `object`/`string` 到目标类型的统一入口,但失败抛异常、默认使用当前文化。不同重载语义不一致:`Convert.ToInt32( 1.9 )` 舍入为 `2`,`Convert.ToInt32( "1.9" )` 抛 `FormatException`;`null` 会静默变成默认值;`ChangeType` 只支持 `IConvertible`,值类型全程装箱。
+
+### <a id="bg-tryparse"></a>TryParse
+
+`TryParse` 把失败改成 `false`,但每个类型各有一套 `NumberStyles` 与文化规则,且不做空白、引号与 BOM 清洗。整数不接受小数,布尔只认 `True`/`False`,紧凑日期、Unix 时间戳、`1h30m` 等格式没有覆盖;`Enum.TryParse` 还接受未定义数值。UTF‑8 与二进制入口(`Utf8Parser`、`BinaryPrimitives`)又有各自的格式与长度限制。
+
+### <a id="bg-others"></a>其它缺口
+
+失败表达方式、装箱对象与 `DBNull`、枚举元数据、时区、分配与 AOT 等问题跨多个入口存在,调用方很难用一套规则统一处理。
+
+**同一个输入,不同 API**
+
+| 表达式 | 结果 |
+|---|---|
+| `(int)1.9` | `1`,向零截断 |
+| `(int)(object)1.9` | `InvalidCastException`,拆箱失败 |
+| `Convert.ToInt32( 1.9 )` | `2`,银行家舍入 |
+| `Convert.ToInt32( "1.9" )` | `FormatException` |
+| `int.TryParse( "1.9", out _ )` | `false` |
+| `SafeConvert.TryToInt32( "1.9", out _ )` | `true`,得到 `1` |
+
+SafeConverter 把这些入口收敛为一组 `TryXxx`:失败返回 `false` 而不抛异常,文本解析固定使用 `InvariantCulture` 并做基础清洗,扩展常见格式,标量路径零分配,并统一覆盖 `object`、`string`、Span、UTF‑8 与 `byte[]`。
 
 ## 目录
 
+- [背景](#背景)
+  - [强制类型转换](#bg-cast)
+  - [as 与模式匹配](#bg-as)
+  - [Convert.ToXXX](#bg-convert)
+  - [TryParse](#bg-tryparse)
+  - [其它缺口](#bg-others)
 - [特点](#特点)
 - [术语](#术语)
 - [功能矩阵](#功能矩阵)
@@ -77,7 +144,7 @@ SafeConverter 是一个零抛异常、零分配的基元类型转换类库。
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
-**全 Try 模式,不抛异常**
+**转换失败不抛出异常**
 
 - 所有公开转换入口均为 `TryXxx` 形态,失败返回 `false`,`out` 参数写入 `default`。
 - 不使用异常做控制流,脏数据不会因异常拖慢整条解析链。
@@ -526,6 +593,7 @@ dotnet add package SafeConverter
 - 收集当前编译单元内所有可访问的枚举(含嵌套类型中的枚举)。
 - 收集当前类型成员使用的外部 public 枚举。
 - 收集标记了 `[EnumParse]` 的方法在调用点传入的类型实参中的枚举。
+- 调用点扫描只处理带泛型类型实参的调用与名称以 `Try` 开头的调用,其它调用点不触发语义查询,以减少编译期开销; 推断泛型且名称不以 `Try` 开头的自定义入口,请在调用点显式写出类型实参。
 - 为每个枚举生成 `IEnumResolver<TEnum>` 实现与模块初始化器,自动注册到 `EnumResolverCatalog`。
 
 生成产物位于 `SafeConverter.Internal.Generated` 命名空间,为 `internal` 类型,不污染消费方的公开 API。

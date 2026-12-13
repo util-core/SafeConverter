@@ -1,11 +1,11 @@
 namespace SafeConverter.Sample;
 
 /// <summary>
-/// 全类型转换入口 AOT 验证程序
+/// 公开 API 示例与 AOT 验证程序
 /// </summary>
 public static class Program {
     /// <summary>
-    /// 调用所有目标类型的转换入口,全部通过返回 0
+    /// 运行全部公开 API 示例,全部通过返回 0
     /// </summary>
     public static int Main() {
         AllocationVerifier.Verify();

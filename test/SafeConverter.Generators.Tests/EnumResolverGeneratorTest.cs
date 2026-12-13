@@ -223,6 +223,62 @@ public class Holder {
     }
 
     /// <summary>
+    /// 显式泛型入口调用点应收集外部枚举
+    /// </summary>
+    [Fact]
+    public void ExplicitGenericEntryCall_CollectsExternalEnum() {
+        const string source = @"
+using System;
+using SafeConverter;
+public static class Entry {
+    [EnumParse]
+    public static TEnum DefaultOf<TEnum>() where TEnum : struct, Enum => default;
+}
+public class Caller {
+    public void Run() { Entry.DefaultOf<DayOfWeek>(); }
+}";
+        var (generated, errors) = Run( source );
+        Assert.Empty( errors );
+        Assert.Contains( "DayOfWeekEnumResolver", generated );
+    }
+
+    /// <summary>
+    /// Try 前缀入口的推断泛型调用点应收集外部枚举
+    /// </summary>
+    [Fact]
+    public void InferredTryEntryCall_CollectsExternalEnum() {
+        const string source = @"
+using System;
+using SafeConverter;
+public class Caller {
+    public void Run() { SafeConvert.TryToInt32( DayOfWeek.Monday, out int value ); }
+}";
+        var (generated, errors) = Run( source );
+        Assert.Empty( errors );
+        Assert.Contains( "DayOfWeekEnumResolver", generated );
+    }
+
+    /// <summary>
+    /// 泛型接收者上的非泛型入口调用点应收集容器类型实参
+    /// </summary>
+    [Fact]
+    public void GenericReceiverEntryCall_CollectsExternalEnum() {
+        const string source = @"
+using System;
+using SafeConverter;
+public static class Holder<T> {
+    [EnumParse]
+    public static void Touch() { }
+}
+public class Caller {
+    public void Run() { Holder<DayOfWeek>.Touch(); }
+}";
+        var (generated, errors) = Run( source );
+        Assert.Empty( errors );
+        Assert.Contains( "DayOfWeekEnumResolver", generated );
+    }
+
+    /// <summary>
     /// file 局部枚举必须跳过,避免产物跨文件引用导致编译失败
     /// </summary>
     [Fact]

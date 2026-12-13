@@ -424,7 +424,11 @@ public static partial class SafeConvert {
             return true;
         }
         if( TypeMeta<TResult>.IsEnum ) {
-            return TryToEnum<TResult>( (object)input, out result );
+            if( typeof( TInput ) == typeof( TResult ) ) {
+                Int128? numericValue = EnumParser.GetNumericValue( input );
+                return numericValue.HasValue && EnumParser.TryGetValidatedInstance( numericValue.Value, out result );
+            }
+            return EnumParser.TryParse( input, out result );
         }
         if( typeof( TInput ).IsValueType == false && typeof( TResult ).IsValueType && input is TResult matched ) {
             result = matched;

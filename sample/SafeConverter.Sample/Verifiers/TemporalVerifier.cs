@@ -13,6 +13,7 @@ public static class TemporalVerifier {
         Require( SafeConvert.TryToDateTime( (object)"2023-01-01", out DateTime v3 ) && v3 == new DateTime( 2023, 1, 1 ), "TryToDateTime(object)" );
         Require( SafeConvert.TryToDateTime( new DateTime( 2023, 1, 1 ), out DateTime v4 ), "TryToDateTime<TInput>" );
         Require( SafeConvert.TryTo<DateTime>( "2023-01-01", out DateTime v5 ) && v5 == new DateTime( 2023, 1, 1 ), "TryTo<TResult>" );
+        Require( SafeConvert.TryTo<DateTime?>( "2023-01-01", out DateTime? nullable ) && nullable == new DateTime( 2023, 1, 1 ), "TryTo<DateTime?>" );
     }
 
     /// <summary>
@@ -30,7 +31,15 @@ public static class TemporalVerifier {
     /// 验证 DateTimeOffset 全部入口
     /// </summary>
     public static void VerifyDateTimeOffset() {
+        string text = "2023-01-15T12:34:56+08:00";
+        DateTime expectedUtc = new DateTime( 2023, 1, 15, 4, 34, 56, DateTimeKind.Utc );
+        DateTimeOffset sample = new DateTimeOffset( 2023, 1, 15, 12, 34, 56, TimeSpan.FromHours( 8 ) );
+        Require( SafeConvert.TryToDateTimeOffset( text, out DateTimeOffset v1 ) && v1.UtcDateTime == expectedUtc, "TryToDateTimeOffset(string)" );
         Require( SafeConvert.TryToDateTimeOffset( string.Empty, out _ ) == false, "TryToDateTimeOffset(empty)" );
+        Require( SafeConvert.TryToDateTimeOffset( (object)text, out DateTimeOffset v3 ) && v3.UtcDateTime == expectedUtc, "TryToDateTimeOffset(object)" );
+        Require( SafeConvert.TryToDateTimeOffset( sample, out DateTimeOffset v4 ) && v4 == sample, "TryToDateTimeOffset<TInput>" );
+        Require( SafeConvert.TryTo<DateTimeOffset>( text, out DateTimeOffset v5 ) && v5.UtcDateTime == expectedUtc, "TryTo<TResult>" );
+        Require( SafeConvert.TryTo<DateTimeOffset?>( sample, out DateTimeOffset? nullable ) && nullable == sample, "TryTo<DateTimeOffset?>" );
     }
 
     /// <summary>

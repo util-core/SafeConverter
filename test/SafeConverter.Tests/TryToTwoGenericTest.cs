@@ -113,6 +113,41 @@ public class TryToTwoGenericTest {
     }
 
     /// <summary>
+    /// 值类型枚举源命中同类型目标时仍校验定义,并保留可空形态
+    /// </summary>
+    [Fact]
+    public void EnumTarget_SameType_StillValidatesDefinedValues() {
+        Assert.True( SafeConvert.TryTo<R3FixNonFlags, R3FixNonFlags>( R3FixNonFlags.A, out R3FixNonFlags defined ) );
+        Assert.Equal( R3FixNonFlags.A, defined );
+        Assert.False( SafeConvert.TryTo<R3FixNonFlags, R3FixNonFlags>( (R3FixNonFlags)99, out R3FixNonFlags undefined ) );
+        Assert.Equal( default( R3FixNonFlags ), undefined );
+
+        R3FixNonFlags? nullableDefined = R3FixNonFlags.B;
+        R3FixNonFlags? nullableUndefined = (R3FixNonFlags)99;
+        Assert.True( SafeConvert.TryTo<R3FixNonFlags?, R3FixNonFlags?>( nullableDefined, out R3FixNonFlags? nullableResult ) );
+        Assert.Equal( R3FixNonFlags.B, nullableResult );
+        Assert.False( SafeConvert.TryTo<R3FixNonFlags?, R3FixNonFlags?>( nullableUndefined, out R3FixNonFlags? nullableInvalid ) );
+        Assert.Null( nullableInvalid );
+        Assert.False( SafeConvert.TryTo<R3FixNonFlags?, R3FixNonFlags?>( null, out R3FixNonFlags? nullableNone ) );
+        Assert.Null( nullableNone );
+    }
+
+    /// <summary>
+    /// 无解析器的枚举源与 EnumParser 保持一致,不再按原始数值跨枚举转换
+    /// </summary>
+    [Fact]
+    public void EnumTarget_IgnoredSourceEnum_ReturnsFalse() {
+        Assert.False( SafeConvert.TryTo<IgnoredColor, R3FixFlagsNoComposite>( IgnoredColor.Yellow, out R3FixFlagsNoComposite converted ) );
+        Assert.Equal( default( R3FixFlagsNoComposite ), converted );
+
+        IgnoredColor? nullable = IgnoredColor.Yellow;
+        Assert.False( SafeConvert.TryTo<IgnoredColor?, R3FixFlagsNoComposite>( nullable, out R3FixFlagsNoComposite nullableConverted ) );
+        Assert.Equal( default( R3FixFlagsNoComposite ), nullableConverted );
+
+        Assert.False( SafeConvert.TryTo<IgnoredColor, IgnoredColor>( IgnoredColor.Yellow, out _ ) );
+    }
+
+    /// <summary>
     /// 值类型源不走装箱兜底,但显式目标分支保持可用
     /// </summary>
     [Fact]

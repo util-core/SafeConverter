@@ -20,6 +20,7 @@ public static class EnumParserApiVerifier {
         VerifyTryGetDescription();
         VerifyGetItems();
         VerifyParse();
+        VerifyTryParseIsClean();
         VerifyTryParseFromObject();
     }
 
@@ -229,6 +230,20 @@ public static class EnumParserApiVerifier {
         Require( EnumParser.TryParse<bool, SampleColor>( true, out _ ) == false, "TryParse<TInput,TEnum> 不支持的输入类型" );
         Require( EnumParser.TryParse<object, SampleStatus>( (object)"running", out var objectNameParsed ) && objectNameParsed == SampleStatus.Running, "TryParse<TInput,TEnum> object 名称" );
         Require( EnumParser.TryParse<object, SampleStatus>( null, out _ ) == false, "TryParse<TInput,TEnum> object null" );
+    }
+
+    #endregion
+
+    #region TryParse isClean
+
+    /// <summary>
+    /// 验证跳过清洗时空白不会被自动去除
+    /// </summary>
+    private static void VerifyTryParseIsClean() {
+        Require( EnumParser.TryParse<SampleStatus>( "running"u8, false, out var utf8 ) && utf8 == SampleStatus.Running, "TryParse(bytes,isClean:false) 干净输入" );
+        Require( EnumParser.TryParse<SampleStatus>( " running "u8, false, out _ ) == false, "TryParse(bytes,isClean:false) 保留空白" );
+        Require( EnumParser.TryParse<SampleStatus>( "running".AsSpan(), false, out var chars ) && chars == SampleStatus.Running, "TryParse(char,isClean:false) 干净输入" );
+        Require( EnumParser.TryParse<SampleStatus>( " running ".AsSpan(), false, out _ ) == false, "TryParse(char,isClean:false) 保留空白" );
     }
 
     #endregion

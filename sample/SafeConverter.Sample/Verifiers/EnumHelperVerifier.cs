@@ -78,7 +78,7 @@ public static class EnumHelperVerifier {
     #region TryParseUtf8Fallback
 
     /// <summary>
-    /// 验证 UTF-8 回退解析:解码、名称、数值、栈缓冲与池缓冲路径,空白清理由 EnumParser 负责
+    /// 验证 UTF-8 回退解析:解码、名称、数值、空白清理与输入长度上限
     /// </summary>
     private static void VerifyTryParseUtf8Fallback() {
         var resolver = EnumResolvers<SampleStatus>.Resolver;
@@ -88,8 +88,9 @@ public static class EnumHelperVerifier {
         Require( EnumHelper.TryParseUtf8Fallback( resolver, "RUNNING"u8, out var upper ) && upper == 1, "TryParseUtf8Fallback 忽略大小写" );
         Require( EnumHelper.TryParseUtf8Fallback( resolver, "2"u8, out var numeric ) && numeric == 2, "TryParseUtf8Fallback 数值文本" );
         Require( EnumHelper.TryParseUtf8Fallback( resolver, "中文"u8, out _ ) == false, "TryParseUtf8Fallback 未知名称" );
-        Require( EnumHelper.TryParseUtf8Fallback( resolver, " 3 "u8, out _ ) == false, "TryParseUtf8Fallback 不清理空白" );
-        Require( EnumHelper.TryParseUtf8Fallback( resolver, Encoding.UTF8.GetBytes( "2" + new string( ' ', 300 ) ), out var pooled ) && pooled == 2, "TryParseUtf8Fallback 超过栈阈值走池缓冲" );
+        Require( EnumHelper.TryParseUtf8Fallback( resolver, " 3 "u8, out var trimmed ) && trimmed == 3, "TryParseUtf8Fallback 清理空白" );
+        Require( EnumHelper.TryParseUtf8Fallback( resolver, Encoding.UTF8.GetBytes( "2" + new string( ' ', 300 ) ), out var padded ) && padded == 2, "TryParseUtf8Fallback 长输入" );
+        Require( EnumHelper.TryParseUtf8Fallback( resolver, new byte[4097], out _ ) == false, "TryParseUtf8Fallback 超过长度上限" );
         Require( EnumHelper.TryParseUtf8Fallback( EnumResolvers<SampleLanguageEnum>.Resolver, Encoding.UTF8.GetBytes( "中文" ), out var chinese ) && chinese == 1, "TryParseUtf8Fallback 非 ASCII 名称" );
     }
 

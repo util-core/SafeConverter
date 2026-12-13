@@ -1,11 +1,11 @@
 namespace SafeConverter.Sample.Verifiers;
 
 /// <summary>
-/// 全工具类入口汇总
+/// 全部公开 API 示例汇总
 /// </summary>
 public static class FullApiVerifier {
     /// <summary>
-    /// 调用全部工具类的全部公开重载
+    /// 运行全部工具类的公开方法示例
     /// </summary>
     public static void Verify() {
         BufferConvertVerifier.Verify();
@@ -18,7 +18,6 @@ public static class FullApiVerifier {
         GenericTypeConverterVerifier.Verify();
         SafeConvertVerifier.Verify();
         SafeConvertEnumVerifier.Verify();
-        SpanCleanerVerifier.Verify();
         TimeConvertVerifier.Verify();
         TimeSpanParserVerifier.Verify();
     }
