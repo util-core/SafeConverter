@@ -1006,13 +1006,14 @@ public static bool TryToList<T>( ReadOnlySpan<char> input, out List<T> result )
 **行为**
 
 - 按逗号分段,每段先清洗再调用 `CharSpanParser.TryParse<T>`。
-- 无法解析的段会被跳过,不会导致整体失败。
+- 无法解析的段会被跳过,只要有一个分段解析成功就返回 `true`。
+- 非空输入没有任何分段解析成功时返回 `false`,`result` 为 `null`。
 - 空输入返回空列表并返回 `true`。
-- 返回 `true` 表示“解析过程完成”,不表示每一段都成功。
 - 不做 CSV 引号、转义与嵌套逗号处理。
 
 ```csharp
 SafeConvert.TryToList<int>( "1,2,abc,3", out List<int> values ); // true, [1, 2, 3]
+SafeConvert.TryToList<int>( "a,b,c", out List<int> failed );     // false, null
 SafeConvert.TryToList<int>( "", out List<int> empty );           // true, []
 ```
 

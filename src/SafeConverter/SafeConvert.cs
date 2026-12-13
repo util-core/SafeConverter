@@ -4503,7 +4503,7 @@ public static partial class SafeConvert {
             result = new List<T>();
             return true;
         }
-        result = new List<T>( input.Count( ',' ) + 1 );
+        var values = new List<T>( input.Count( ',' ) + 1 );
         int startIndex = 0;
         while( startIndex <= input.Length ) {
             ReadOnlySpan<char> remaining = input.Slice( startIndex );
@@ -4511,11 +4511,16 @@ public static partial class SafeConvert {
             ReadOnlySpan<char> segment = commaIndex < 0 ? remaining : remaining.Slice( 0, commaIndex );
             ReadOnlySpan<char> cleaned = SpanCleaner.Clean( segment );
             if( cleaned.IsEmpty == false && CharSpanParser.TryParse<T>( cleaned, false, out var value ) )
-                result.Add( value );
+                values.Add( value );
             if( commaIndex < 0 )
                 break;
             startIndex += commaIndex + 1;
         }
+        if( values.Count == 0 ) {
+            result = default;
+            return false;
+        }
+        result = values;
         return true;
     }
 
