@@ -548,4 +548,67 @@ public enum ImportColor { Red = 1, Green = 2 }";
         Assert.DoesNotContain( "global::System.Buffers.Text", generated );
         Assert.DoesNotContain( "global::System.Globalization", generated );
     }
+
+    /// <summary>
+    /// 测试命名冲突 - 两个命名空间下同名枚举同时解析,生成代码不产生歧义编译错误
+    /// </summary>
+    [Fact]
+    public void SameNamedEnums_InDifferentNamespaces_Compile() {
+        const string source = @"
+using SafeConverter;
+using SafeConverter.Enums;
+namespace A { public enum Sample { One = 1 } }
+namespace B { public enum Sample { Two = 2 } }
+public static class Entry {
+    public static void Run() {
+        EnumParser.TryParse( ""One"", out A.Sample a );
+        EnumParser.TryParse( ""Two"", out B.Sample b );
+    }
+}";
+        var ( generated, errors ) = Run( source );
+        Assert.Empty( errors );
+        Assert.Contains( "Sample", generated );
+    }
+
+    /// <summary>
+    /// 测试命名冲突 - 枚举名与 BCL 类型同名,生成代码不与框架导入冲突
+    /// </summary>
+    [Fact]
+    public void EnumNamedLikeBclTypes_Compile() {
+        const string source = @"
+using SafeConverter;
+using SafeConverter.Enums;
+namespace Conflicts {
+    public enum Guid { One = 1 }
+    public enum String { Two = 2 }
+}
+public static class Entry {
+    public static void Run() {
+        EnumParser.TryParse( ""One"", out Conflicts.Guid a );
+        EnumParser.TryParse( ""Two"", out Conflicts.String b );
+    }
+}";
+        var ( generated, errors ) = Run( source );
+        Assert.Empty( errors );
+        Assert.Contains( "Guid", generated );
+    }
+
+    /// <summary>
+    /// 测试命名冲突 - 枚举名与产物命名空间链内已有类型同名,须按 global:: 限定发射
+    /// </summary>
+    [Fact]
+    public void EnumShadowedByGeneratedNamespaceChain_Compile() {
+        const string source = @"
+using SafeConverter;
+using SafeConverter.Enums;
+namespace UserNs { public enum EnumParser { One = 1 } }
+public static class Entry {
+    public static void Run() {
+        EnumParser.TryParse( ""One"", out UserNs.EnumParser a );
+    }
+}";
+        var ( generated, errors ) = Run( source );
+        Assert.Empty( errors );
+        Assert.Contains( "global::UserNs.EnumParser", generated );
+    }
 }
