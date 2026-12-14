@@ -12,7 +12,7 @@ public static class EnumResolvers<T> {
     /// <summary>
     /// 已解析的解析器
     /// </summary>
-    private static IEnumResolver<T> _resolver;
+    private static volatile IEnumResolver<T> _resolver;
 
     /// <summary>
     /// 枚举解析器
