@@ -89,3 +89,43 @@ public class TimeConvertTest {
 
     #endregion
 }
+
+/// <summary>
+/// TryNormalizeOffset 本地化钳制测试
+/// </summary>
+[Collection( "TimeConvertGlobalSwitches" )]
+public class TimeConvertNormalizeOffsetTest {
+
+    /// <summary>
+    /// 测试本地化越界钳制 - UTC 刻度贴边界时本地刻度钳制到 Min/Max,期望值按实现同式计算
+    /// </summary>
+    [Fact]
+    public void TestTryNormalizeOffset_ClampsToLocalBounds() {
+        bool oldUseUtc = TimeConvert.IsUseUtc;
+        try {
+            TimeConvert.IsUseUtc = false;
+
+            // Max 侧:UTC 刻度距 Max 不足本地偏移,本地化越界钳制到 Max
+            var maxDate = new DateTime( 9999, 12, 31, 23, 59, 59, DateTimeKind.Unspecified );
+            TimeSpan maxOffset = TimeSpan.FromHours( 1 );
+            Assert.True( TimeConvert.TryNormalizeOffset( maxDate, maxOffset, out DateTimeOffset maxResult ) );
+            long maxUtcTicks = maxDate.Ticks - maxOffset.Ticks;
+            TimeSpan maxLocalOffset = TimeZoneInfo.Local.GetUtcOffset( new DateTime( maxUtcTicks, DateTimeKind.Utc ) );
+            long maxLocalTicks = Math.Min( maxUtcTicks + maxLocalOffset.Ticks, DateTime.MaxValue.Ticks );
+            Assert.Equal( new DateTimeOffset( maxLocalTicks, maxLocalOffset ), maxResult );
+
+            // Min 侧:仅本地偏移为负的时区会触发钳制,断言与实现同式一致
+            var minDate = new DateTime( 1, 1, 2, 0, 0, 0, DateTimeKind.Unspecified );
+            TimeSpan minOffset = TimeSpan.FromHours( 23 );
+            if ( TimeConvert.TryNormalizeOffset( minDate, minOffset, out DateTimeOffset minResult ) ) {
+                long minUtcTicks = minDate.Ticks - minOffset.Ticks;
+                TimeSpan minLocalOffset = TimeZoneInfo.Local.GetUtcOffset( new DateTime( minUtcTicks, DateTimeKind.Utc ) );
+                long minLocalTicks = Math.Max( minUtcTicks + minLocalOffset.Ticks, DateTime.MinValue.Ticks );
+                Assert.Equal( new DateTimeOffset( minLocalTicks, minLocalOffset ), minResult );
+            }
+        }
+        finally {
+            TimeConvert.IsUseUtc = oldUseUtc;
+        }
+    }
+}

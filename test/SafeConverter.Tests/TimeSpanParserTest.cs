@@ -204,5 +204,21 @@ public class TimeSpanParserTest {
         Assert.Equal( TimeSpan.Zero, wideOverLimit );
     }
 
+    /// <summary>
+    /// 测试分量溢出与 UTF-8 纯空白输入
+    /// </summary>
+    [Fact]
+    public void TestTryParse_ComponentOverflowAndBlankUtf8() {
+        // 2e10 天先被 number > MaxValue/unitTicks 守卫拒绝
+        Assert.False( TimeSpanParser.TryParse( "20000000000d".AsSpan(), out TimeSpan charResult ) );
+        Assert.Equal( TimeSpan.Zero, charResult );
+        Assert.False( TimeSpanParser.TryParse( Encoding.UTF8.GetBytes( "20000000000d" ), out TimeSpan byteResult ) );
+        Assert.Equal( TimeSpan.Zero, byteResult );
+
+        // UTF-8 纯空白:快速解析无分量,标准回退同样失败
+        Assert.False( TimeSpanParser.TryParse( Encoding.UTF8.GetBytes( " " ), out TimeSpan blank ) );
+        Assert.Equal( TimeSpan.Zero, blank );
+    }
+
     #endregion
 }
