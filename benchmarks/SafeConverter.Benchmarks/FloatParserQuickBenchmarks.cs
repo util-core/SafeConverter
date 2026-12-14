@@ -43,6 +43,16 @@ public class FloatParserQuickBenchmarks {
     }
 
     [Benchmark]
+    public float Convert_ToSingle() {
+        try {
+            return Convert.ToSingle( _text, CultureInfo.InvariantCulture );
+        }
+        catch {
+            return 0f;
+        }
+    }
+
+    [Benchmark]
     public float Bcl_FloatTryParse() {
         return float.TryParse( _text, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out float value ) ? value : 0f;
     }

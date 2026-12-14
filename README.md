@@ -184,98 +184,98 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 
 **整数**
 
-| 目标 | 用例 | CharSpanParser | ByteSpanParser | xx.TryParse | Convert.ToXXX |
+| 目标 | 用例 | xx.TryParse | Convert.ToXXX | CharSpanParser | ByteSpanParser |
 |---|---|---:|---:|---:|---|
-| `int` | `123456789` | 7.18 ns | 7.63 ns | 7.45 ns | 7.48 ns |
-| `int` | `-123456789` | 7.02 ns | 8.14 ns | 8.35 ns | 7.70 ns |
-| `int` | ` 123456789 ` | 8.20 ns | 7.87 ns | 7.93 ns | 7.99 ns |
-| `int` | `2147483648` | 7.34 ns | 7.53 ns | 8.13 ns | 1,149.29 ns / 320 B |
-| `int` | `abc` | 2.92 ns | 3.11 ns | 3.04 ns | 1,262.63 ns / 480 B |
-| `long` | `1234567890123` | 7.48 ns | 7.53 ns | 7.82 ns | 10.43 ns |
-| `long` | `9223372036854775807` | 10.79 ns | 10.94 ns | 10.29 ns | 10.36 ns |
-| `long` | `-9223372036854775808` | 10.81 ns | 11.09 ns | 10.38 ns | 10.47 ns |
-| `long` | `9223372036854775808` | 12.79 ns | 10.16 ns | 10.25 ns | 1,006.83 ns / 320 B |
-| `short` | `1234` | 3.18 ns | 3.34 ns | 3.07 ns | 3.21 ns |
-| `ushort` | `1234` | 3.11 ns | 2.98 ns | 2.88 ns | 3.04 ns |
-| `uint` | `123456` | 3.77 ns | 9.32 ns | 3.09 ns | 3.25 ns |
-| `ulong` | `1234567890` | 6.78 ns | 6.92 ns | 4.86 ns | 5.16 ns |
-| `byte` | `123` | 2.69 ns | 4.77 ns | 2.70 ns | 2.79 ns |
-| `sbyte` | `123` | 2.71 ns | 2.96 ns | 3.15 ns | 3.24 ns |
+| `int` | `123456789` | 7.45 ns | 7.48 ns | 7.18 ns | 7.63 ns |
+| `int` | `-123456789` | 8.35 ns | 7.70 ns | 7.02 ns | 8.14 ns |
+| `int` | ` 123456789 ` | 7.93 ns | 7.99 ns | 8.20 ns | 7.87 ns |
+| `int` | `2147483648` | 8.13 ns | 1,149.29 ns / 320 B | 7.34 ns | 7.53 ns |
+| `int` | `abc` | 3.04 ns | 1,262.63 ns / 480 B | 2.92 ns | 3.11 ns |
+| `long` | `1234567890123` | 7.82 ns | 10.43 ns | 7.48 ns | 7.53 ns |
+| `long` | `9223372036854775807` | 10.29 ns | 10.36 ns | 10.79 ns | 10.94 ns |
+| `long` | `-9223372036854775808` | 10.38 ns | 10.47 ns | 10.81 ns | 11.09 ns |
+| `long` | `9223372036854775808` | 10.25 ns | 1,006.83 ns / 320 B | 12.79 ns | 10.16 ns |
+| `short` | `1234` | 3.07 ns | 3.21 ns | 3.18 ns | 3.34 ns |
+| `ushort` | `1234` | 2.88 ns | 3.04 ns | 3.11 ns | 2.98 ns |
+| `uint` | `123456` | 3.09 ns | 3.25 ns | 3.77 ns | 9.32 ns |
+| `ulong` | `1234567890` | 4.86 ns | 5.16 ns | 6.78 ns | 6.92 ns |
+| `byte` | `123` | 2.70 ns | 2.79 ns | 2.69 ns | 4.77 ns |
+| `sbyte` | `123` | 3.15 ns | 3.24 ns | 2.71 ns | 2.96 ns |
 
 **浮点数**
 
-| 目标 | 用例 | CharSpanParser | ByteSpanParser | xx.TryParse | Convert.ToXXX |
+| 目标 | 用例 | xx.TryParse | Convert.ToXXX | CharSpanParser | ByteSpanParser |
 |---|---|---:|---:|---:|---|
-| `float` | `123456` | 6.39 ns | 6.51 ns | 17.04 ns | — |
-| `float` | `123.456` | 7.14 ns | 7.30 ns | 18.09 ns | — |
-| `float` | `1.2345678E+10` | 30.61 ns | 31.20 ns | 24.11 ns | — |
-| `double` | `123456789` | 7.02 ns | 7.08 ns | 23.71 ns | 25.04 ns |
-| `double` | `12345.678` | 7.46 ns | 7.52 ns | 23.83 ns | 24.81 ns |
-| `double` | `1.2345678E+10` | 29.07 ns | 28.44 ns | 23.52 ns | 24.80 ns |
-| `decimal` | `12345` | 6.44 ns | 6.66 ns | 14.42 ns | 16.43 ns |
-| `decimal` | `79228162514264337593543950335` | 26.23 ns | 26.30 ns | 60.60 ns | 62.67 ns |
-| `decimal` | `0.1234567890123456789012345678` | 26.86 ns | 26.72 ns | 56.16 ns | 58.62 ns |
+| `float` | `123456` | 26.53 ns | 30.88 ns | 9.39 ns | 10.27 ns |
+| `float` | `123.456` | 29.48 ns | 20.03 ns | 10.21 ns | 10.36 ns |
+| `float` | `1.2345678E+10` | 31.21 ns | 35.13 ns | 41.64 ns | 46.43 ns |
+| `double` | `123456789` | 23.91 ns | 30.71 ns | 9.70 ns | 10.50 ns |
+| `double` | `12345.678` | 31.51 ns | 33.23 ns | 9.93 ns | 10.66 ns |
+| `double` | `1.2345678E+10` | 30.19 ns | 33.75 ns | 37.38 ns | 38.96 ns |
+| `decimal` | `12345` | 22.35 ns | 25.36 ns | 9.87 ns | 11.19 ns |
+| `decimal` | `79228162514264337593543950335` | 75.23 ns | 85.00 ns | 37.18 ns | 36.30 ns |
+| `decimal` | `0.1234567890123456789012345678` | 56.27 ns | 75.95 ns | 33.42 ns | 33.55 ns |
 
 **bool 与 char**
 
-| 目标 | 用例 | CharSpanParser | ByteSpanParser | xx.TryParse | Convert.ToXXX |
+| 目标 | 用例 | xx.TryParse | Convert.ToXXX | CharSpanParser | ByteSpanParser |
 |---|---|---:|---:|---:|---|
-| `bool` | `true` | 1.54 ns | 1.50 ns | 0.57 ns | 0.38 ns |
-| `bool` | `false` | 1.65 ns | 1.78 ns | 0.93 ns | 0.57 ns |
-| `bool` | `abc` | 1.48 ns | 1.29 ns | 1.68 ns | 1,040.84 ns / 480 B |
-| `char` | `A` | 1.49 ns | 1.46 ns | 0.37 ns | — |
+| `bool` | `true` | 0.64 ns | 0.64 ns | 2.33 ns | 2.66 ns |
+| `bool` | `false` | 0.92 ns | 0.86 ns | 2.54 ns | 2.94 ns |
+| `bool` | `abc` | 1.53 ns | 1,131.61 ns / 480 B | 1.87 ns | 2.22 ns |
+| `char` | `A` | 0.52 ns | 0.26 ns | 1.82 ns | 2.11 ns |
 
-`bool` 与 `char` 的 BCL 实现接近“长度判断 + 单字符比较”,不含清洗与泛型桥接;本库绝对值仍在 1.5 ns 量级,表中比值只说明固定成本,不构成性能问题。
+`bool` 与 `char` 的 BCL 实现接近“长度判断 + 单字符比较”,不含清洗与泛型桥接;本库绝对值仍在 2 ns 量级,表中比值只说明固定成本,不构成性能问题。
 
 **日期时间**
 
-| 目标 | 用例 | CharSpanParser | ByteSpanParser | xx.TryParse | Convert.ToXXX |
+| 目标 | 用例 | xx.TryParse | Convert.ToXXX | CharSpanParser | ByteSpanParser |
 |---|---|---:|---:|---:|---|
-| `DateTime` | `2023-01-15 12:34:56` | 11.31 ns | 11.79 ns | 71.82 ns | 69.47 ns |
-| `DateTime` | `2023-01-15` | 11.53 ns | 11.67 ns | 42.03 ns | 40.99 ns |
-| `DateTime` | `20230115123456` | 11.72 ns | 12.10 ns | 19.96 ns | 820.36 ns / 424 B |
-| `DateTime` | `1673757296` | 5.90 ns | 6.37 ns | 17.28 ns | 811.77 ns / 408 B |
-| `DateTime` | `2023-99-99` | 8.73 ns | 9.32 ns | 36.44 ns | 834.50 ns / 408 B |
-| `DateTimeOffset` | `2023-01-15 12:34:56` | 9.56 ns | 10.06 ns | 74.24 ns | — |
-| `DateTimeOffset` | `2023-01-15T12:34:56+08:00` | 9.18 ns | 10.18 ns | 70.07 ns | — |
-| `DateTimeOffset` | `2023-01-15T12:34:56Z` | 10.30 ns | 9.28 ns | 55.67 ns | — |
-| `DateTimeOffset` | `1673757296` | 8.89 ns | 8.52 ns | 14.62 ns | — |
-| `DateTimeOffset` | `2023-99-99` | 9.19 ns | 9.61 ns | 37.11 ns | — |
+| `DateTime` | `2023-01-15 12:34:56` | 71.10 ns | 70.33 ns | 11.54 ns | 11.88 ns |
+| `DateTime` | `2023-01-15` | 41.60 ns | 41.05 ns | 11.73 ns | 11.78 ns |
+| `DateTime` | `20230115123456` | 20.01 ns | 827.02 ns / 424 B | 11.64 ns | 12.14 ns |
+| `DateTime` | `1673757296` | 13.65 ns | 815.79 ns / 408 B | 5.97 ns | 6.41 ns |
+| `DateTime` | `2023-99-99` | 36.70 ns | 857.83 ns / 408 B | 9.01 ns | 9.45 ns |
+| `DateTimeOffset` | `2023-01-15 12:34:56` | 74.87 ns | — | 9.61 ns | 10.10 ns |
+| `DateTimeOffset` | `2023-01-15T12:34:56+08:00` | 70.61 ns | — | 9.17 ns | 12.36 ns |
+| `DateTimeOffset` | `2023-01-15T12:34:56Z` | 54.47 ns | — | 8.08 ns | 9.35 ns |
+| `DateTimeOffset` | `1673757296` | 14.24 ns | — | 8.90 ns | 8.44 ns |
+| `DateTimeOffset` | `2023-99-99` | 37.36 ns | — | 9.48 ns | 9.57 ns |
 
 ¹ BCL `TryParse` 不支持 Unix 时间戳语义,该行 BCL 读数是快速失败返回,不是同语义成功路径。
 
 **DateOnly、TimeOnly、TimeSpan 与 Guid**
 
-| 目标 | 用例 | CharSpanParser | ByteSpanParser | xx.TryParse | Convert.ToXXX |
-|---|---|---:|---:|---:|---|
-| `DateOnly` | `2023-01-15` | 4.34 ns | 5.35 ns | 41.24 ns | — |
-| `DateOnly` | `20230115` | 5.44 ns | 6.52 ns | 13.49 ns | — |
-| `DateOnly` | `2023-99-99` | 7.08 ns | 7.45 ns | 35.77 ns | — |
-| `DateOnly` | `Jan 15, 2023` | 66.91 ns | 70.58 ns | 64.77 ns | — |
-| `TimeOnly` | `12:34:56` | 3.03 ns | 4.20 ns | 60.74 ns | — |
-| `TimeOnly` | `12:34` | 3.57 ns | 4.61 ns | 48.12 ns | — |
-| `TimeOnly` | `2023-01-15T12:34:56` | 8.18 ns | 6.79 ns | 50.09 ns | — |
-| `TimeOnly` | `12:34:56 PM` | 75.08 ns | 80.54 ns | 71.31 ns | — |
-| `TimeSpan` | `1h30m` | 9.84 ns | 10.43 ns | 107.09 ns | — |
-| `TimeSpan` | `10s` | 5.58 ns | 5.78 ns | 105.56 ns | — |
-| `TimeSpan` | `01:30:00` | 48.05 ns | 49.74 ns | 43.87 ns | — |
-| `TimeSpan` | `not-a-duration` | 13.46 ns | 18.78 ns | 11.77 ns | — |
-| `Guid` | `0f8fad5b-d9cb-469f-a165-70867728950e` | 11.34 ns | 12.80 ns | 16.00 ns | — |
-| `Guid` | `0f8fad5bd9cb469fa16570867728950e` | 16.45 ns | 12.71 ns | 15.39 ns | — |
-| `Guid` | `0x0f8fad5bd9cb469fa16570867728950e` | 11.65 ns | 12.59 ns | 0.91 ns | — |
-| `Guid` | `Guid.ToString("X")` | 88.33 ns | 97.57 ns | 88.59 ns | — |
+| 目标 | 用例 | xx.TryParse | CharSpanParser | ByteSpanParser |
+|---|---|---:|---:|---:|
+| `DateOnly` | `2023-01-15` | 55.68 ns | 6.46 ns | 7.96 ns |
+| `DateOnly` | `20230115` | 17.92 ns | 7.55 ns | 8.51 ns |
+| `DateOnly` | `2023-99-99` | 47.30 ns | 11.43 ns | 11.87 ns |
+| `DateOnly` | `Jan 15, 2023` | 96.50 ns | 97.95 ns | 110.47 ns |
+| `TimeOnly` | `12:34:56` | 55.82 ns | 3.04 ns | 4.20 ns |
+| `TimeOnly` | `12:34` | 45.77 ns | 3.58 ns | 4.80 ns |
+| `TimeOnly` | `2023-01-15T12:34:56` | 50.28 ns | 6.19 ns | 6.98 ns |
+| `TimeOnly` | `12:34:56 PM` | 73.26 ns | 81.24 ns | 81.19 ns |
+| `TimeSpan` | `1h30m` | 109.32 ns / 424 B | 9.85 ns | 10.56 ns |
+| `TimeSpan` | `10s` | 145.97 ns / 424 B | 8.70 ns | 8.67 ns |
+| `TimeSpan` | `01:30:00` | 52.90 ns | 63.06 ns | 63.87 ns |
+| `TimeSpan` | `not-a-duration` | 15.46 ns | 18.57 ns | 28.53 ns |
+| `Guid` | `0f8fad5b-d9cb-469f-a165-70867728950e` | 20.66 ns | 13.15 ns | 13.82 ns |
+| `Guid` | `0f8fad5bd9cb469fa16570867728950e` | 18.85 ns | 13.31 ns | 14.12 ns |
+| `Guid` | `0x0f8fad5bd9cb469fa16570867728950e` | 1.49 ns | 12.99 ns | 14.09 ns |
+| `Guid` | `Guid.ToString("X")` | 97.16 ns | 103.97 ns | 113.16 ns |
 
-² BCL `DateOnly.TryParse` 不支持 8/14 位紧凑格式,该行 BCL 读数是快速失败返回。
-³ BCL `TimeSpan.TryParse` 不支持 `1h30m` 等 Duration 格式,该行 BCL 读数为失败且分配 424 B,不是同语义成功路径。
-⁴ BCL `Guid.TryParse` 不支持 `0x` 前缀,该行 BCL 读数是快速失败返回;`hex` 由本库清洗并按 `N` 格式解析。
+² BCL `DateOnly.TryParse` 不接受 8/14 位紧凑格式,该行 BCL 读数是快速失败返回。
+³ BCL `TimeSpan.TryParse` 不接受 `1h30m` 等 Duration 格式,该行 BCL 读数为失败且分配 424 B,不是同语义成功路径。
+⁴ BCL `Guid.TryParse` 不接受 `0x` 前缀,该行 BCL 读数是快速失败返回;`hex` 由本库清洗并按 `N` 格式解析。
 
 **结论**
 
 - 纯数字、符号、千分位、单小数点截断进入快路径,常见整数成功路径约为同轮 BCL 的 0.23‑0.33x。
 - 失败输入在扫描阶段早退,`invalid`、`overflow`、`underflow`、`multidot`、`suffix` 通常为 2‑10 ns,不再走完 BCL 回退链。
 - 十六进制与 BCL 基本持平;BCL 在 `long`/`ulong` 上已高度优化,本库不主张额外收益。
-- 浮点简单十进制约 0.30‑0.40x BCL;指数、`NaN`、`Infinity` 回退 BCL,比 BCL 多一次探测(约 1.2‑1.3x)。
-- `decimal` 常规输入约 0.43‑0.48x BCL,29 位上限与 28 位小数仍覆盖在快路径内。
+- 浮点简单十进制约 0.32‑0.41x BCL;指数、`NaN`、`Infinity` 回退 BCL,比 BCL 多一次探测(约 1.2‑1.3x)。
+- `decimal` 常规输入约 0.44‑0.59x BCL,29 位上限与 28 位小数仍覆盖在快路径内。
 - 固定格式日期时间显著快于 BCL;紧凑日期与 Unix 时间戳是 BCL 不支持的语义,表中比值只作量级参考。
 - 名称日期、AM/PM、8 位以上小数秒、标准 `TimeSpan` 格式与 `Guid` 的 `x` 格式继续走 BCL,本库只多出清洗与分派成本,约为 1.0‑1.14x。
 - 全部文本用例的本库入口均为 `0 B` 分配。

@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Text;
 using BenchmarkDotNet.Attributes;
 using SafeConverter;
@@ -33,6 +34,16 @@ public class CharParserQuickBenchmarks {
             _ => "A",
         };
         _utf8 = Encoding.UTF8.GetBytes( _text );
+    }
+
+    [Benchmark]
+    public char Convert_ToChar() {
+        try {
+            return Convert.ToChar( _text, CultureInfo.InvariantCulture );
+        }
+        catch {
+            return default;
+        }
     }
 
     [Benchmark]
