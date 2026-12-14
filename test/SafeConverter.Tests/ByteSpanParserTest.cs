@@ -2190,4 +2190,70 @@ public class ByteSpanParserTest {
         Assert.True( ByteSpanParser.TryParse<DateTimeOffset>( "1698314400000"u8, out DateTimeOffset millisecondOffset ) );
         Assert.Equal( date, millisecondOffset.DateTime );
     }
+
+    #endregion
+
+    #region 补充缺口
+
+    /// <summary>
+    /// 测试解析 - 不支持的泛型目标类型一律拒绝
+    /// </summary>
+    [Fact]
+    public void TestTryParse_UnsupportedType_Rejected() {
+        Assert.False( ByteSpanParser.TryParse<int[]>( "1"u8, out _ ) );
+        Assert.False( ByteSpanParser.TryParse<Version>( "1.2"u8, out _ ) );
+        Assert.False( ByteSpanParser.TryParse<int[]>( default, out _ ) );
+    }
+
+    /// <summary>
+    /// 测试解析 DateTime/DateTimeOffset/DateOnly - 紧凑数字带空白经 BCL 模式回退命中
+    /// </summary>
+    [Fact]
+    public void TestTryParse_CompactWithWhitespace_BclFallback() {
+        DateTimeOffset expected = new( 2026, 11, 12, 0, 0, 0, TimeZoneInfo.Local.GetUtcOffset( new DateTime( 2026, 11, 12 ) ) );
+
+        Assert.True( ByteSpanParser.TryParse( ToByteSpan( " 20261112 " ), false, out DateTime date ) );
+        Assert.Equal( new DateTime( 2026, 11, 12 ), date.Date );
+
+        Assert.True( ByteSpanParser.TryParse( ToByteSpan( " 20261112 " ), false, out DateTimeOffset offset ) );
+        Assert.Equal( expected.UtcDateTime, offset.UtcDateTime );
+
+        Assert.True( ByteSpanParser.TryParse<DateOnly>( ToByteSpan( " 20261112 " ), false, out DateOnly dateOnly ) );
+        Assert.Equal( new DateOnly( 2026, 11, 12 ), dateOnly );
+    }
+
+    /// <summary>
+    /// 测试解析 DateTime - 超过转码缓冲上限的长输入直接拒绝
+    /// </summary>
+    [Fact]
+    public void TestTryParse_DateTime_OverlongInput_Rejected() {
+        string longText = "x" + new string( '1', 300 );
+        Assert.False( ByteSpanParser.TryParse<DateTime>( ToByteSpan( longText ), out _ ) );
+    }
+
+    /// <summary>
+    /// 测试解析 decimal - 非数字结构经 BCL 回退仍失败则拒绝
+    /// </summary>
+    [Fact]
+    public void TestTryParse_Decimal_NonNumericFallback_Rejected() {
+        Assert.False( ByteSpanParser.TryParse<decimal>( ToByteSpan( "0x10" ), out _ ) );
+        Assert.False( ByteSpanParser.TryParse<decimal>( ToByteSpan( "1,2" ), out _ ) );
+    }
+
+    /// <summary>
+    /// 测试解析为 object - 特殊形状:超 24 小时时长、未清洗空白
+    /// </summary>
+    [Fact]
+    public void TestTryParse_Object_SpecialShapes() {
+        // 冒号格式走 BCL 回退,BCL 对 "25:00:00" 解析为 25 天
+        Assert.True( ByteSpanParser.TryParse<object>( ToByteSpan( "25:00:00" ), out object timeSpanValue ) );
+        Assert.IsType<TimeSpan>( timeSpanValue );
+        Assert.Equal( TimeSpan.FromDays( 25 ), timeSpanValue );
+
+        // 未清洗的纯空白保持字符串
+        Assert.True( ByteSpanParser.TryParse( ToByteSpan( "   " ), false, out object whitespace ) );
+        Assert.Equal( "   ", whitespace );
+    }
+
+    #endregion
 }
