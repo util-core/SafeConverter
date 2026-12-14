@@ -829,8 +829,6 @@ public static partial class SafeConvert {
                 case TypeCode.UInt64:
                     result = (ulong)input != 0;
                     return true;
-                default:
-                    return false;
             }
         }
         if( input is byte[] bytes ) {
