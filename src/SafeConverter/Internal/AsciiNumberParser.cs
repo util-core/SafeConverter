@@ -55,6 +55,26 @@ internal static class AsciiNumberParser {
     /// UTF-8 小数点
     /// </summary>
     private const byte DotByte = (byte)'.';
+    /// <summary>
+    /// ASCII 数字零
+    /// </summary>
+    private const uint Zero = (uint)'0';
+    /// <summary>
+    /// 小数点
+    /// </summary>
+    private const uint Dot = (uint)'.';
+    /// <summary>
+    /// 千分位逗号
+    /// </summary>
+    private const uint Comma = (uint)',';
+    /// <summary>
+    /// 负号
+    /// </summary>
+    private const uint Minus = (uint)'-';
+    /// <summary>
+    /// 正号
+    /// </summary>
+    private const uint Plus = (uint)'+';
 
     /// <summary>
     /// 尝试把纯数字文本解析为不超过指定上限的无符号整数
@@ -63,25 +83,7 @@ internal static class AsciiNumberParser {
     /// <param name="max">允许的最大值</param>
     /// <param name="result">解析结果</param>
     public static bool TryParse( ReadOnlySpan<char> value, ulong max, out ulong result ) {
-        result = 0;
-        if( value.IsEmpty )
-            return false;
-        ulong accumulator = 0;
-        for( int i = 0; i < value.Length; i++ ) {
-            uint digit = (uint)( value[i] - '0' );
-            if( digit > 9 )
-                return false;
-            if( accumulator > MaxBeforeScale )
-                return false;
-            ulong scaled = accumulator * 10;
-            if( scaled > ulong.MaxValue - digit )
-                return false;
-            accumulator = scaled + digit;
-        }
-        if( accumulator > max )
-            return false;
-        result = accumulator;
-        return true;
+        return TryParseCore( value, max, out result );
     }
 
     /// <summary>
@@ -91,12 +93,20 @@ internal static class AsciiNumberParser {
     /// <param name="max">允许的最大值</param>
     /// <param name="result">解析结果</param>
     public static bool TryParse( ReadOnlySpan<byte> value, ulong max, out ulong result ) {
+        return TryParseCore( value, max, out result );
+    }
+
+    /// <summary>
+    /// 纯数字上限解析的元素泛型内核,UTF-8 与 UTF-16 共用
+    /// </summary>
+    private static bool TryParseCore<TElement>( ReadOnlySpan<TElement> value, ulong max, out ulong result )
+        where TElement : unmanaged, INumber<TElement> {
         result = 0;
         if( value.IsEmpty )
             return false;
         ulong accumulator = 0;
         for( int i = 0; i < value.Length; i++ ) {
-            uint digit = (uint)( value[i] - (byte)'0' );
+            uint digit = uint.CreateChecked( value[i] ) - Zero;
             if( digit > 9 )
                 return false;
             if( accumulator > MaxBeforeScale )
@@ -141,8 +151,6 @@ internal static class AsciiNumberParser {
     private static IntParseStatus TryParseInt32Core<TElement>( ReadOnlySpan<TElement> value, bool truncateFraction, out int result )
         where TElement : unmanaged, INumber<TElement> {
         result = 0;
-        const uint Zero = (uint)'0';
-        const uint Dot = (uint)'.';
         if( value.IsEmpty )
             return IntParseStatus.NotNumeric;
         int index = 0;
@@ -220,8 +228,6 @@ internal static class AsciiNumberParser {
     private static IntParseStatus TryParseInt32GroupedCore<TElement>( ReadOnlySpan<TElement> value, bool truncateFraction, out int result )
         where TElement : unmanaged, INumber<TElement> {
         result = 0;
-        const uint Zero = (uint)'0';
-        const uint Dot = (uint)'.';
         if( value.IsEmpty )
             return IntParseStatus.NotNumeric;
         int index = 0;
@@ -300,8 +306,6 @@ internal static class AsciiNumberParser {
     private static IntParseStatus TryParseInt64Core<TElement>( ReadOnlySpan<TElement> value, bool truncateFraction, out long result )
         where TElement : unmanaged, INumber<TElement> {
         result = 0;
-        const uint Zero = (uint)'0';
-        const uint Dot = (uint)'.';
         if( value.IsEmpty )
             return IntParseStatus.NotNumeric;
         int index = 0;
@@ -381,8 +385,6 @@ internal static class AsciiNumberParser {
     private static IntParseStatus TryParseInt64GroupedCore<TElement>( ReadOnlySpan<TElement> value, bool truncateFraction, out long result )
         where TElement : unmanaged, INumber<TElement> {
         result = 0;
-        const uint Zero = (uint)'0';
-        const uint Dot = (uint)'.';
         if( value.IsEmpty )
             return IntParseStatus.NotNumeric;
         int index = 0;
@@ -463,8 +465,6 @@ internal static class AsciiNumberParser {
     private static IntParseStatus TryParseInt16Core<TElement>( ReadOnlySpan<TElement> value, bool truncateFraction, out short result )
         where TElement : unmanaged, INumber<TElement> {
         result = 0;
-        const uint Zero = (uint)'0';
-        const uint Dot = (uint)'.';
         if( value.IsEmpty )
             return IntParseStatus.NotNumeric;
         int index = 0;
@@ -542,8 +542,6 @@ internal static class AsciiNumberParser {
     private static IntParseStatus TryParseInt16GroupedCore<TElement>( ReadOnlySpan<TElement> value, bool truncateFraction, out short result )
         where TElement : unmanaged, INumber<TElement> {
         result = 0;
-        const uint Zero = (uint)'0';
-        const uint Dot = (uint)'.';
         if( value.IsEmpty )
             return IntParseStatus.NotNumeric;
         int index = 0;
@@ -622,8 +620,6 @@ internal static class AsciiNumberParser {
     private static IntParseStatus TryParseUInt16Core<TElement>( ReadOnlySpan<TElement> value, bool truncateFraction, out ushort result )
         where TElement : unmanaged, INumber<TElement> {
         result = 0;
-        const uint Zero = (uint)'0';
-        const uint Dot = (uint)'.';
         if( value.IsEmpty )
             return IntParseStatus.NotNumeric;
         int index = 0;
@@ -707,8 +703,6 @@ internal static class AsciiNumberParser {
     private static IntParseStatus TryParseUInt16GroupedCore<TElement>( ReadOnlySpan<TElement> value, bool truncateFraction, out ushort result )
         where TElement : unmanaged, INumber<TElement> {
         result = 0;
-        const uint Zero = (uint)'0';
-        const uint Dot = (uint)'.';
         if( value.IsEmpty )
             return IntParseStatus.NotNumeric;
         int index = 0;
@@ -793,8 +787,6 @@ internal static class AsciiNumberParser {
     private static IntParseStatus TryParseUInt32Core<TElement>( ReadOnlySpan<TElement> value, bool truncateFraction, out uint result )
         where TElement : unmanaged, INumber<TElement> {
         result = 0;
-        const uint Zero = (uint)'0';
-        const uint Dot = (uint)'.';
         if( value.IsEmpty )
             return IntParseStatus.NotNumeric;
         int index = 0;
@@ -878,8 +870,6 @@ internal static class AsciiNumberParser {
     private static IntParseStatus TryParseUInt32GroupedCore<TElement>( ReadOnlySpan<TElement> value, bool truncateFraction, out uint result )
         where TElement : unmanaged, INumber<TElement> {
         result = 0;
-        const uint Zero = (uint)'0';
-        const uint Dot = (uint)'.';
         if( value.IsEmpty )
             return IntParseStatus.NotNumeric;
         int index = 0;
@@ -964,8 +954,6 @@ internal static class AsciiNumberParser {
     private static IntParseStatus TryParseUInt64Core<TElement>( ReadOnlySpan<TElement> value, bool truncateFraction, out ulong result )
         where TElement : unmanaged, INumber<TElement> {
         result = 0;
-        const uint Zero = (uint)'0';
-        const uint Dot = (uint)'.';
         if( value.IsEmpty )
             return IntParseStatus.NotNumeric;
         int index = 0;
@@ -1051,8 +1039,6 @@ internal static class AsciiNumberParser {
     private static IntParseStatus TryParseUInt64GroupedCore<TElement>( ReadOnlySpan<TElement> value, bool truncateFraction, out ulong result )
         where TElement : unmanaged, INumber<TElement> {
         result = 0;
-        const uint Zero = (uint)'0';
-        const uint Dot = (uint)'.';
         if( value.IsEmpty )
             return IntParseStatus.NotNumeric;
         int index = 0;
@@ -1139,11 +1125,6 @@ internal static class AsciiNumberParser {
     /// <param name="result">解析结果</param>
     private static IntParseStatus ParseByteCore<TElement>( ReadOnlySpan<TElement> value, bool truncateFraction, out byte result )
         where TElement : unmanaged, INumber<TElement> {
-        const uint Zero = (uint)'0';
-        const uint Dot = (uint)'.';
-        const uint Comma = (uint)',';
-        const uint Minus = (uint)'-';
-        const uint Plus = (uint)'+';
         result = 0;
         if( value.IsEmpty )
             return IntParseStatus.NotNumeric;
@@ -1228,8 +1209,6 @@ internal static class AsciiNumberParser {
     private static IntParseStatus TryParseByteGroupedCore<TElement>( ReadOnlySpan<TElement> value, bool truncateFraction, out byte result )
         where TElement : unmanaged, INumber<TElement> {
         result = 0;
-        const uint Zero = (uint)'0';
-        const uint Dot = (uint)'.';
         if( value.IsEmpty )
             return IntParseStatus.NotNumeric;
         int index = 0;
@@ -1314,8 +1293,6 @@ internal static class AsciiNumberParser {
     private static IntParseStatus TryParseSByteCore<TElement>( ReadOnlySpan<TElement> value, bool truncateFraction, out sbyte result )
         where TElement : unmanaged, INumber<TElement> {
         result = 0;
-        const uint Zero = (uint)'0';
-        const uint Dot = (uint)'.';
         if( value.IsEmpty )
             return IntParseStatus.NotNumeric;
         int index = 0;
@@ -1393,8 +1370,6 @@ internal static class AsciiNumberParser {
     private static IntParseStatus TryParseSByteGroupedCore<TElement>( ReadOnlySpan<TElement> value, bool truncateFraction, out sbyte result )
         where TElement : unmanaged, INumber<TElement> {
         result = 0;
-        const uint Zero = (uint)'0';
-        const uint Dot = (uint)'.';
         if( value.IsEmpty )
             return IntParseStatus.NotNumeric;
         int index = 0;
@@ -1574,69 +1549,7 @@ internal static class AsciiNumberParser {
     /// <param name="value">输入文本</param>
     /// <param name="result">解析结果</param>
     public static bool TryParseFloatSimple( ReadOnlySpan<char> value, out float result ) {
-        result = 0;
-        if( value.IsEmpty )
-            return false;
-        int index = 0;
-        bool negative = false;
-        char first = value[0];
-        if( first == '-' ) {
-            negative = true;
-            index = 1;
-        }
-        else if( first == '+' ) {
-            index = 1;
-        }
-        ulong accumulator = 0;
-        int integerDigits = 0;
-        int fractionDigits = 0;
-        int digitCount = 0;
-        bool seenDot = false;
-        for( ; index < value.Length; index++ ) {
-            char c = value[index];
-            if( c == DotChar ) {
-                if( seenDot )
-                    return false;
-                seenDot = true;
-                continue;
-            }
-            if( c == ',' ) {
-                if( seenDot || integerDigits == 0 )
-                    return false;
-                continue;
-            }
-            uint digit = (uint)( c - '0' );
-            if( digit > 9 )
-                return false;
-            if( seenDot ) {
-                fractionDigits++;
-                if( fractionDigits > 10 )
-                    return false;
-            }
-            else {
-                integerDigits++;
-            }
-            if( accumulator > MaxBeforeScale )
-                return false;
-            ulong scaled = accumulator * 10;
-            if( scaled > ulong.MaxValue - digit )
-                return false;
-            accumulator = scaled + digit;
-            digitCount++;
-        }
-        if( digitCount == 0 )
-            return false;
-        float parsed;
-        if( fractionDigits > 0 ) {
-            if( accumulator > MaxExactFloatInteger )
-                return false;
-            parsed = (float)accumulator / FloatPowersOfTen[fractionDigits];
-        }
-        else {
-            parsed = accumulator;
-        }
-        result = negative ? -parsed : parsed;
-        return true;
+        return TryParseFloatSimpleCore( value, out result );
     }
 
     /// <summary>
@@ -1645,17 +1558,25 @@ internal static class AsciiNumberParser {
     /// <param name="value">输入文本</param>
     /// <param name="result">解析结果</param>
     public static bool TryParseFloatSimple( ReadOnlySpan<byte> value, out float result ) {
+        return TryParseFloatSimpleCore( value, out result );
+    }
+
+    /// <summary>
+    /// 简单十进制 float 解析的元素泛型内核,UTF-8 与 UTF-16 共用
+    /// </summary>
+    private static bool TryParseFloatSimpleCore<TElement>( ReadOnlySpan<TElement> value, out float result )
+        where TElement : unmanaged, INumber<TElement> {
         result = 0;
         if( value.IsEmpty )
             return false;
         int index = 0;
         bool negative = false;
-        byte first = value[0];
-        if( first == (byte)'-' ) {
+        uint first = uint.CreateChecked( value[0] );
+        if( first == Minus ) {
             negative = true;
             index = 1;
         }
-        else if( first == (byte)'+' ) {
+        else if( first == Plus ) {
             index = 1;
         }
         ulong accumulator = 0;
@@ -1664,19 +1585,19 @@ internal static class AsciiNumberParser {
         int digitCount = 0;
         bool seenDot = false;
         for( ; index < value.Length; index++ ) {
-            byte c = value[index];
-            if( c == DotByte ) {
+            uint c = uint.CreateChecked( value[index] );
+            if( c == Dot ) {
                 if( seenDot )
                     return false;
                 seenDot = true;
                 continue;
             }
-            if( c == (byte)',' ) {
+            if( c == Comma ) {
                 if( seenDot || integerDigits == 0 )
                     return false;
                 continue;
             }
-            uint digit = (uint)( c - (byte)'0' );
+            uint digit = c - Zero;
             if( digit > 9 )
                 return false;
             if( seenDot ) {
