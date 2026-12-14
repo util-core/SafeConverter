@@ -92,6 +92,28 @@ public class BufferConvertStartIndexTest {
 
     #endregion
 
+    #region TimeSpan
+
+    /// <summary>
+    /// 测试 TimeSpan 的偏移读取
+    /// </summary>
+    [Fact]
+    public void TimeSpanReads_SupportStartIndex() {
+        TimeSpan span = TimeSpan.FromSeconds( 90.5 );
+        Assert.Equal( span, BufferConvert.ReadTimeSpan( Pad( BufferConvert.ToBytes( span ) ), 2 ) );
+        Assert.Equal( span, BufferConvert.ReadTimeSpanOrNull( Pad( BufferConvert.ToBytes( span ) ), 2 ) );
+        Assert.Equal( span, BufferConvert.ReadTimeSpan( Pad( BufferConvert.ToBytes( span, false ) ), 2, false ) );
+        Assert.Equal( span, BufferConvert.ReadTimeSpanOrNull( Pad( BufferConvert.ToBytes( span, false ) ), 2, false ) );
+
+        // 偏移越界返回失败值
+        Assert.Equal( default( TimeSpan ), BufferConvert.ReadTimeSpan( new byte[4], 1 ) );
+        Assert.Null( BufferConvert.ReadTimeSpanOrNull( new byte[4], 1 ) );
+        Assert.Null( BufferConvert.ReadTimeSpanOrNull( null, 0 ) );
+        Assert.Equal( default( TimeSpan ), BufferConvert.ReadTimeSpan( null, 0 ) );
+    }
+
+    #endregion
+
     #region 边界
 
     /// <summary>

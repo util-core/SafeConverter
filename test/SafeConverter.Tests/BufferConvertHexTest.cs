@@ -43,6 +43,32 @@ public class BufferConvertHexTest {
     }
 
     /// <summary>
+    /// 测试显式十六进制转换 - 非法形状的 Try 入口逐一返回 false
+    /// </summary>
+    [Fact]
+    public void TestTryToBytesFromHex_InvalidShapes_ReturnFalse() {
+        // 奇数个数字
+        Assert.False( BufferConvert.TryToBytesFromHex( "123", out _ ) );
+        // 仅前缀
+        Assert.False( BufferConvert.TryToBytesFromHex( "0x", out _ ) );
+        Assert.False( BufferConvert.TryToBytesFromHex( "0X", out _ ) );
+        // 仅分隔符
+        Assert.False( BufferConvert.TryToBytesFromHex( "--", out _ ) );
+        // 分隔符拆开半字节
+        Assert.False( BufferConvert.TryToBytesFromHex( "F-F", out _ ) );
+        Assert.False( BufferConvert.TryToBytesFromHex( "D:E", out _ ) );
+        // 混入非法字符
+        Assert.False( BufferConvert.TryToBytesFromHex( "GG", out _ ) );
+        Assert.False( BufferConvert.TryToBytesFromHex( "12 3", out _ ) );
+
+        // null 属于空输入,合法返回空数组
+        Assert.True( BufferConvert.TryToBytesFromHex( null, out byte[] nullResult ) );
+        Assert.Empty( nullResult );
+        Assert.True( BufferConvert.TryToBytesFromHex( string.Empty, out byte[] empty ) );
+        Assert.Empty( empty );
+    }
+
+    /// <summary>
     /// 测试显式十六进制转换 - 无中间字符串分配
     /// </summary>
     [Fact]
@@ -82,6 +108,22 @@ public class BufferConvertHexTest {
     public void TestToBytes_ExplicitEncodingIsRespected() {
         Assert.Equal( Encoding.Unicode.GetBytes( "dead" ), BufferConvert.ToBytes( "dead", Encoding.Unicode ) );
         Assert.Equal( Encoding.UTF8.GetBytes( "DEADBEEF" ), BufferConvert.ToBytes( "DEADBEEF", Encoding.UTF8 ) );
+    }
+
+    #endregion
+
+    #region ToBytesAuto
+
+    /// <summary>
+    /// 测试自动识别入口 - 十六进制形状按十六进制解码,普通文本按指定编码转换
+    /// </summary>
+    [Fact]
+    public void TestToBytesAuto_HexAndText() {
+        Assert.Equal( new byte[] { 0xDE, 0xAD }, BufferConvert.ToBytesAuto( "DE-AD" ) );
+        Assert.Equal( new byte[] { 0xAB, 0xCD }, BufferConvert.ToBytesAuto( "0xABCD" ) );
+        Assert.Equal( Encoding.UTF8.GetBytes( "hello" ), BufferConvert.ToBytesAuto( "hello" ) );
+        Assert.Equal( Encoding.Unicode.GetBytes( "hi" ), BufferConvert.ToBytesAuto( "hi", Encoding.Unicode ) );
+        Assert.Empty( BufferConvert.ToBytesAuto( string.Empty ) );
     }
 
     #endregion

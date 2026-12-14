@@ -39,5 +39,19 @@ public class BufferConvertTest {
         Assert.Equal( "ell", BufferConvert.ReadString( valid, 1, 3, Encoding.UTF8 ) );
     }
 
+    /// <summary>
+    /// 测试读取字符串 - null 缓冲区返回空字符串,偏移重载默认 UTF8 解码
+    /// </summary>
+    [Fact]
+    public void TestReadString_NullBufferAndDefaultEncoding() {
+        Assert.Equal( string.Empty, BufferConvert.ReadString( null, 0 ) );
+        Assert.Equal( string.Empty, BufferConvert.ReadString( null, (Encoding)null ) );
+
+        byte[] valid = Encoding.UTF8.GetBytes( "hello" );
+        Assert.Equal( "ello", BufferConvert.ReadString( valid, 1 ) );
+        Assert.Equal( "hello", BufferConvert.ReadString( valid, 0 ) );
+        Assert.Equal( string.Empty, BufferConvert.ReadString( valid, 5 ) );
+    }
+
     #endregion
 }

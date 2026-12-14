@@ -1877,6 +1877,8 @@ public static class BufferConvert {
     /// <param name="buffer">目标缓冲区</param>
     /// <param name="encoding">字符编码,默认值: UTF8</param>
     public static bool TryWriteString( string input, byte[] buffer, Encoding encoding = null ) {
+        if ( string.IsNullOrEmpty( input ) )
+            return true;
         if ( buffer == null )
             return false;
         return TryWriteString( input, buffer, 0, buffer.Length, encoding );
@@ -1890,6 +1892,8 @@ public static class BufferConvert {
     /// <param name="startIndex">缓冲区起始位置</param>
     /// <param name="encoding">字符编码,默认值: UTF8</param>
     public static bool TryWriteString( string input, byte[] buffer, int startIndex, Encoding encoding = null ) {
+        if ( string.IsNullOrEmpty( input ) )
+            return true;
         if ( buffer == null || startIndex < 0 || startIndex > buffer.Length )
             return false;
         return TryWriteString( input, buffer, startIndex, buffer.Length - startIndex, encoding );
@@ -1904,6 +1908,8 @@ public static class BufferConvert {
     /// <param name="count">最大写入字节数</param>
     /// <param name="encoding">字符编码,默认值: UTF8</param>
     public static bool TryWriteString( string input, byte[] buffer, int startIndex, int count, Encoding encoding = null ) {
+        if ( string.IsNullOrEmpty( input ) )
+            return true;
         if ( buffer == null || startIndex < 0 || count <= 0 || count > buffer.Length - startIndex )
             return false;
         return TryWriteString( input, buffer.AsSpan( startIndex, count ), encoding );

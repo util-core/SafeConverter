@@ -77,4 +77,82 @@ public class BufferConvertTryWriteTest {
     }
 
     #endregion
+
+    #region TryWrite byte[] 偏移重载
+
+    /// <summary>
+    /// 测试写入字节数组偏移重载 - 全类型写入后按偏移读取往返一致
+    /// </summary>
+    [Fact]
+    public void TestTryWrite_ArrayStartIndex_RoundTrip() {
+        byte[] buffer = new byte[64];
+        Array.Fill( buffer, (byte)0xCC );
+
+        Assert.True( BufferConvert.TryWriteChar( '中', buffer, 2 ) );
+        Assert.Equal( '中', BufferConvert.ReadChar( buffer, 2 ) );
+
+        Assert.True( BufferConvert.TryWriteInt16( -1234, buffer, 4 ) );
+        Assert.Equal( (short)-1234, BufferConvert.ReadInt16( buffer, 4 ) );
+
+        Assert.True( BufferConvert.TryWriteUInt16( 54321, buffer, 6 ) );
+        Assert.Equal( (ushort)54321, BufferConvert.ReadUInt16( buffer, 6 ) );
+
+        Assert.True( BufferConvert.TryWriteUInt32( 3123456789U, buffer, 8 ) );
+        Assert.Equal( 3123456789U, BufferConvert.ReadUInt32( buffer, 8 ) );
+
+        Assert.True( BufferConvert.TryWriteUInt64( 12345678901234567890UL, buffer, 12 ) );
+        Assert.Equal( 12345678901234567890UL, BufferConvert.ReadUInt64( buffer, 12 ) );
+
+        Assert.True( BufferConvert.TryWriteSingle( 123.456f, buffer, 20 ) );
+        Assert.Equal( 123.456f, BufferConvert.ReadSingle( buffer, 20 ) );
+
+        Assert.True( BufferConvert.TryWriteDouble( 123.456789d, buffer, 24 ) );
+        Assert.Equal( 123.456789d, BufferConvert.ReadDouble( buffer, 24 ) );
+
+        DateTime date = new( 2026, 11, 12, 10, 20, 30 );
+        Assert.True( BufferConvert.TryWriteDateTime( date, buffer, 32 ) );
+        Assert.Equal( date, BufferConvert.ReadDateTime( buffer, 32 ) );
+
+        TimeSpan span = TimeSpan.FromSeconds( 90.5 );
+        Assert.True( BufferConvert.TryWriteTimeSpan( span, buffer, 40 ) );
+        Assert.Equal( span, BufferConvert.ReadTimeSpan( buffer, 40 ) );
+
+        // 大端序写入后按大端序读回
+        Assert.True( BufferConvert.TryWriteChar( '中', buffer, 48, false ) );
+        Assert.Equal( '中', BufferConvert.ReadChar( buffer, 48, false ) );
+        Assert.True( BufferConvert.TryWriteDateTime( date, buffer, 50, false ) );
+        Assert.Equal( date, BufferConvert.ReadDateTime( buffer, 50, false ) );
+    }
+
+    /// <summary>
+    /// 测试写入字节数组偏移重载 - 空间不足或偏移越界返回 false 且不破坏原内容
+    /// </summary>
+    [Fact]
+    public void TestTryWrite_ArrayStartIndex_InsufficientSpace() {
+        byte[] buffer = new byte[8];
+        Array.Fill( buffer, (byte)0xCC );
+
+        Assert.False( BufferConvert.TryWriteBool( true, buffer, 8 ) );
+        Assert.False( BufferConvert.TryWriteByte( 1, buffer, 8 ) );
+        Assert.False( BufferConvert.TryWriteSByte( 1, buffer, 8 ) );
+        Assert.False( BufferConvert.TryWriteChar( 'A', buffer, 7 ) );
+        Assert.False( BufferConvert.TryWriteInt16( 1, buffer, 7 ) );
+        Assert.False( BufferConvert.TryWriteUInt16( 1, buffer, 7 ) );
+        Assert.False( BufferConvert.TryWriteInt32( 1, buffer, 5 ) );
+        Assert.False( BufferConvert.TryWriteUInt32( 1, buffer, 5 ) );
+        Assert.False( BufferConvert.TryWriteInt64( 1, buffer, 1 ) );
+        Assert.False( BufferConvert.TryWriteUInt64( 1, buffer, 1 ) );
+        Assert.False( BufferConvert.TryWriteSingle( 1, buffer, 5 ) );
+        Assert.False( BufferConvert.TryWriteDouble( 1, buffer, 1 ) );
+        Assert.False( BufferConvert.TryWriteDecimal( 1m, buffer, 0 ) );
+        Assert.False( BufferConvert.TryWriteDateTime( DateTime.Now, buffer, 1 ) );
+        Assert.False( BufferConvert.TryWriteTimeSpan( TimeSpan.FromSeconds( 1 ), buffer, 1 ) );
+        Assert.False( BufferConvert.TryWriteGuid( Guid.NewGuid(), buffer, 1 ) );
+        Assert.False( BufferConvert.TryWriteByteArray( new byte[9], buffer, 0 ) );
+
+        // 失败后原内容不被破坏
+        Assert.All( buffer, b => Assert.Equal( 0xCC, b ) );
+    }
+
+    #endregion
 }
