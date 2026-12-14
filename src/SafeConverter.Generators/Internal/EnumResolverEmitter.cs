@@ -314,6 +314,19 @@ internal static class EnumNumericParser {
     }
 
     /// <summary>
+    /// 成员值是否为底层类型的全位值,全位成员计入掩码会让组合校验失去约束力
+    /// </summary>
+    private static bool IsAllBitsValue( decimal value, string underlyingRef ) {
+        return underlyingRef switch {
+            "byte" => value == byte.MaxValue,
+            "ushort" => value == ushort.MaxValue,
+            "uint" => value == uint.MaxValue,
+            "ulong" => value == ulong.MaxValue,
+            _ => value == -1
+        };
+    }
+
+    /// <summary>
     /// 生成枚举值范围守卫,越界值不可能命中成员或组合,同时防止窄类型截断误判
     /// </summary>
     private static string BuildRangeGuard( string underlyingRef ) {
@@ -324,7 +337,7 @@ internal static class EnumNumericParser {
 
     /// <summary>
     /// 生成枚举值定义校验方法:范围守卫后按底层类型 switch,精确成员走 or 模式,
-    /// Flags 枚举未命中成员时按内联掩码校验合法组合,非 Flags 直接拒绝
+    /// Flags 枚举未命中成员时按内联掩码校验合法组合,全位成员不计入掩码,非 Flags 直接拒绝
     /// </summary>
     private static void AppendIsDefined( StringBuilder builder, string int128Ref, string underlyingRef, Dictionary<decimal, EnumMember> byValue, bool isFlags ) {
         builder.AppendLine( "    /// <inheritdoc />" );
@@ -338,9 +351,13 @@ internal static class EnumNumericParser {
             builder.AppendLine( $"            {memberCases} => true," );
         }
         if( isFlags ) {
-            var maskExpression = byValue.Count == 0
+            var maskMembers = byValue
+                .Where( pair => IsAllBitsValue( pair.Key, underlyingRef ) == false )
+                .Select( pair => pair.Value )
+                .ToList();
+            var maskExpression = maskMembers.Count == 0
                 ? $"{int128Ref}.Zero"
-                : string.Join( " | ", byValue.Values.Select( member => FormatValue( member.Value ) ) );
+                : string.Join( " | ", maskMembers.Select( member => FormatValue( member.Value ) ) );
             builder.AppendLine( $"            _ => ( value & ~( {maskExpression} ) ) == {int128Ref}.Zero" );
         } else {
             builder.AppendLine( "            _ => false" );
