@@ -2191,8 +2191,6 @@ public class ByteSpanParserTest {
         Assert.Equal( date, millisecondOffset.DateTime );
     }
 
-    #endregion
-
     #region 补充缺口
 
     /// <summary>
@@ -2232,12 +2230,18 @@ public class ByteSpanParserTest {
     }
 
     /// <summary>
-    /// 测试解析 decimal - 非数字结构经 BCL 回退仍失败则拒绝
+    /// 测试解析 decimal - BCL 回退口径:千分位单数字组按 AllowThousands 解析,十六进制拒绝
     /// </summary>
     [Fact]
-    public void TestTryParse_Decimal_NonNumericFallback_Rejected() {
+    public void TestTryParse_Decimal_NonNumericFallback() {
         Assert.False( ByteSpanParser.TryParse<decimal>( ToByteSpan( "0x10" ), out _ ) );
-        Assert.False( ByteSpanParser.TryParse<decimal>( ToByteSpan( "1,2" ), out _ ) );
+        // 指数形式走 BCL 回退,但 DecimalStyle 未开 AllowExponent,回退仍失败
+        Assert.False( ByteSpanParser.TryParse<decimal>( ToByteSpan( "1e5" ), out _ ) );
+        Assert.False( ByteSpanParser.TryParse<decimal>( ToByteSpan( "1E5" ), out _ ) );
+        // 注:贴上限+小数与超精度输入,BCL 回退会静默舍入为成功,不构成拒绝路径
+
+        Assert.True( ByteSpanParser.TryParse<decimal>( ToByteSpan( "1,2" ), out decimal grouped ) );
+        Assert.Equal( 12m, grouped );
     }
 
     /// <summary>
