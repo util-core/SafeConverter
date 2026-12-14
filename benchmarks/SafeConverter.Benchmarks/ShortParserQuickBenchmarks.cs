@@ -12,7 +12,7 @@ namespace SafeConverterBenchmarks;
 [MemoryDiagnoser]
 [ShortRunJob]
 public class ShortParserQuickBenchmarks {
-    [Params( "digits", "max", "min", "signed", "plus", "thousands", "max_thousands", "fraction", "signed_fraction", "hex", "hex_min", "overflow", "underflow", "whitespace", "multidot", "invalid", "suffix" )]
+    [Params( "digits" )]
     public string Case { get; set; }
 
     private string _text = string.Empty;
@@ -44,8 +44,18 @@ public class ShortParserQuickBenchmarks {
     }
 
     [Benchmark]
+    public short Convert_ToInt16() {
+        try {
+            return Convert.ToInt16( _text, CultureInfo.InvariantCulture );
+        }
+        catch {
+            return 0;
+        }
+    }
+
+    [Benchmark]
     public short Bcl_ShortTryParse() {
-        return short.TryParse( _text, NumberStyles.Integer | NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out short value ) ? value : (short)0;
+        return short.TryParse( _text, NumberStyles.Integer, CultureInfo.InvariantCulture, out short value ) ? value : (short)0;
     }
 
     [Benchmark]

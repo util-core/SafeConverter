@@ -12,7 +12,7 @@ namespace SafeConverterBenchmarks;
 [MemoryDiagnoser]
 [ShortRunJob]
 public class IntParserQuickBenchmarks {
-    [Params( "digits", "max", "signed", "thousands", "fraction", "hex", "overflow", "whitespace", "multidot", "invalid" )]
+    [Params( "digits", "signed", "whitespace", "overflow", "invalid" )]
     public string Case { get; set; }
 
     private string _text = string.Empty;
@@ -37,8 +37,18 @@ public class IntParserQuickBenchmarks {
     }
 
     [Benchmark]
+    public int Convert_ToInt32() {
+        try {
+            return Convert.ToInt32( _text, CultureInfo.InvariantCulture );
+        }
+        catch {
+            return 0;
+        }
+    }
+
+    [Benchmark]
     public int Bcl_IntTryParse() {
-        return int.TryParse( _text, NumberStyles.Integer | NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out int value ) ? value : 0;
+        return int.TryParse( _text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int value ) ? value : 0;
     }
 
     [Benchmark]

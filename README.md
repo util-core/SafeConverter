@@ -2,84 +2,20 @@
 
 SafeConverter 是一个 .Net 高性能类型转换库。
 
-## 背景
-
-在 .Net 中有多种类型转换方法,每种方法的性能和健壮性差异很大。
-
-### <a id="bg-cast"></a>强制类型转换
-
-`(T)value` 即强制类型转换。
-
-```csharp
-// 转换成功
-long id = 42L;
-int value = (int)id;          // 42,范围足够
-double ratio = 1.9;
-int truncated = (int)ratio;   // 1,向零截断
-object boxed = 42;
-int unboxed = (int)boxed;     // 42,装箱类型恰好是 int
-```
-
-```csharp
-// 转换失败
-object boxedLong = 1L;
-int wrongType = (int)boxedLong;       // InvalidCastException
-object nullValue = null;
-int fromNull = (int)nullValue;        // NullReferenceException
-object value = new Order();
-User user = (User)value;              // InvalidCastException:Order 不是 User
-
-// int fromText = (int)"42";          // 编译失败:string 不能直接转为 int
-```
-
-类型和范围已确定时的数值窄化、向下转型、精确拆箱、枚举与整数互转,以及 `char`、指针等互操作场景。
-
-不分配、不处理文化与格式,数值转换通常编译为 0‑2 条指令;恒等转换会被 JIT 消除,引用下转与拆箱有类型检查。
-
-默认 `unchecked` 的窄化会静默截断,浮点越界与 `NaN` 的结果未定义,拆箱要求精确类型,枚举强转不校验定义值;它也不处理文本。
-
-### <a id="bg-as"></a>as 与模式匹配
-
-`as` 只适用于引用类型与可空值类型,失败返回 `null` 而不是抛异常;它不做数值转换,也不触发用户定义转换。它会把“输入为 `null`”与“类型不匹配”混在一起,现代 C# 更常用 `is` 模式匹配。
-
-### <a id="bg-convert"></a>Convert.ToXXX
-
-`Convert.ToXxx` 提供 `object`/`string` 到目标类型的统一入口,但失败抛异常、默认使用当前文化。不同重载语义不一致:`Convert.ToInt32( 1.9 )` 舍入为 `2`,`Convert.ToInt32( "1.9" )` 抛 `FormatException`;`null` 会静默变成默认值;`ChangeType` 只支持 `IConvertible`,值类型全程装箱。
-
-### <a id="bg-tryparse"></a>TryParse
-
-`TryParse` 把失败改成 `false`,但每个类型各有一套 `NumberStyles` 与文化规则,且不做空白、引号与 BOM 清洗。整数不接受小数,布尔只认 `True`/`False`,紧凑日期、Unix 时间戳、`1h30m` 等格式没有覆盖;`Enum.TryParse` 还接受未定义数值。UTF‑8 与二进制入口(`Utf8Parser`、`BinaryPrimitives`)又有各自的格式与长度限制。
-
-### <a id="bg-others"></a>其它缺口
-
-失败表达方式、装箱对象与 `DBNull`、枚举元数据、时区、分配与 AOT 等问题跨多个入口存在,调用方很难用一套规则统一处理。
-
-**同一个输入,不同 API**
-
-| 表达式 | 结果 |
-|---|---|
-| `(int)1.9` | `1`,向零截断 |
-| `(int)(object)1.9` | `InvalidCastException`,拆箱失败 |
-| `Convert.ToInt32( 1.9 )` | `2`,银行家舍入 |
-| `Convert.ToInt32( "1.9" )` | `FormatException` |
-| `int.TryParse( "1.9", out _ )` | `false` |
-| `SafeConvert.TryToInt32( "1.9", out _ )` | `true`,得到 `1` |
-
-SafeConverter 把这些入口收敛为一组 `TryXxx`:失败返回 `false` 而不抛异常,文本解析固定使用 `InvariantCulture` 并做基础清洗,扩展常见格式,标量路径零分配,并统一覆盖 `object`、`string`、Span、UTF‑8 与 `byte[]`。
-
 ## 目录
 
 - [背景](#背景)
   - [强制类型转换](#bg-cast)
-  - [as 与模式匹配](#bg-as)
-  - [Convert.ToXXX](#bg-convert)
   - [TryParse](#bg-tryparse)
-  - [其它缺口](#bg-others)
+  - [Convert.ToXXX](#bg-convert)
+  - [SafeConverter](#bg-safeconverter)
 - [特点](#特点)
-- [术语](#术语)
-- [功能矩阵](#功能矩阵)
+  - [泛型入口](#泛型入口)
+  - [转换失败不抛异常](#转换失败不抛异常)
+  - [高性能](#高性能)
+  - [ReadOnlySpan 支持](#readonlyspan-支持)
 - [性能测试](#性能测试)
-  - [测试方法](#测试方法)
+  - [测试环境](#测试环境)
   - [字符串解析](#字符串解析)
   - [泛型与装箱](#泛型与装箱)
   - [枚举](#枚举)
@@ -140,229 +76,194 @@ SafeConverter 把这些入口收敛为一组 `TryXxx`:失败返回 `false` 而�
 - [作者](#作者)
 - [许可](#许可)
 
+## 背景
+
+在 .Net 中有多种类型转换方法,每种方法的性能和健壮性差异很大。
+
+### <a id="bg-cast"></a>强制类型转换
+
+`(T)value` 即强制类型转换。
+
+```csharp
+// 转换成功
+long id = 42L;
+int value = (int)id;          // 42,范围足够
+double ratio = 1.9;
+int truncated = (int)ratio;   // 1,向零截断
+object boxed = 42;
+int unboxed = (int)boxed;     // 42,装箱类型恰好是 int
+```
+
+```csharp
+// 转换失败
+object boxedLong = 1L;
+int wrongType = (int)boxedLong;       // InvalidCastException
+object nullValue = null;
+int fromNull = (int)nullValue;        // NullReferenceException
+object value = new Order();
+User user = (User)value;              // InvalidCastException:Order 不是 User
+
+// int fromText = (int)"42";          // 编译失败:string 不能直接转为 int
+```
+
+如果能保证类型转换一定成功,使用强制类型转换可以获得最好的性能.
+
+强制类型转换的兼容能力很差,对于外部传递的参数,采用强制类型转换很容易引发异常.
+
+### <a id="bg-tryparse"></a>TryParse
+
+基础数据类型大多支持 TryParse 方法,当转换失败时,能返回 false .
+
+不过它仅支持文本和span类型参数,如果你接收到的参数不是该类型,需要先转换为文本,这可能导致堆分配.
+
+```csharp
+int.TryParse( "42", out int a );      // true, 42
+int.TryParse( "abc", out int b );     // false, 0
+
+byte input = 42;
+int.TryParse( input.ToString(), out int c );     //堆分配
+```
+
+### <a id="bg-convert"></a>Convert.ToXXX
+
+Convert.ToXxx 方法为基础类型提供具有一定容错能力的统一转换入口.
+
+不过转换失败同样会抛出异常.
+
+大多数团队都使用 Convert.ToXxx 进行转换,并使用 try catch 防止抛出异常打断正常业务流程.
+
+```csharp
+public static bool TryConvertToInt32( object value, out int result )
+{
+    try
+    {
+        result = Convert.ToInt32( value );
+        return true;
+    }
+    catch( Exception )
+    {
+        result = default;
+        return false;
+    }
+}
+```
+
+在高频调用的热路径下,频繁的抛出异常会严重降低性能,且造成不必要的堆分配.
+
+### <a id="bg-safeconverter"></a>SafeConverter
+
+SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 false 而不会抛异常。
+
 ## 特点
 
-<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+### 泛型入口
 
-**转换失败不抛出异常**
+转换方法接收泛型参数,避免使用 object 类型导致装箱.
 
-- 所有公开转换入口均为 `TryXxx` 形态,失败返回 `false`,`out` 参数写入 `default`。
-- 不使用异常做控制流,脏数据不会因异常拖慢整条解析链。
-- 数值溢出、格式非法、长度不足、类型不支持均在返回值中体现。
+### 转换失败不抛异常
 
-**零分配**
+转换失败返回 false,不会抛出异常。
 
-- 标量、时间、Guid、枚举的解析与转换路径不产生托管堆分配,成功与失败路径一致。
-- `string`、`byte[]`、`List<T>` 等引用结果只分配结果对象本身,没有中间缓冲区。
-- 二进制写入提供 `TryWrite<T>` 直接写入调用方缓冲区,零分配;`ToBytes<T>` 只分配返回数组。
+### 高性能
 
-**多入口**
+通过泛型常量折叠,源生成器编译期解析,类型重解释,专用快路径等手段,从而保证高性能与零堆分配.
 
-- 目标类型已知:`SafeConvert.TryToInt32<T>( input, out result )`,按输入类型 JIT 特化。
-- 输入为装箱对象:`SafeConvert.TryToInt32( object input, out result )`。
-- 输入为文本:`CharSpanParser.TryParse<T>( ReadOnlySpan<char>, out result )`。
-- 输入为 UTF‑8 字节:`ByteSpanParser.TryParse<T>( ReadOnlySpan<byte>, out result )`。
-- 输入为二进制缓冲区:`BufferConvert.ReadInt32( buffer )` / `TryWrite( value, buffer )`。
-- 输入为 `object` 且目标未知:`SafeConvert.TryTo<T>( object input, out T result )`。
+### ReadOnlySpan 支持
 
-**自研解析内核**
-
-- 整数、浮点、decimal、日期时间、Duration、Guid 均有独立快路径。
-- 常见格式直接解析,非法结构与溢出在扫描阶段早退,不再执行后续 BCL 尝试链。
-- 快路径不满足语义边界时回退 BCL,保证结果与 `TryParse` 的既有语义一致。
-
-**枚举零反射**
-
-- 源生成器在编译期读取枚举成员、底层类型、`[Description]` 与 `[Flags]`。
-- 生成名称桶、数值区间、Flags 掩码与静态 `EnumItem` 表,运行期只做静态字段访问。
-- 模块初始化器自动注册解析器,无需手工配置。
-
-**兼容性**
-
-- 目标框架:`net8.0` 与 `net10.0`。
-- 原生 AOT 与裁剪兼容,枚举解析器随包分发并在编译期生成。
-- 不依赖动态代理、表达式树或运行期反射。
-
-## 术语
-
-<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
-
-| 术语 | 含义 |
-|---|---|
-| 目标类型 | 调用方希望得到的类型,如 `int`、`DateTime`、`Guid`、自定义枚举 |
-| 输入形态 | 转换的数据来源,包括装箱对象、字符串、字符片段、UTF‑8 片段与二进制缓冲区 |
-| 文本入口 | `CharSpanParser` 与 `ByteSpanParser`,分别按 UTF‑16 字符与 UTF‑8 字节解析文本 |
-| 二进制入口 | `BufferConvert`,按固定字节布局读写,与文本语义无关 |
-| 清洗 | 文本解析前去除首尾空白、BOM 与成对引号,见[清洗规则](#清洗规则) |
-| 快路径 | 为常见输入形态编写的专用扫描代码,不经过 BCL 通用解析 |
-| 回退 | 快路径无法覆盖时交给 BCL `TryParse` 等既有实现,保持语义不变 |
-| 归一化 | 按 `TimeConvert.IsUseUtc` 把日期时间统一为本地时间或 UTC,见[时间转换](#时间转换) |
-| 解析器 | 描述单个枚举的名称、数值、描述与 Flags 规则的组件,由源生成器生成 |
-| 装箱输入 | 以 `object` 传入的值类型实例,读取时需要类型判断与拆箱 |
-
-**注意**
-
-SafeConverter 只处理基元类型、时间类型、Guid、枚举、`string` 与 `byte[]`。它不是对象映射器,不递归转换复杂对象图,也不解析 JSON/CSV 结构。
-
-## 功能矩阵
-
-<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
-
-下面按能力类别对照 SafeConverter、`System.Convert`、BCL `TryParse` 与 `Utf8Parser`/`BinaryPrimitives`。
-
-说明:
-
-- `✓` 表示有内置支持。
-- `部分` 表示需要额外参数、存在格式限制,或只覆盖部分场景。
-- `✗` 表示没有对应能力。
-- BCL 列只描述各 API 的通用能力,不包含调用方自行拼装的逻辑。
-
-| 分类 | 功能 | SafeConverter | System.Convert | BCL TryParse | Utf8Parser / BinaryPrimitives | 备注 |
-|---|---|:---:|:---:|:---:|:---:|---|
-| 入口 | 失败不抛异常 | ✓ | ✗ | ✓ | 部分 | `Utf8Parser` 返回 `false`;`BinaryPrimitives` 长度不足会抛异常 |
-| 入口 | 泛型目标类型分派 | ✓ | 部分 | ✗ | ✗ | `TryToXxx<T>` 按 `typeof(T)` 特化 |
-| 入口 | 装箱对象入口 | ✓ | 部分 | ✗ | ✗ | `TryToXxx(object)` |
-| 入口 | 字符 Span 入口 | ✓ | ✗ | 部分 | ✗ | .NET 8+ 的部分 `TryParse` 重载 |
-| 入口 | UTF‑8 字节入口 | ✓ | ✗ | ✗ | ✓ | `ByteSpanParser` |
-| 入口 | 二进制缓冲区读写 | ✓ | ✗ | ✗ | ✓ | `BufferConvert` |
-| 入口 | 可空目标 | ✓ | ✗ | ✗ | ✗ | `int?`、`DateTime?` 等 |
-| 入口 | 标量路径零堆分配 | ✓ | ✗ | ✓ | ✓ | 成功与失败路径均为 `0 B` |
-| 文本 | 首尾空白、BOM、成对引号清洗 | ✓ | 部分 | 部分 | ✗ | BCL 只处理部分空白 |
-| 数字 | 千分位 | ✓ | 部分 | 部分 | ✗ | BCL 需要 `NumberStyles.AllowThousands` |
-| 数字 | `0x` 十六进制前缀 | ✓ | ✗ | ✗ | ✗ | 只支持无符号前缀形式 |
-| 数字 | 小数截断为整数 | ✓ | ✗ | ✗ | ✗ | `1.9 -> 1`,`-1.9 -> -1` |
-| 数字 | 简单十进制浮点解析 | ✓ | ✓ | ✓ | ✓ | 指数与特殊值回退 BCL |
-| 数字 | `decimal` 高精度文本 | ✓ | ✓ | ✓ | 部分 | 不支持指数,保留输入 scale |
-| 时间 | Unix 秒/毫秒时间戳 | ✓ | ✗ | ✗ | ✗ | 10 位秒,11‑13 位毫秒 |
-| 时间 | 紧凑日期 8/14 位 | ✓ | ✗ | ✗ | ✗ | `yyyyMMdd`、`yyyyMMddHHmmss` |
-| 时间 | ISO 偏移与 `Z` | ✓ | 部分 | ✓ | 部分 | 偏移上限 `±14:00` |
-| 时间 | `DateOnly` / `TimeOnly` | ✓ | ✗ | ✓ | ✗ | 含自研固定格式快路径 |
-| 时间 | 复合时长 `1h30m` | ✓ | ✗ | ✗ | ✗ | `d/h/m/s/ms`,大小写不敏感 |
-| 时间 | 时区归一化开关 | ✓ | ✗ | 部分 | ✗ | `TimeConvert.IsUseUtc` |
-| 枚举 | 名称解析,忽略大小写 | ✓ | ✗ | ✓ | ✗ | 生成名称桶,无反射 |
-| 枚举 | 数值文本解析 | ✓ | ✗ | ✓ | ✗ | 未定义值返回 `false` |
-| 枚举 | `[Description]` 读取 | ✓ | ✗ | ✗ | ✗ | 编译期写入解析器 |
-| 枚举 | Flags 逗号组合 | ✓ | ✗ | ✓ | ✗ | `Read, Write` |
-| 枚举 | 枚举项静态元数据 | ✓ | ✗ | ✓ | ✗ | `GetItems<TEnum>()` |
-| 枚举 | 编译期生成,无反射 | ✓ | ✗ | ✗ | ✗ | 源生成器生成解析器 |
-| 二进制 | 显式端序控制 | ✓ | ✗ | ✗ | ✓ | 默认小端 |
-| 二进制 | 长度不足返回 `null` | ✓ | ✗ | ✗ | ✗ | `ReadXxxOrNull` |
-| 二进制 | 写入调用方缓冲区 | ✓ | ✗ | ✗ | ✓ | `TryWrite<T>`,零分配 |
-| 工程 | 原生 AOT / 裁剪 | ✓ | ✓ | ✓ | ✓ | 无动态代码生成 |
-| 工程 | 源生成器随包分发 | ✓ | — | — | — | 无需额外安装 |
-
-**说明**:BCL 的 `DateTime.TryParse` 能处理部分 ISO 格式与偏移,但不支持紧凑日期、Unix 时间戳与 Duration 语义;表中按通用能力标注,具体格式差异见[文本解析](#文本解析)。
+支持 `ReadOnlySpan<byte>` 与 `ReadOnlySpan<char>` 类型参数.
 
 ## 性能测试
 
-<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
-
-基准项目覆盖字符串解析、装箱对象分派、枚举、二进制读写、失败路径与分配;完整基准说明与运行方式见 [benchmarks/README.md](benchmarks/README.md),逐类型 BCL 对照见 [benchmarks/BCL-COMPARISON.md](benchmarks/BCL-COMPARISON.md)。
-
-> 耗时按 ns/µs/ms 显示,分配为每次操作的托管堆字节。除特别注明外,数值来自 2026‑11‑20 的全量默认 job 单轮数据;跨轮绝对 ns 不可比,比值只取同轮 BCL。
-
-### 测试方法
-
-<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
-
-- BenchmarkDotNet 0.15.8,未标注 job 的基准类使用默认 job(Overhead 校准 + Pilot + 6 次预热 + 15 次迭代),`*QuickBenchmarks` 类使用 `ShortRun`。
-- 全量套件规模:58 个基准类 / 1853 个用例,总耗时约 8 小时 15 分,0 失败。
-- 启用 `MemoryDiagnoser`,统计每次操作的托管堆分配。
-- 输入经 `[GlobalSetup]` 写入实例字段,避免常量折叠与循环外提。
-- 字符串解析的 BCL 基线为对应 `xx.TryParse( text, styles, InvariantCulture )`;整数基线使用 `Integer | AllowThousands`,浮点使用 `Float | AllowThousands`,decimal 使用 `DecimalPoint | LeadingSign | AllowThousands`。
-- 时间类型的 BCL 基线为对应 `TryParse( text, InvariantCulture, AllowWhiteSpaces )`;BCL 不支持的格式(紧凑日期、Unix 时间戳、Duration)不计入同语义比较。
-- 枚举数据为 3 轮独立运行的逐基准中位数;其余表格为同轮单次全量数据,只作同轮比值判断。
-- 测试环境:Windows 11 (10.0.26300),Intel Core Ultra 7 270K Plus 3.70GHz,.NET 10.0.15 RyuJIT x86‑64‑v3,SDK 11.0.100。
-- 数值随机器与运行时浮动,重点看量级关系与同轮比值。
+### 测试环境
+- BenchmarkDotNet 0.15.8。
+- Windows 11 (10.0.26300),Intel Core Ultra 7 270K Plus 3.70GHz,.NET 10.0.15 RyuJIT x86‑64‑v3,SDK 11.0.100。
 
 ### 字符串解析
 
-<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
-
-文本入口为 `CharSpanParser`;表中“本库”为该入口的同轮读数,“BCL”为对应 `xx.TryParse` 的同轮读数。
+- 字符串解析使用 BCL `xx.TryParse`、`Convert.ToXXX` 与本库 `ByteSpanParser`、`CharSpanParser` 进行性能比较,
 
 **整数**
 
-| 目标 | 用例 | 本库 | BCL | 比值 |
-|---|---|---:|---:|---:|
-| `int` | `digits` | 5.14 ns | 18.51 ns | 0.28x |
-| `int` | `fraction` | 3.18 ns | 12.43 ns | 0.26x |
-| `int` | `thousands` | 5.92 ns | 18.19 ns | 0.33x |
-| `int` | `hex` | 6.07 ns | 8.94 ns | 0.68x |
-| `int` | `invalid` | 2.03 ns | 7.22 ns | 0.28x |
-| `long` | `digits` | 7.35 ns | 24.70 ns | 0.30x |
-| `long` | `max` | 10.68 ns | 37.49 ns | 0.28x |
-| `long` | `min` | 10.85 ns | 33.73 ns | 0.32x |
-| `long` | `hex` | 9.94 ns | 9.31 ns | 1.07x |
-| `short` | `digits` | 3.08 ns | 12.14 ns | 0.25x |
-| `ushort` | `digits` | 3.02 ns | 13.24 ns | 0.23x |
-| `uint` | `digits` | 3.78 ns | 14.70 ns | 0.26x |
-| `ulong` | `digits` | 6.76 ns | 21.93 ns | 0.31x |
-| `byte` | `digits` | 2.67 ns | 11.20 ns | 0.24x |
-| `sbyte` | `digits` | 2.73 ns | 11.90 ns | 0.23x |
+| 目标 | 用例 | CharSpanParser | ByteSpanParser | xx.TryParse | Convert.ToXXX |
+|---|---|---:|---:|---:|---|
+| `int` | `123456789` | 5.27 ns | 5.33 ns | 5.01 ns | 4.87 ns |
+| `int` | `123.45` | 3.19 ns | 3.37 ns | 3.58 ns | 1,142.35 ns / 496 B |
+| `int` | `1,234,567` | 8.73 ns | 9.96 ns | 5.89 ns | 1,262.12 ns / 496 B |
+| `int` | `0x7FFFFFFF` | 6.96 ns | 6.39 ns | 3.17 ns | 1,142.02 ns / 512 B |
+| `int` | `abc` | 2.06 ns | 2.19 ns | 1.67 ns | 1,163.13 ns / 480 B |
+| `long` | `1234567890123` | 10.12 ns | 11.13 ns | 9.93 ns | 9.63 ns |
+| `long` | `9223372036854775807` | 13.97 ns | 14.02 ns | 15.44 ns | 15.29 ns |
+| `long` | `-9223372036854775808` | 13.22 ns | 14.08 ns | 15.40 ns | 15.56 ns |
+| `long` | `0x7FFFFFFFFFFFFFFF` | 15.61 ns | 13.91 ns | 5.94 ns | 1,268.99 ns / 544 B |
+| `short` | `1234` | 3.08 ns | 3.33 ns | 3.08 ns | 3.21 ns |
+| `ushort` | `1234` | 4.17 ns | 4.85 ns | 4.63 ns | 4.73 ns |
+| `uint` | `123456` | 3.74 ns | 5.50 ns | 3.07 ns | 3.22 ns |
+| `ulong` | `1234567890` | 9.90 ns | 9.89 ns | 7.27 ns | 7.96 ns |
+| `byte` | `123` | 2.67 ns | 2.93 ns | 2.61 ns | 2.79 ns |
+| `sbyte` | `123` | 2.72 ns | 2.95 ns | 4.70 ns | 4.78 ns |
 
-**浮点与 decimal**
+**浮点数**
 
-| 目标 | 用例 | 本库 | BCL | 比值 |
-|---|---|---:|---:|---:|
-| `float` | `integer` | 6.39 ns | 17.04 ns | 0.38x |
-| `float` | `decimal` | 7.14 ns | 18.09 ns | 0.39x |
-| `float` | `exponent` | 30.61 ns | 24.11 ns | 1.27x |
-| `double` | `integer` | 7.02 ns | 23.71 ns | 0.30x |
-| `double` | `decimal` | 7.46 ns | 23.83 ns | 0.31x |
-| `double` | `exponent` | 29.07 ns | 23.52 ns | 1.24x |
-| `decimal` | `int` | 6.44 ns | 14.42 ns | 0.45x |
-| `decimal` | `max` | 26.23 ns | 60.60 ns | 0.43x |
-| `decimal` | `precision28` | 26.86 ns | 56.16 ns | 0.48x |
+| 目标 | 用例 | CharSpanParser | ByteSpanParser | xx.TryParse | Convert.ToXXX |
+|---|---|---:|---:|---:|---|
+| `float` | `123456` | 6.39 ns | 6.51 ns | 17.04 ns | — |
+| `float` | `123.456` | 7.14 ns | 7.30 ns | 18.09 ns | — |
+| `float` | `1.2345678E+10` | 30.61 ns | 31.20 ns | 24.11 ns | — |
+| `double` | `123456789` | 7.02 ns | 7.08 ns | 23.71 ns | 25.04 ns |
+| `double` | `12345.678` | 7.46 ns | 7.52 ns | 23.83 ns | 24.81 ns |
+| `double` | `1.2345678E+10` | 29.07 ns | 28.44 ns | 23.52 ns | 24.80 ns |
+| `decimal` | `12345` | 6.44 ns | 6.66 ns | 14.42 ns | 16.43 ns |
+| `decimal` | `79228162514264337593543950335` | 26.23 ns | 26.30 ns | 60.60 ns | 62.67 ns |
+| `decimal` | `0.1234567890123456789012345678` | 26.86 ns | 26.72 ns | 56.16 ns | 58.62 ns |
 
 **bool 与 char**
 
-| 目标 | 用例 | 本库 | BCL | 比值 |
-|---|---|---:|---:|---:|
-| `bool` | `true` | 1.54 ns | 0.57 ns | 2.71x |
-| `bool` | `false` | 1.65 ns | 0.93 ns | 1.78x |
-| `bool` | `invalid` | 1.48 ns | 1.68 ns | 0.89x |
-| `char` | `ascii` | 1.49 ns | 0.37 ns | 4.05x |
+| 目标 | 用例 | CharSpanParser | ByteSpanParser | xx.TryParse | Convert.ToXXX |
+|---|---|---:|---:|---:|---|
+| `bool` | `true` | 1.54 ns | 1.50 ns | 0.57 ns | 0.38 ns |
+| `bool` | `false` | 1.65 ns | 1.78 ns | 0.93 ns | 0.57 ns |
+| `bool` | `abc` | 1.48 ns | 1.29 ns | 1.68 ns | 1,040.84 ns / 480 B |
+| `char` | `A` | 1.49 ns | 1.46 ns | 0.37 ns | — |
 
 `bool` 与 `char` 的 BCL 实现接近“长度判断 + 单字符比较”,不含清洗与泛型桥接;本库绝对值仍在 1.5 ns 量级,表中比值只说明固定成本,不构成性能问题。
 
 **日期时间**
 
-| 目标 | 用例 | 本库 | BCL | 比值 |
-|---|---|---:|---:|---:|
-| `DateTime` | `iso` | 11.31 ns | 71.82 ns | 0.16x |
-| `DateTime` | `date_only` | 11.53 ns | 42.03 ns | 0.27x |
-| `DateTime` | `compact` | 11.72 ns | 19.96 ns | 0.59x |
-| `DateTime` | `timestamp` | 5.90 ns | 17.28 ns | 0.34x¹ |
-| `DateTime` | `invalid` | 8.73 ns | 36.44 ns | 0.24x |
-| `DateTimeOffset` | `iso` | 9.56 ns | 74.24 ns | 0.13x |
-| `DateTimeOffset` | `iso_offset` | 9.18 ns | 70.07 ns | 0.13x |
-| `DateTimeOffset` | `iso_z` | 10.30 ns | 55.67 ns | 0.18x |
-| `DateTimeOffset` | `timestamp` | 8.89 ns | 14.62 ns | 0.61x¹ |
-| `DateTimeOffset` | `invalid` | 9.19 ns | 37.11 ns | 0.25x |
+| 目标 | 用例 | CharSpanParser | ByteSpanParser | xx.TryParse | Convert.ToXXX |
+|---|---|---:|---:|---:|---|
+| `DateTime` | `2023-01-15 12:34:56` | 11.31 ns | 11.79 ns | 71.82 ns | 69.47 ns |
+| `DateTime` | `2023-01-15` | 11.53 ns | 11.67 ns | 42.03 ns | 40.99 ns |
+| `DateTime` | `20230115123456` | 11.72 ns | 12.10 ns | 19.96 ns | 820.36 ns / 424 B |
+| `DateTime` | `1673757296` | 5.90 ns | 6.37 ns | 17.28 ns | 811.77 ns / 408 B |
+| `DateTime` | `2023-99-99` | 8.73 ns | 9.32 ns | 36.44 ns | 834.50 ns / 408 B |
+| `DateTimeOffset` | `2023-01-15 12:34:56` | 9.56 ns | 10.06 ns | 74.24 ns | — |
+| `DateTimeOffset` | `2023-01-15T12:34:56+08:00` | 9.18 ns | 10.18 ns | 70.07 ns | — |
+| `DateTimeOffset` | `2023-01-15T12:34:56Z` | 10.30 ns | 9.28 ns | 55.67 ns | — |
+| `DateTimeOffset` | `1673757296` | 8.89 ns | 8.52 ns | 14.62 ns | — |
+| `DateTimeOffset` | `2023-99-99` | 9.19 ns | 9.61 ns | 37.11 ns | — |
 
 ¹ BCL `TryParse` 不支持 Unix 时间戳语义,该行 BCL 读数是快速失败返回,不是同语义成功路径。
 
 **DateOnly、TimeOnly、TimeSpan 与 Guid**
 
-| 目标 | 用例 | 本库 | BCL | 比值 |
-|---|---|---:|---:|---:|
-| `DateOnly` | `iso` | 4.34 ns | 41.24 ns | 0.11x |
-| `DateOnly` | `compact` | 5.44 ns | 13.49 ns | 0.40x² |
-| `DateOnly` | `invalid` | 7.08 ns | 35.77 ns | 0.20x |
-| `DateOnly` | `named` | 66.91 ns | 64.77 ns | 1.03x |
-| `TimeOnly` | `hhmmss` | 3.03 ns | 60.74 ns | 0.05x |
-| `TimeOnly` | `hhmm` | 3.57 ns | 48.12 ns | 0.07x |
-| `TimeOnly` | `date_t` | 8.18 ns | 50.09 ns | 0.16x |
-| `TimeOnly` | `ampm` | 75.08 ns | 71.31 ns | 1.05x |
-| `TimeSpan` | `combined` | 9.84 ns | 107.09 ns | 0.09x³ |
-| `TimeSpan` | `single_s` | 5.58 ns | 105.56 ns | 0.05x³ |
-| `TimeSpan` | `standard` | 48.05 ns | 43.87 ns | 1.10x |
-| `TimeSpan` | `invalid` | 13.46 ns | 11.77 ns | 1.14x |
-| `Guid` | `d` | 11.34 ns | 16.00 ns | 0.71x |
-| `Guid` | `n` | 16.45 ns | 15.39 ns | 1.07x |
-| `Guid` | `hex` | 11.65 ns | 0.91 ns | —⁴ |
-| `Guid` | `x` | 88.33 ns | 88.59 ns | 1.00x |
+| 目标 | 用例 | CharSpanParser | ByteSpanParser | xx.TryParse | Convert.ToXXX |
+|---|---|---:|---:|---:|---|
+| `DateOnly` | `2023-01-15` | 4.34 ns | 5.35 ns | 41.24 ns | — |
+| `DateOnly` | `20230115` | 5.44 ns | 6.52 ns | 13.49 ns | — |
+| `DateOnly` | `2023-99-99` | 7.08 ns | 7.45 ns | 35.77 ns | — |
+| `DateOnly` | `Jan 15, 2023` | 66.91 ns | 70.58 ns | 64.77 ns | — |
+| `TimeOnly` | `12:34:56` | 3.03 ns | 4.20 ns | 60.74 ns | — |
+| `TimeOnly` | `12:34` | 3.57 ns | 4.61 ns | 48.12 ns | — |
+| `TimeOnly` | `2023-01-15T12:34:56` | 8.18 ns | 6.79 ns | 50.09 ns | — |
+| `TimeOnly` | `12:34:56 PM` | 75.08 ns | 80.54 ns | 71.31 ns | — |
+| `TimeSpan` | `1h30m` | 9.84 ns | 10.43 ns | 107.09 ns | — |
+| `TimeSpan` | `10s` | 5.58 ns | 5.78 ns | 105.56 ns | — |
+| `TimeSpan` | `01:30:00` | 48.05 ns | 49.74 ns | 43.87 ns | — |
+| `TimeSpan` | `not-a-duration` | 13.46 ns | 18.78 ns | 11.77 ns | — |
+| `Guid` | `0f8fad5b-d9cb-469f-a165-70867728950e` | 11.34 ns | 12.80 ns | 16.00 ns | — |
+| `Guid` | `0f8fad5bd9cb469fa16570867728950e` | 16.45 ns | 12.71 ns | 15.39 ns | — |
+| `Guid` | `0x0f8fad5bd9cb469fa16570867728950e` | 11.65 ns | 12.59 ns | 0.91 ns | — |
+| `Guid` | `Guid.ToString("X")` | 88.33 ns | 97.57 ns | 88.59 ns | — |
 
 ² BCL `DateOnly.TryParse` 不支持 8/14 位紧凑格式,该行 BCL 读数是快速失败返回。
 ³ BCL `TimeSpan.TryParse` 不支持 `1h30m` 等 Duration 格式,该行 BCL 读数为失败且分配 424 B,不是同语义成功路径。

@@ -12,7 +12,7 @@ namespace SafeConverterBenchmarks;
 [MemoryDiagnoser]
 [ShortRunJob]
 public class SByteParserQuickBenchmarks {
-    [Params( "digits", "max", "min", "negative", "plus", "thousands", "max_thousands", "fraction", "signed_fraction", "hex", "hex_min", "hex_overflow", "overflow", "underflow", "whitespace", "multidot", "invalid", "suffix" )]
+    [Params( "digits" )]
     public string Case { get; set; }
 
     private string _text = string.Empty;
@@ -45,8 +45,18 @@ public class SByteParserQuickBenchmarks {
     }
 
     [Benchmark]
+    public sbyte Convert_ToSByte() {
+        try {
+            return Convert.ToSByte( _text, CultureInfo.InvariantCulture );
+        }
+        catch {
+            return 0;
+        }
+    }
+
+    [Benchmark]
     public sbyte Bcl_SByteTryParse() {
-        return sbyte.TryParse( _text, NumberStyles.Integer | NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out sbyte value ) ? value : (sbyte)0;
+        return sbyte.TryParse( _text, NumberStyles.Integer, CultureInfo.InvariantCulture, out sbyte value ) ? value : (sbyte)0;
     }
 
     [Benchmark]
