@@ -535,18 +535,6 @@ public static class CharSpanParser {
     /// </summary>
     /// <param name="input">输入值</param>
     /// <param name="result">解析结果</param>
-    internal static bool TryParseDecimal( string input, out decimal result ) {
-        result = 0m;
-        if ( string.IsNullOrEmpty( input ) )
-            return false;
-        return TryParseDecimalCore( SpanCleaner.Clean( input.AsSpan() ), out result );
-    }
-
-    /// <summary>
-    /// 解析 decimal
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">解析结果</param>
     internal static bool TryParseDecimal( ReadOnlySpan<char> input, out decimal result ) {
         result = 0m;
         if ( input.IsEmpty )
@@ -811,31 +799,11 @@ public static class CharSpanParser {
     /// </summary>
     /// <param name="input">输入值</param>
     /// <param name="result">解析结果</param>
-    internal static bool TryParseGuid( string input, out Guid result ) {
-        result = default;
-        if ( string.IsNullOrEmpty( input ) )
-            return false;
-        return GuidTextParser.TryParse( SpanCleaner.Clean( input.AsSpan() ), out result );
-    }
-
-    /// <summary>
-    /// 解析 Guid
-    /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">解析结果</param>
     internal static bool TryParseGuid( ReadOnlySpan<char> input, out Guid result ) {
         result = default;
         if ( input.IsEmpty )
             return false;
         return GuidTextParser.TryParse( SpanCleaner.Clean( input ), out result );
-    }
-
-    /// <summary>
-    /// 解析为可空 Guid
-    /// </summary>
-    /// <param name="input">输入值</param>
-    internal static Guid? ParseGuidOrNull( string input ) {
-        return TryParseGuid( input, out Guid result ) ? result : null;
     }
 
     /// <summary>

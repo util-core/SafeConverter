@@ -2181,4 +2181,84 @@ public class CharSpanParserTest {
         Assert.True( CharSpanParser.TryParse<DateTimeOffset>( "1698314400000".AsSpan(), out DateTimeOffset millisecondOffset ) );
         Assert.Equal( date, millisecondOffset.DateTime );
     }
+
+    #region 补充缺口
+
+    /// <summary>
+    /// 测试解析 - 不支持的泛型目标类型一律拒绝
+    /// </summary>
+    [Fact]
+    public void TestTryParse_UnsupportedType_Rejected() {
+        Assert.False( CharSpanParser.TryParse<int[]>( "1".AsSpan(), out _ ) );
+        Assert.False( CharSpanParser.TryParse<Version>( "1.2".AsSpan(), out _ ) );
+        Assert.False( CharSpanParser.TryParse<int[]>( default, out _ ) );
+    }
+
+    /// <summary>
+    /// 测试解析整数 - 多小数点与小数点开头输入五个小整型一律拒绝
+    /// </summary>
+    [Fact]
+    public void TestTryParse_SmallIntegerFractionShapes_Rejected() {
+        Assert.False( CharSpanParser.TryParse<sbyte>( "1.2.3".AsSpan(), out _ ) );
+        Assert.False( CharSpanParser.TryParse<byte>( "1.2.3".AsSpan(), out _ ) );
+        Assert.False( CharSpanParser.TryParse<short>( "1.2.3".AsSpan(), out _ ) );
+        Assert.False( CharSpanParser.TryParse<ushort>( "1.2.3".AsSpan(), out _ ) );
+        Assert.False( CharSpanParser.TryParse<uint>( "1.2.3".AsSpan(), out _ ) );
+
+        // 纯小数无整数部分,截断后为空串同样拒绝
+        Assert.False( CharSpanParser.TryParse<sbyte>( ".5".AsSpan(), out _ ) );
+        Assert.False( CharSpanParser.TryParse<byte>( ".5".AsSpan(), out _ ) );
+    }
+
+    /// <summary>
+    /// 测试解析 DateTime - 紧凑数字带空白经 BCL 模式回退命中
+    /// </summary>
+    [Fact]
+    public void TestTryParse_DateTime_CompactWithWhitespace_BclFallback() {
+        Assert.True( CharSpanParser.TryParse( " 20261112 ".AsSpan(), false, out DateTime date ) );
+        Assert.Equal( new DateTime( 2026, 11, 12 ), date.Date );
+    }
+
+    /// <summary>
+    /// 测试解析 DateTimeOffset - 斜杠分隔与英文月份文本经 BCL 回退命中,时刻保持不变
+    /// </summary>
+    [Fact]
+    public void TestTryParse_DateTimeOffset_BclFallback() {
+        Assert.True( CharSpanParser.TryParse<DateTimeOffset>( "2026/11/12 10:20:30 +08:00".AsSpan(), out DateTimeOffset offset ) );
+        Assert.Equal( new DateTime( 2026, 11, 12, 2, 20, 30 ), offset.UtcDateTime );
+
+        Assert.True( CharSpanParser.TryParse<DateTimeOffset>( "November 12, 2026 10:20:30 +08:00".AsSpan(), out DateTimeOffset textOffset ) );
+        Assert.Equal( new DateTime( 2026, 11, 12, 2, 20, 30 ), textOffset.UtcDateTime );
+    }
+
+    /// <summary>
+    /// 测试解析 DateOnly - 英文月份文本经 BCL 回退命中
+    /// </summary>
+    [Fact]
+    public void TestTryParse_DateOnly_TextMonth_BclFallback() {
+        Assert.True( CharSpanParser.TryParse<DateOnly>( "November 12, 2026".AsSpan(), out DateOnly date ) );
+        Assert.Equal( new DateOnly( 2026, 11, 12 ), date );
+    }
+
+    /// <summary>
+    /// 测试解析为 object - 特殊形状:超 24 小时时长、带偏移时间、未清洗空白
+    /// </summary>
+    [Fact]
+    public void TestTryParse_Object_SpecialShapes() {
+        // 冒号格式走 BCL 回退,BCL 对 "25:00:00" 解析为 25 天
+        Assert.True( CharSpanParser.TryParse<object>( "25:00:00".AsSpan(), out object timeSpanValue ) );
+        Assert.IsType<TimeSpan>( timeSpanValue );
+        Assert.Equal( TimeSpan.FromDays( 25 ), timeSpanValue );
+
+        // object 入口 DateTime 分支优先,带偏移 ISO 文本解析为 DateTime,时刻不变
+        Assert.True( CharSpanParser.TryParse<object>( "2026-11-12T10:20:30+08:00".AsSpan(), out object offsetValue ) );
+        Assert.IsType<DateTime>( offsetValue );
+        Assert.Equal( new DateTime( 2026, 11, 12, 2, 20, 30 ), ( (DateTime)offsetValue ).ToUniversalTime() );
+
+        // 未清洗的纯空白保持字符串
+        Assert.True( CharSpanParser.TryParse( "   ".AsSpan(), false, out object whitespace ) );
+        Assert.Equal( "   ", whitespace );
+    }
+
+    #endregion
 }
