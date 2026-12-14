@@ -111,6 +111,40 @@ public class SafeConvertObjectEntryTest {
         Assert.Null( unsupported );
     }
 
+    /// <summary>
+    /// 测试装箱入口目标为 object - 非空原样返回,空输入返回失败
+    /// </summary>
+    [Fact]
+    public void TestTryTo_ObjectTarget() {
+        Assert.True( SafeConvert.TryTo<object>( (object)"x", out object fromText ) );
+        Assert.True( fromText is string text && text == "x" );
+        Assert.True( SafeConvert.TryTo<object>( (object)42, out object fromInt ) );
+        Assert.True( fromInt is int number && number == 42 );
+        Assert.False( SafeConvert.TryTo<object>( (object)null, out object fromNull ) );
+        Assert.Null( fromNull );
+    }
+
+    /// <summary>
+    /// 测试装箱入口枚举目标 - 输入已是目标枚举类型时同样按定义校验
+    /// </summary>
+    [Fact]
+    public void TestTryTo_EnumTargetValidatesDefinition() {
+        Assert.True( SafeConvert.TryTo<TestColor>( (object)TestColor.Green, out TestColor defined ) );
+        Assert.Equal( TestColor.Green, defined );
+
+        Assert.False( SafeConvert.TryTo<TestColor>( (object)(TestColor)999, out TestColor undefined ) );
+        Assert.Equal( default( TestColor ), undefined );
+
+        Assert.False( SafeConvert.TryTo<TestColor?>( (object)(TestColor)999, out TestColor? nullableUndefined ) );
+        Assert.Null( nullableUndefined );
+
+        Assert.False( SafeConvert.TryTo<IgnoredColor>( (object)IgnoredColor.Yellow, out IgnoredColor ignored ) );
+        Assert.Equal( default( IgnoredColor ), ignored );
+
+        Assert.True( SafeConvert.TryTo<TestColor>( (object)"Green", out TestColor fromText ) );
+        Assert.Equal( TestColor.Green, fromText );
+    }
+
     #endregion
 
     #region TryToBool 装箱入口

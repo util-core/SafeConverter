@@ -18,14 +18,12 @@ public static partial class SafeConvert {
         if( input == null )
             return false;
         if( input is T typed ) {
+            if( TypeMeta<T>.IsEnum )
+                return TryToEnum( input, out result );
             result = typed;
             return true;
         }
         Type targetType = typeof( T );
-        if( targetType == typeof( object ) ) {
-            result = (T)input;
-            return true;
-        }
         if( targetType == typeof( string ) ) {
             result = GenericTypeConverter.FromString<T>( ToInvariantString( input ) );
             return true;
@@ -2787,14 +2785,6 @@ public static partial class SafeConvert {
             return GenericTypeConverter.ToNullableUShort( input ).GetValueOrDefault();
         if ( typeof( T ) == typeof( ushort ) )
             return GenericTypeConverter.ToUShort( input );
-        if ( typeof( T ) == typeof( int? ) ) {
-            int value = GenericTypeConverter.ToNullableInt( input ).GetValueOrDefault();
-            return ConvertToULong( value );
-        }
-        if ( typeof( T ) == typeof( int ) ) {
-            int value = GenericTypeConverter.ToInt( input );
-            return ConvertToULong( value );
-        }
         if ( typeof( T ) == typeof( uint? ) )
             return GenericTypeConverter.ToNullableUInt( input ).GetValueOrDefault();
         if ( typeof( T ) == typeof( uint ) )
@@ -2807,10 +2797,6 @@ public static partial class SafeConvert {
             long value = GenericTypeConverter.ToLong( input );
             return ConvertToULong( value );
         }
-        if ( typeof( T ) == typeof( ulong? ) )
-            return GenericTypeConverter.ToNullableULong( input ).GetValueOrDefault();
-        if ( typeof( T ) == typeof( ulong ) )
-            return GenericTypeConverter.ToULong( input );
         if ( typeof( T ) == typeof( float? ) ) {
             float value = GenericTypeConverter.ToNullableFloat( input ).GetValueOrDefault();
             return ConvertToULong( value );
@@ -4348,21 +4334,9 @@ public static partial class SafeConvert {
     /// 按输入类型写出字节数组
     /// </summary>
     private static byte[] ToBytesCore<T>( T input, bool isLittleEndian ) {
-        if( default( T ) is null && input is null )
-            return null;
-        if( typeof( T ) == typeof( byte[] ) )
-            return GenericTypeConverter.ToByteArray( input );
-        if( typeof( T ) == typeof( bool ) ) {
-            bool value = GenericTypeConverter.ToBool( input );
-            return BufferConvert.ToBytes( value );
-        }
         if( typeof( T ) == typeof( bool? ) ) {
             bool? nullableValue = GenericTypeConverter.ToNullableBool( input );
             return BufferConvert.ToBytes( nullableValue.Value );
-        }
-        if( typeof( T ) == typeof( byte ) ) {
-            byte value = GenericTypeConverter.ToByte( input );
-            return BufferConvert.ToBytes( value );
         }
         if( typeof( T ) == typeof( byte? ) ) {
             byte? nullableValue = GenericTypeConverter.ToNullableByte( input );
@@ -4400,10 +4374,6 @@ public static partial class SafeConvert {
             char? nullableValue = GenericTypeConverter.ToNullableChar( input );
             return BufferConvert.ToBytes( nullableValue.Value, isLittleEndian );
         }
-        if( typeof( T ) == typeof( int ) ) {
-            int value = GenericTypeConverter.ToInt( input );
-            return BufferConvert.ToBytes( value, isLittleEndian );
-        }
         if( typeof( T ) == typeof( int? ) ) {
             int? nullableValue = GenericTypeConverter.ToNullableInt( input );
             return BufferConvert.ToBytes( nullableValue.Value, isLittleEndian );
@@ -4423,10 +4393,6 @@ public static partial class SafeConvert {
         if( typeof( T ) == typeof( float? ) ) {
             float? nullableValue = GenericTypeConverter.ToNullableFloat( input );
             return BufferConvert.ToBytes( nullableValue.Value, isLittleEndian );
-        }
-        if( typeof( T ) == typeof( long ) ) {
-            long value = GenericTypeConverter.ToLong( input );
-            return BufferConvert.ToBytes( value, isLittleEndian );
         }
         if( typeof( T ) == typeof( long? ) ) {
             long? nullableValue = GenericTypeConverter.ToNullableLong( input );
@@ -4479,10 +4445,6 @@ public static partial class SafeConvert {
         if( typeof( T ) == typeof( Guid? ) ) {
             Guid? nullableValue = GenericTypeConverter.ToNullableGuid( input );
             return BufferConvert.ToBytes( nullableValue.Value, isLittleEndian );
-        }
-        if( typeof( T ) == typeof( string ) ) {
-            string value = GenericTypeConverter.ToString( input );
-            return BufferConvert.ToBytes( value );
         }
         return null;
     }

@@ -563,6 +563,25 @@ public class SafeConvertRestMatrixTest {
         Expect<object, ulong>( -1L, false, 0UL, "long 负值", ToUInt64FromObject );
     }
 
+    /// <summary>
+    /// 测试泛型入口转 ulong - 快路径类型与不支持的值类型
+    /// </summary>
+    [Fact]
+    public void TestTryToUInt64_FastPathAndUnsupportedTypes() {
+        // 快路径类型由入口直接处理,不经过兜底分支
+        Expect<int, ulong>( 7, true, 7UL, "int", ToUInt64 );
+        Expect<int?, ulong>( 7, true, 7UL, "int?", ToUInt64 );
+        Expect<ulong, ulong>( 7UL, true, 7UL, "ulong", ToUInt64 );
+        Expect<ulong?, ulong>( 7UL, true, 7UL, "ulong?", ToUInt64 );
+        Expect<int, ulong>( -1, false, 0UL, "int 负值", ToUInt64 );
+        Expect<ulong?, ulong>( null, false, 0UL, "ulong? 无值", ToUInt64 );
+
+        // 兜底分支不支持的值类型
+        Expect<Guid, ulong>( Guid.Empty, false, 0UL, "Guid", ToUInt64 );
+        Expect<DateTime, ulong>( DateTime.MinValue, false, 0UL, "DateTime", ToUInt64 );
+        Expect<TimeSpan, ulong>( TimeSpan.Zero, false, 0UL, "TimeSpan", ToUInt64 );
+    }
+
     #endregion
 
     #region TryToSingle 兜底分支
@@ -714,12 +733,16 @@ public class SafeConvertRestMatrixTest {
     /// </summary>
     [Fact]
     public void TestTryToBytes_RestSourceTypes() {
+        AssertBytes( (bool?)true, bytes => BufferConvert.ReadBool( bytes ), "bool?" );
+        AssertBytes( (byte?)7, bytes => BufferConvert.ReadByte( bytes ), "byte?" );
         AssertBytes( (sbyte)-7, bytes => BufferConvert.ReadSByte( bytes ), "sbyte" );
         AssertBytes( (sbyte?)-7, bytes => BufferConvert.ReadSByte( bytes ), "sbyte?" );
         AssertBytes( (short)-7, bytes => BufferConvert.ReadInt16( bytes ), "short" );
         AssertBytes( (short?)-7, bytes => BufferConvert.ReadInt16( bytes ), "short?" );
         AssertBytes( (ushort)7, bytes => BufferConvert.ReadUInt16( bytes ), "ushort" );
         AssertBytes( (ushort?)7, bytes => BufferConvert.ReadUInt16( bytes ), "ushort?" );
+        AssertBytes( (int?)-7, bytes => BufferConvert.ReadInt32( bytes ), "int?" );
+        AssertBytes( (long?)-7L, bytes => BufferConvert.ReadInt64( bytes ), "long?" );
         AssertBytes( 'A', bytes => BufferConvert.ReadChar( bytes ), "char" );
         AssertBytes( (char?)'A', bytes => BufferConvert.ReadChar( bytes ), "char?" );
         AssertBytes( 7u, bytes => BufferConvert.ReadUInt32( bytes ), "uint" );
@@ -739,6 +762,27 @@ public class SafeConvertRestMatrixTest {
         Guid guid = new( "11223344-5566-7788-99aa-bbccddeeff00" );
         AssertBytes( guid, bytes => BufferConvert.ReadGuid( bytes ), "Guid" );
         AssertBytes( (Guid?)guid, bytes => BufferConvert.ReadGuid( bytes ), "Guid?" );
+    }
+
+    /// <summary>
+    /// 测试泛型入口转字节数组 - 快路径源类型写出后往返一致
+    /// </summary>
+    [Fact]
+    public void TestTryToBytes_FastPathSourceTypes() {
+        Assert.True( SafeConvert.TryToBytes( -7, true, out byte[] fromInt ) );
+        Assert.Equal( -7, BufferConvert.ReadInt32( fromInt ) );
+        Assert.True( SafeConvert.TryToBytes( -7L, true, out byte[] fromLong ) );
+        Assert.Equal( -7L, BufferConvert.ReadInt64( fromLong ) );
+        Assert.True( SafeConvert.TryToBytes( true, out byte[] fromBool ) );
+        Assert.True( BufferConvert.ReadBool( fromBool ) );
+        Assert.True( SafeConvert.TryToBytes( (byte)7, out byte[] fromByte ) );
+        Assert.Equal( (byte)7, BufferConvert.ReadByte( fromByte ) );
+        Assert.True( SafeConvert.TryToBytes( "AB", out byte[] fromText ) );
+        Assert.Equal( new byte[] { 0x41, 0x42 }, fromText );
+        Assert.True( SafeConvert.TryToBytes( new byte[] { 1, 2 }, out byte[] fromBytes ) );
+        Assert.Equal( new byte[] { 1, 2 }, fromBytes );
+        Assert.False( SafeConvert.TryToBytes( (string)null, out byte[] fromNull ) );
+        Assert.Null( fromNull );
     }
 
     /// <summary>
