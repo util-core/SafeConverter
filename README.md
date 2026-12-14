@@ -1599,7 +1599,7 @@ public static bool TryParseFromObject<TEnum>( object input, out TEnum result )
 - UTF‑8 枚举输入上限为 64 KiB,超长直接返回 `false`。
 - 数值文本解析后必须通过 `IsDefined` 校验;未定义数值返回 `false`。
 - Flags 枚举接受“声明位的任意组合”,即使没有显式声明该组合。
-- `TryParse<TInput,TEnum>` 支持 `string`、`int`、整数族、枚举、可空与 object。
+- `TryParse<TInput,TEnum>` 支持 `string`、`int`、整数族、枚举、可空与 object;输入已是目标枚举类型时同样按 `IsDefined` 校验,未定义值与无解析器的枚举返回 `false`。
 
 **判断与取值**
 

@@ -60,17 +60,6 @@ public class EnumCoverageGapTest {
     #region 泛型入口 TInput→TEnum
 
     /// <summary>
-    /// 测试解析枚举 - 同类型恒等快路径不校验定义,原样通过
-    /// </summary>
-    [Fact]
-    public void TryParse_IdentityPath_PassesThroughUndefinedValue() {
-        Assert.True( EnumParser.TryParse<TestColor, TestColor>( TestColor.Green, out TestColor defined ) );
-        Assert.Equal( TestColor.Green, defined );
-        Assert.True( EnumParser.TryParse<TestColor, TestColor>( (TestColor)999, out TestColor passthrough ) );
-        Assert.Equal( (TestColor)999, passthrough );
-    }
-
-    /// <summary>
     /// 测试解析枚举 - 不支持的值类型输入一律拒绝
     /// </summary>
     [Fact]

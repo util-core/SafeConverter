@@ -112,7 +112,14 @@ public static class EnumParser {
         if( TypeMeta<TEnum>.IsEnum == false )
             return false;
         if( typeof( TInput ) == typeof( TEnum ) ) {
-            result = GenericTypeConverter.To<TInput, TEnum>( input );
+            IEnumResolver<TEnum> resolver = EnumResolvers<TEnum>.Resolver;
+            if( resolver == null )
+                return false;
+            TEnum instance = GenericTypeConverter.To<TInput, TEnum>( input );
+            Int128? numericValue = resolver.GetValue( instance );
+            if( numericValue.HasValue == false || resolver.IsDefined( numericValue.Value ) == false )
+                return false;
+            result = instance;
             return true;
         }
         if( typeof( TInput ) == typeof( int ) )
