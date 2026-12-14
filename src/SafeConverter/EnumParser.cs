@@ -107,7 +107,7 @@ public static class EnumParser {
     /// <param name="result">枚举实例</param>
     public static bool TryParse<TInput, TEnum>( TInput input, out TEnum result ) {
         result = default;
-        if( input == null )
+        if( default( TInput ) is null && input is null )
             return false;
         if( TypeMeta<TEnum>.IsEnum == false )
             return false;
