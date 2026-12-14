@@ -118,8 +118,6 @@ public static class CharSpanParser {
     /// </summary>
     private static bool TryParseBool<T>( ReadOnlySpan<char> value, out T result ) {
         result = default;
-        if ( value.IsEmpty )
-            return false;
         if ( value.Length == 1 ) {
             if ( value[0] == '1' ) {
                 result = GenericTypeConverter.FromBool<T>( true );
@@ -198,8 +196,6 @@ public static class CharSpanParser {
         }
         if( sbyte.TryParse( value, IntegerStyle, InvariantCulture, out result ) )
             return true;
-        if( truncateFraction == false )
-            return false;
         if( AsciiNumberParser.TryGetIntegerPart( value, out ReadOnlySpan<char> sbyteInteger ) == false )
             return false;
         return sbyte.TryParse( sbyteInteger, IntegerStyle, InvariantCulture, out result );
@@ -239,8 +235,6 @@ public static class CharSpanParser {
         }
         if( byte.TryParse( value, IntegerStyle, InvariantCulture, out result ) )
             return true;
-        if( truncateFraction == false )
-            return false;
         if( AsciiNumberParser.TryGetIntegerPart( value, out ReadOnlySpan<char> byteInteger ) == false )
             return false;
         return byte.TryParse( byteInteger, IntegerStyle, InvariantCulture, out result );
@@ -280,8 +274,6 @@ public static class CharSpanParser {
         }
         if( short.TryParse( value, IntegerStyle, InvariantCulture, out result ) )
             return true;
-        if( truncateFraction == false )
-            return false;
         if( AsciiNumberParser.TryGetIntegerPart( value, out ReadOnlySpan<char> shortInteger ) == false )
             return false;
         return short.TryParse( shortInteger, IntegerStyle, InvariantCulture, out result );
@@ -321,8 +313,6 @@ public static class CharSpanParser {
         }
         if( ushort.TryParse( value, IntegerStyle, InvariantCulture, out result ) )
             return true;
-        if( truncateFraction == false )
-            return false;
         if( AsciiNumberParser.TryGetIntegerPart( value, out ReadOnlySpan<char> ushortInteger ) == false )
             return false;
         return ushort.TryParse( ushortInteger, IntegerStyle, InvariantCulture, out result );
@@ -415,8 +405,6 @@ public static class CharSpanParser {
         }
         if( uint.TryParse( value, IntegerStyle, InvariantCulture, out result ) )
             return true;
-        if( truncateFraction == false )
-            return false;
         if( AsciiNumberParser.TryGetIntegerPart( value, out ReadOnlySpan<char> uintInteger ) == false )
             return false;
         return uint.TryParse( uintInteger, IntegerStyle, InvariantCulture, out result );
@@ -610,11 +598,7 @@ public static class CharSpanParser {
             return true;
         if ( DateTextParser.IsIsoDateStructure( value ) )
             return false;
-        if ( isCompact && DateTime.TryParseExact( value, DatePatterns, InvariantCulture, DateTimeStyles.None, out DateTime datetime ) ) {
-            result = datetime;
-            return true;
-        }
-        if ( DateTime.TryParse( value, InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out datetime ) ) {
+        if ( DateTime.TryParse( value, InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out DateTime datetime ) ) {
             result = datetime;
             return true;
         }
@@ -945,10 +929,6 @@ public static class CharSpanParser {
         }
         if ( TryParseDateTime( value, out DateTime dateTimeValue ) ) {
             result = dateTimeValue;
-            return true;
-        }
-        if ( TryParseDateTimeOffset( value, out DateTimeOffset dateTimeOffsetValue ) ) {
-            result = dateTimeOffsetValue;
             return true;
         }
         if ( ( isDurationShape || value.IndexOf( ':' ) >= 0 )

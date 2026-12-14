@@ -2220,6 +2220,21 @@ public class CharSpanParserTest {
     }
 
     /// <summary>
+    /// 测试解析 DateTimeOffset/DateOnly - 紧凑数字带空白经 BCL 模式回退命中
+    /// </summary>
+    [Fact]
+    public void TestTryParse_CompactWithWhitespace_BclFallbackForDateTypes() {
+        // BCL 模式无偏移占位时按本机时区偏移补全,期望值按本机偏移构造
+        DateTimeOffset expected = new( 2026, 11, 12, 0, 0, 0, TimeZoneInfo.Local.GetUtcOffset( new DateTime( 2026, 11, 12 ) ) );
+
+        Assert.True( CharSpanParser.TryParse( " 20261112 ".AsSpan(), false, out DateTimeOffset offset ) );
+        Assert.Equal( expected.UtcDateTime, offset.UtcDateTime );
+
+        Assert.True( CharSpanParser.TryParse<DateOnly>( " 20261112 ".AsSpan(), false, out DateOnly date ) );
+        Assert.Equal( new DateOnly( 2026, 11, 12 ), date );
+    }
+
+    /// <summary>
     /// 测试解析 DateTimeOffset - 斜杠分隔与英文月份文本经 BCL 回退命中,时刻保持不变
     /// </summary>
     [Fact]
