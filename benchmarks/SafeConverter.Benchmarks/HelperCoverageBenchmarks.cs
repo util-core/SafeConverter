@@ -184,12 +184,6 @@ public class HelperCoverageBenchmarks {
         return TimestampHelper.TryConvert( 1672599845678, out _ );
     }
 
-    [BenchmarkCategory( "time-convert" )]
-    [Benchmark]
-    public bool Timestamp_ToDateTimeOrNull() {
-        return TimestampHelper.ToDateTimeOrNull( 1672599845 ).HasValue;
-    }
-
     #endregion
 
     #region EnumParser

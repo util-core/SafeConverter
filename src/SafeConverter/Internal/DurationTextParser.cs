@@ -138,8 +138,6 @@ internal static class DurationTextParser {
             if ( hasDot ) {
                 if ( double.TryParse( numberText, DurationNumberStyle, InvariantCulture, out double number ) == false )
                     return false;
-                if ( double.IsNaN( number ) || double.IsInfinity( number ) )
-                    return false;
                 try {
                     componentTicks = unit switch {
                         DurationUnit.Millisecond => TimeSpan.FromMilliseconds( number ).Ticks,
@@ -159,10 +157,9 @@ internal static class DurationTextParser {
                 long unitTicks = GetUnitTicks( unit );
                 if ( number > long.MaxValue / unitTicks )
                     return false;
-                if ( number <= DoubleExactLimit / unitTicks )
-                    componentTicks = number * unitTicks;
-                else if ( TryConvertFraction( number, unit, out componentTicks ) == false )
-                    return false;
+                componentTicks = number <= DoubleExactLimit / unitTicks
+                    ? number * unitTicks
+                    : ConvertFraction( number, unit );
             }
             if ( totalTicks > long.MaxValue - componentTicks )
                 return false;
@@ -217,10 +214,9 @@ internal static class DurationTextParser {
             if ( number > long.MaxValue / unitTicks )
                 return false;
             long componentTicks;
-            if ( number <= DoubleExactLimit / unitTicks )
-                componentTicks = number * unitTicks;
-            else if ( TryConvertFraction( number, unit, out componentTicks ) == false )
-                return false;
+            componentTicks = number <= DoubleExactLimit / unitTicks
+                ? number * unitTicks
+                : ConvertFraction( number, unit );
             if ( totalTicks > long.MaxValue - componentTicks )
                 return false;
             totalTicks += componentTicks;
@@ -233,23 +229,16 @@ internal static class DurationTextParser {
     }
 
     /// <summary>
-    /// 小数分量转换,溢出与 TimeSpan.FromX 一致返回失败
+    /// 大数分量转换,守卫窗口内数字乘以单位刻度不会溢出
     /// </summary>
-    private static bool TryConvertFraction( double number, DurationUnit unit, out long ticks ) {
-        try {
-            ticks = unit switch {
-                DurationUnit.Millisecond => TimeSpan.FromMilliseconds( number ).Ticks,
-                DurationUnit.Second => TimeSpan.FromSeconds( number ).Ticks,
-                DurationUnit.Minute => TimeSpan.FromMinutes( number ).Ticks,
-                DurationUnit.Hour => TimeSpan.FromHours( number ).Ticks,
-                _ => TimeSpan.FromDays( number ).Ticks,
-            };
-            return true;
-        }
-        catch ( OverflowException ) {
-            ticks = 0;
-            return false;
-        }
+    private static long ConvertFraction( double number, DurationUnit unit ) {
+        return unit switch {
+            DurationUnit.Millisecond => TimeSpan.FromMilliseconds( number ).Ticks,
+            DurationUnit.Second => TimeSpan.FromSeconds( number ).Ticks,
+            DurationUnit.Minute => TimeSpan.FromMinutes( number ).Ticks,
+            DurationUnit.Hour => TimeSpan.FromHours( number ).Ticks,
+            _ => TimeSpan.FromDays( number ).Ticks,
+        };
     }
 
     /// <summary>

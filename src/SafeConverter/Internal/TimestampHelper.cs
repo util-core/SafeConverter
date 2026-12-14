@@ -21,14 +21,4 @@ internal static class TimestampHelper {
         }
         return false;
     }
-
-    /// <summary>
-    /// 将时间戳数值转换为日期时间
-    /// </summary>
-    /// <param name="timestamp">时间戳</param>
-    public static DateTime? ToDateTimeOrNull( long timestamp ) {
-        if( TryConvert( timestamp, out var date ) )
-            return TimeConvert.Normalize( date );
-        return null;
-    }
 }
