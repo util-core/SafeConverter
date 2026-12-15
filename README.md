@@ -1858,6 +1858,7 @@ GenericTypeConverter.To<DateTime, long>( new DateTime( 2023, 1, 15 ) ); // ticks
 - `SafeConvert.TryToDouble("NaN")` / `TryToSingle("NaN")` 返回 `false`,因为舍入层把非有限值视为不可转换;需要保留 `NaN`/`Infinity` 时直接使用 `CharSpanParser.TryParse<double>` / `TryParse<float>`。
 - `TryParse<object>` 的推断顺序固定: `"1"` 是 `bool`,`"1.5"` 是 `double`,`"10:30"` 通常是 `DateTime`;需要特定类型时请使用具体目标入口。
 - `SafeConvert.TryToDateTime( long )` 先按 Unix 时间戳判断,失败后按 ticks 解释;`0` 会得到 `DateTime.MinValue`。
+- `SafeConvert.TryToDateTimeOffset` 接收 `DateTime`/`DateOnly` 时按本地时区换算,换算结果超出 `DateTimeOffset` 可表示范围时返回 `false`,不抛异常。
 - `DateTimeOffset` 默认归一化到本地时区;需要 UTC 时在启动阶段设置 `TimeConvert.IsUseUtc = true`。
 - `ByteSpanParser` 的 BCL 回退有长度上限: 日期时间/Guid 为 256 字节,`TimeSpan` 为 4096 字节;超长输入直接返回 `false`。
 - `char` 的 UTF‑8 字节入口不支持 4 字节序列,非 BMP 字符无法解析;非法 UTF‑8 可能返回 U+FFFD 而不是失败。

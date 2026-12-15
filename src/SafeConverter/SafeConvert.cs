@@ -4039,12 +4039,10 @@ public static partial class SafeConvert {
             return true;
         }
         if( typeof( T ) == typeof( DateTime ) ) {
-            result = new DateTimeOffset( GenericTypeConverter.ToDateTime( input ) );
-            return true;
+            return TryCreateDateTimeOffset( GenericTypeConverter.ToDateTime( input ), out result );
         }
         if( typeof( T ) == typeof( DateOnly ) ) {
-            result = new DateTimeOffset( GenericTypeConverter.ToDateOnly( input ).ToDateTime( TimeOnly.MinValue ) );
-            return true;
+            return TryCreateDateTimeOffset( GenericTypeConverter.ToDateOnly( input ).ToDateTime( TimeOnly.MinValue ), out result );
         }
         return false;
     }
@@ -4061,12 +4059,26 @@ public static partial class SafeConvert {
         if( input is DateTimeOffset offset )
             return TryAssignValue( (DateTimeOffset?)(offset), out result );
         if( input is DateTime dateTime )
-            return TryAssignValue( (DateTimeOffset?)(new DateTimeOffset( dateTime )), out result );
+            return TryCreateDateTimeOffset( dateTime, out result );
         if( input is DateOnly dateOnly )
-            return TryAssignValue( (DateTimeOffset?)(new DateTimeOffset( dateOnly.ToDateTime( TimeOnly.MinValue ) )), out result );
+            return TryCreateDateTimeOffset( dateOnly.ToDateTime( TimeOnly.MinValue ), out result );
         if( input is string text )
             return TryAssignValue( (DateTimeOffset?)(ParseOrDefault<DateTimeOffset?>( text )), out result );
         return false;
+    }
+
+    /// <summary>
+    /// 由日期时间创建带偏移时间,本地时区换算后超出可表示范围时返回失败
+    /// </summary>
+    private static bool TryCreateDateTimeOffset( DateTime dateTime, out DateTimeOffset result ) {
+        try {
+            result = new DateTimeOffset( dateTime );
+            return true;
+        }
+        catch( ArgumentException ) {
+            result = default;
+            return false;
+        }
     }
 
     /// <summary>
