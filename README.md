@@ -182,8 +182,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 
 - 字符串解析使用 BCL `xx.TryParse`、`Convert.ToXXX` 与本库 `ByteSpanParser`、`CharSpanParser` 进行性能比较,
 
-**整数、浮点数、bool 与 char、日期时间**
-
 | 目标 | 用例 | xx.TryParse | Convert.ToXXX | CharSpanParser | ByteSpanParser |
 |---|---|---:|---:|---:|---|
 | `int` | `123456789` | 7.45 ns | 7.48 ns | 7.18 ns | 7.63 ns |
@@ -224,31 +222,22 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `DateTimeOffset` | `2023-01-15T12:34:56Z` | 54.47 ns | — | 8.08 ns | 9.35 ns |
 | `DateTimeOffset` | `1673757296` | 14.24 ns | — | 8.90 ns | 8.44 ns |
 | `DateTimeOffset` | `2023-99-99` | 37.36 ns | — | 9.48 ns | 9.57 ns |
-
-**DateOnly、TimeOnly、TimeSpan 与 Guid**
-
-| 目标 | 用例 | xx.TryParse | CharSpanParser | ByteSpanParser |
-|---|---|---:|---:|---:|
-| `DateOnly` | `2023-01-15` | 55.68 ns | 6.46 ns | 7.96 ns |
-| `DateOnly` | `20230115` | 17.92 ns | 7.55 ns | 8.51 ns |
-| `DateOnly` | `2023-99-99` | 47.30 ns | 11.43 ns | 11.87 ns |
-| `DateOnly` | `Jan 15, 2023` | 96.50 ns | 97.95 ns | 110.47 ns |
-| `TimeOnly` | `12:34:56` | 55.82 ns | 3.04 ns | 4.20 ns |
-| `TimeOnly` | `12:34` | 45.77 ns | 3.58 ns | 4.80 ns |
-| `TimeOnly` | `2023-01-15T12:34:56` | 50.28 ns | 6.19 ns | 6.98 ns |
-| `TimeOnly` | `12:34:56 PM` | 73.26 ns | 81.24 ns | 81.19 ns |
-| `TimeSpan` | `1h30m` | 109.32 ns / 424 B | 9.85 ns | 10.56 ns |
-| `TimeSpan` | `10s` | 145.97 ns / 424 B | 8.70 ns | 8.67 ns |
-| `TimeSpan` | `01:30:00` | 52.90 ns | 63.06 ns | 63.87 ns |
-| `TimeSpan` | `not-a-duration` | 15.46 ns | 18.57 ns | 28.53 ns |
-| `Guid` | `0f8fad5b-d9cb-469f-a165-70867728950e` | 20.66 ns | 13.15 ns | 13.82 ns |
-| `Guid` | `0f8fad5bd9cb469fa16570867728950e` | 18.85 ns | 13.31 ns | 14.12 ns |
-| `Guid` | `0x0f8fad5bd9cb469fa16570867728950e` | 1.49 ns | 12.99 ns | 14.09 ns |
-| `Guid` | `Guid.ToString("X")` | 97.16 ns | 103.97 ns | 113.16 ns |
-
-² BCL `DateOnly.TryParse` 不接受 8/14 位紧凑格式,该行 BCL 读数是快速失败返回。
-³ BCL `TimeSpan.TryParse` 不接受 `1h30m` 等 Duration 格式,该行 BCL 读数为失败且分配 424 B,不是同语义成功路径。
-⁴ BCL `Guid.TryParse` 不接受 `0x` 前缀,该行 BCL 读数是快速失败返回;`hex` 由本库清洗并按 `N` 格式解析。
+| `DateOnly` | `2023-01-15` | 55.68 ns | — | 6.46 ns | 7.96 ns |
+| `DateOnly` | `20230115` | 17.92 ns | — | 7.55 ns | 8.51 ns |
+| `DateOnly` | `2023-99-99` | 47.30 ns | — | 11.43 ns | 11.87 ns |
+| `DateOnly` | `Jan 15, 2023` | 96.50 ns | — | 97.95 ns | 110.47 ns |
+| `TimeOnly` | `12:34:56` | 55.82 ns | — | 3.04 ns | 4.20 ns |
+| `TimeOnly` | `12:34` | 45.77 ns | — | 3.58 ns | 4.80 ns |
+| `TimeOnly` | `2023-01-15T12:34:56` | 50.28 ns | — | 6.19 ns | 6.98 ns |
+| `TimeOnly` | `12:34:56 PM` | 73.26 ns | — | 81.24 ns | 81.19 ns |
+| `TimeSpan` | `1h30m` | 109.32 ns / 424 B | — | 9.85 ns | 10.56 ns |
+| `TimeSpan` | `10s` | 145.97 ns / 424 B | — | 8.70 ns | 8.67 ns |
+| `TimeSpan` | `01:30:00` | 52.90 ns | — | 63.06 ns | 63.87 ns |
+| `TimeSpan` | `not-a-duration` | 15.46 ns | — | 18.57 ns | 28.53 ns |
+| `Guid` | `0f8fad5b-d9cb-469f-a165-70867728950e` | 20.66 ns | — | 13.15 ns | 13.82 ns |
+| `Guid` | `0f8fad5bd9cb469fa16570867728950e` | 18.85 ns | — | 13.31 ns | 14.12 ns |
+| `Guid` | `0x0f8fad5bd9cb469fa16570867728950e` | 1.49 ns | — | 12.99 ns | 14.09 ns |
+| `Guid` | `Guid.ToString("X")` | 97.16 ns | — | 103.97 ns | 113.16 ns |
 
 **结论**
 
