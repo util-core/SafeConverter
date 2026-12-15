@@ -1,5 +1,8 @@
 namespace SafeConverter.Internal;
 
+using System.Numerics;
+using System.Runtime.InteropServices;
+
 /// <summary>
 /// 时长文本快速解析,支持简易时长格式,如 10s、50ms、1h30m、1.5d
 /// </summary>
@@ -17,6 +20,10 @@ internal static class DurationTextParser {
     /// </summary>
     private const long DoubleExactLimit = 1L << 52;
     /// <summary>
+    /// ASCII 数字零
+    /// </summary>
+    private const uint Zero = (uint)'0';
+    /// <summary>
     /// 固定不变区域文化
     /// </summary>
     private static readonly CultureInfo InvariantCulture = CultureInfo.InvariantCulture;
@@ -28,20 +35,20 @@ internal static class DurationTextParser {
     /// <param name="result">解析结果</param>
     public static bool TryParse( ReadOnlySpan<byte> input, out TimeSpan result ) {
         result = default;
-        if ( input.IsEmpty )
+        if( input.IsEmpty )
             return false;
         bool isAscii = true;
         bool hasDot = false;
-        foreach ( byte b in input ) {
-            if ( b > 0x7F ) {
+        foreach( byte b in input ) {
+            if( b > 0x7F ) {
                 isAscii = false;
                 break;
             }
-            if ( b == (byte)'.' )
+            if( b == (byte)'.' )
                 hasDot = true;
         }
-        if ( isAscii && hasDot == false ) {
-            if ( TryParseDuration( input, out result ) )
+        if( isAscii && hasDot == false ) {
+            if( TryParseDuration( input, out result ) )
                 return true;
             return TryParseStandard( input, out result );
         }
@@ -55,11 +62,24 @@ internal static class DurationTextParser {
     /// <param name="result">解析结果</param>
     public static bool TryParse( ReadOnlySpan<char> input, out TimeSpan result ) {
         result = default;
-        if ( input.IsEmpty )
+        if( input.IsEmpty )
             return false;
-        if ( TryParseDuration( input, out result ) )
+        if( TryParseDuration( input, out result ) )
             return true;
         return TimeSpan.TryParse( input, InvariantCulture, out result );
+    }
+
+    /// <summary>
+    /// 按元素类型解析时间跨度
+    /// </summary>
+    internal static bool TryParseValue<TElement>( ReadOnlySpan<TElement> input, out TimeSpan result )
+        where TElement : unmanaged, INumber<TElement> {
+        if( typeof( TElement ) == typeof( char ) )
+            return TryParse( MemoryMarshal.Cast<TElement, char>( input ), out result );
+        if( typeof( TElement ) == typeof( byte ) )
+            return TryParse( MemoryMarshal.Cast<TElement, byte>( input ), out result );
+        result = default;
+        return false;
     }
 
     /// <summary>
@@ -67,7 +87,7 @@ internal static class DurationTextParser {
     /// </summary>
     private static bool TryParseTranscoded( ReadOnlySpan<byte> input, out TimeSpan result ) {
         result = default;
-        if ( input.Length > StackAllocThreshold )
+        if( input.Length > StackAllocThreshold )
             return false;
         Span<char> charBuffer = stackalloc char[input.Length];
         int written = Encoding.UTF8.GetChars( input, charBuffer );
@@ -79,7 +99,7 @@ internal static class DurationTextParser {
     /// </summary>
     private static bool TryParseStandard( ReadOnlySpan<byte> input, out TimeSpan result ) {
         result = default;
-        if ( input.Length > StackAllocThreshold )
+        if( input.Length > StackAllocThreshold )
             return false;
         Span<char> charBuffer = stackalloc char[input.Length];
         int written = Encoding.UTF8.GetChars( input, charBuffer );
@@ -89,140 +109,83 @@ internal static class DurationTextParser {
     /// <summary>
     /// 解析简易时长格式
     /// </summary>
-    private static bool TryParseDuration( ReadOnlySpan<char> value, out TimeSpan result ) {
+    private static bool TryParseDuration<TElement>( ReadOnlySpan<TElement> value, out TimeSpan result )
+        where TElement : unmanaged, INumber<TElement> {
         result = default;
         int length = value.Length;
         int position = 0;
         long totalTicks = 0;
         bool hasComponent = false;
         bool isNegative = false;
-        while ( position < length ) {
+        while( position < length ) {
             SkipWhiteSpace( value, ref position );
-            if ( position >= length )
+            if( position >= length )
                 break;
-            if ( value[position] == '-' || value[position] == '+' ) {
-                if ( hasComponent )
+            uint sign = uint.CreateChecked( value[position] );
+            if( sign == (uint)'-' || sign == (uint)'+' ) {
+                if( hasComponent )
                     return false;
-                isNegative = value[position] == '-';
+                isNegative = sign == (uint)'-';
                 position++;
             }
             int numberStart = position;
             bool hasDot = false;
-            while ( position < length ) {
-                char c = value[position];
-                if ( char.IsAsciiDigit( c ) ) {
+            while( position < length ) {
+                uint c = uint.CreateChecked( value[position] );
+                if( c - Zero <= 9 ) {
                     position++;
                     continue;
                 }
-                if ( c == '.' && hasDot == false ) {
+                if( c == (uint)'.' && hasDot == false ) {
                     hasDot = true;
                     position++;
                     continue;
                 }
                 break;
             }
-            if ( position == numberStart )
+            if( position == numberStart )
                 return false;
             int numberEnd = position;
             SkipWhiteSpace( value, ref position );
             int unitStart = position;
-            while ( position < length && char.IsAsciiLetter( value[position] ) )
+            while( position < length && IsAsciiLetter( uint.CreateChecked( value[position] ) ) )
                 position++;
-            if ( position == unitStart )
+            if( position == unitStart )
                 return false;
             DurationUnit unit = MapUnit( value.Slice( unitStart, position - unitStart ) );
-            if ( unit == DurationUnit.Unknown )
+            if( unit == DurationUnit.Unknown )
                 return false;
-            ReadOnlySpan<char> numberText = value.Slice( numberStart, numberEnd - numberStart );
+            ReadOnlySpan<TElement> numberText = value.Slice( numberStart, numberEnd - numberStart );
             long componentTicks;
-            if ( hasDot ) {
-                if ( double.TryParse( numberText, DurationNumberStyle, InvariantCulture, out double number ) == false )
+            if( hasDot ) {
+                if( typeof( TElement ) != typeof( char ) )
+                    return false;
+                ReadOnlySpan<char> charNumberText = MemoryMarshal.Cast<TElement, char>( numberText );
+                if( double.TryParse( charNumberText, DurationNumberStyle, InvariantCulture, out double number ) == false )
                     return false;
                 try {
-                    componentTicks = unit switch {
-                        DurationUnit.Millisecond => TimeSpan.FromMilliseconds( number ).Ticks,
-                        DurationUnit.Second => TimeSpan.FromSeconds( number ).Ticks,
-                        DurationUnit.Minute => TimeSpan.FromMinutes( number ).Ticks,
-                        DurationUnit.Hour => TimeSpan.FromHours( number ).Ticks,
-                        _ => TimeSpan.FromDays( number ).Ticks,
-                    };
+                    componentTicks = ConvertFraction( number, unit );
                 }
-                catch ( OverflowException ) {
+                catch( OverflowException ) {
                     return false;
                 }
             }
             else {
-                if ( TryParseDigits( numberText, out long number ) == false )
+                if( TryParseDigits( numberText, out long number ) == false )
                     return false;
                 long unitTicks = GetUnitTicks( unit );
-                if ( number > long.MaxValue / unitTicks )
+                if( number > long.MaxValue / unitTicks )
                     return false;
                 componentTicks = number <= DoubleExactLimit / unitTicks
                     ? number * unitTicks
                     : ConvertFraction( number, unit );
             }
-            if ( totalTicks > long.MaxValue - componentTicks )
+            if( totalTicks > long.MaxValue - componentTicks )
                 return false;
             totalTicks += componentTicks;
             hasComponent = true;
         }
-        if ( hasComponent == false )
-            return false;
-        result = new TimeSpan( isNegative ? -totalTicks : totalTicks );
-        return true;
-    }
-
-    /// <summary>
-    /// 解析简易整数时长格式的 UTF-8 版本,仅处理全 ASCII 且无小数点的输入
-    /// </summary>
-    private static bool TryParseDuration( ReadOnlySpan<byte> value, out TimeSpan result ) {
-        result = default;
-        int length = value.Length;
-        int position = 0;
-        long totalTicks = 0;
-        bool hasComponent = false;
-        bool isNegative = false;
-        while ( position < length ) {
-            SkipWhiteSpace( value, ref position );
-            if ( position >= length )
-                break;
-            if ( value[position] == (byte)'-' || value[position] == (byte)'+' ) {
-                if ( hasComponent )
-                    return false;
-                isNegative = value[position] == (byte)'-';
-                position++;
-            }
-            int numberStart = position;
-            while ( position < length && IsAsciiDigit( value[position] ) )
-                position++;
-            if ( position == numberStart )
-                return false;
-            int numberEnd = position;
-            SkipWhiteSpace( value, ref position );
-            int unitStart = position;
-            while ( position < length && IsAsciiLetter( value[position] ) )
-                position++;
-            if ( position == unitStart )
-                return false;
-            DurationUnit unit = MapUnit( value.Slice( unitStart, position - unitStart ) );
-            if ( unit == DurationUnit.Unknown )
-                return false;
-            ReadOnlySpan<byte> numberText = value.Slice( numberStart, numberEnd - numberStart );
-            if ( TryParseDigits( numberText, out long number ) == false )
-                return false;
-            long unitTicks = GetUnitTicks( unit );
-            if ( number > long.MaxValue / unitTicks )
-                return false;
-            long componentTicks;
-            componentTicks = number <= DoubleExactLimit / unitTicks
-                ? number * unitTicks
-                : ConvertFraction( number, unit );
-            if ( totalTicks > long.MaxValue - componentTicks )
-                return false;
-            totalTicks += componentTicks;
-            hasComponent = true;
-        }
-        if ( hasComponent == false )
+        if( hasComponent == false )
             return false;
         result = new TimeSpan( isNegative ? -totalTicks : totalTicks );
         return true;
@@ -244,25 +207,12 @@ internal static class DurationTextParser {
     /// <summary>
     /// 解析无符号十进制整数,溢出返回失败
     /// </summary>
-    private static bool TryParseDigits( ReadOnlySpan<char> text, out long result ) {
+    private static bool TryParseDigits<TElement>( ReadOnlySpan<TElement> text, out long result )
+        where TElement : unmanaged, INumber<TElement> {
         result = 0;
-        foreach ( char c in text ) {
-            uint digit = (uint)( c - '0' );
-            if ( result > ( long.MaxValue - digit ) / 10 )
-                return false;
-            result = result * 10 + (long)digit;
-        }
-        return true;
-    }
-
-    /// <summary>
-    /// 解析无符号十进制整数的 UTF-8 版本,溢出返回失败
-    /// </summary>
-    private static bool TryParseDigits( ReadOnlySpan<byte> text, out long result ) {
-        result = 0;
-        foreach ( byte b in text ) {
-            uint digit = (uint)( b - (byte)'0' );
-            if ( result > ( long.MaxValue - digit ) / 10 )
+        foreach( TElement item in text ) {
+            uint digit = uint.CreateChecked( item ) - Zero;
+            if( result > ( long.MaxValue - digit ) / 10 )
                 return false;
             result = result * 10 + (long)digit;
         }
@@ -272,37 +222,21 @@ internal static class DurationTextParser {
     /// <summary>
     /// 读取单位,大小写不敏感
     /// </summary>
-    private static DurationUnit MapUnit( ReadOnlySpan<char> unit ) {
-        if ( unit.Length == 1 ) {
-            char c = (char)( unit[0] | 0x20 );
+    private static DurationUnit MapUnit<TElement>( ReadOnlySpan<TElement> unit )
+        where TElement : unmanaged, INumber<TElement> {
+        if( unit.Length == 1 ) {
+            uint c = uint.CreateChecked( unit[0] ) | 0x20;
             return c switch {
-                's' => DurationUnit.Second,
-                'm' => DurationUnit.Minute,
-                'h' => DurationUnit.Hour,
-                'd' => DurationUnit.Day,
+                (uint)'s' => DurationUnit.Second,
+                (uint)'m' => DurationUnit.Minute,
+                (uint)'h' => DurationUnit.Hour,
+                (uint)'d' => DurationUnit.Day,
                 _ => DurationUnit.Unknown,
             };
         }
-        if ( unit.Length == 2 && ( unit[0] | 0x20 ) == 'm' && ( unit[1] | 0x20 ) == 's' )
-            return DurationUnit.Millisecond;
-        return DurationUnit.Unknown;
-    }
-
-    /// <summary>
-    /// 读取单位的 UTF-8 版本,大小写不敏感
-    /// </summary>
-    private static DurationUnit MapUnit( ReadOnlySpan<byte> unit ) {
-        if ( unit.Length == 1 ) {
-            byte c = (byte)( unit[0] | 0x20 );
-            return c switch {
-                (byte)'s' => DurationUnit.Second,
-                (byte)'m' => DurationUnit.Minute,
-                (byte)'h' => DurationUnit.Hour,
-                (byte)'d' => DurationUnit.Day,
-                _ => DurationUnit.Unknown,
-            };
-        }
-        if ( unit.Length == 2 && ( unit[0] | 0x20 ) == (byte)'m' && ( unit[1] | 0x20 ) == (byte)'s' )
+        if( unit.Length == 2
+            && ( uint.CreateChecked( unit[0] ) | 0x20 ) == (uint)'m'
+            && ( uint.CreateChecked( unit[1] ) | 0x20 ) == (uint)'s' )
             return DurationUnit.Millisecond;
         return DurationUnit.Unknown;
     }
@@ -323,38 +257,17 @@ internal static class DurationTextParser {
     /// <summary>
     /// 跳过空白字符
     /// </summary>
-    private static void SkipWhiteSpace( ReadOnlySpan<char> value, ref int position ) {
-        while ( position < value.Length && char.IsWhiteSpace( value[position] ) )
+    private static void SkipWhiteSpace<TElement>( ReadOnlySpan<TElement> value, ref int position )
+        where TElement : unmanaged, INumber<TElement> {
+        while( position < value.Length && char.IsWhiteSpace( (char)uint.CreateChecked( value[position] ) ) )
             position++;
-    }
-
-    /// <summary>
-    /// 跳过空白字节的 UTF-8 版本
-    /// </summary>
-    private static void SkipWhiteSpace( ReadOnlySpan<byte> value, ref int position ) {
-        while ( position < value.Length && IsWhiteSpace( value[position] ) )
-            position++;
-    }
-
-    /// <summary>
-    /// 是否为 ASCII 空白字符
-    /// </summary>
-    private static bool IsWhiteSpace( byte value ) {
-        return value == 0x20 || (uint)( value - 0x09 ) <= 4;
-    }
-
-    /// <summary>
-    /// 是否为 ASCII 数字
-    /// </summary>
-    private static bool IsAsciiDigit( byte value ) {
-        return (uint)( value - (byte)'0' ) <= 9;
     }
 
     /// <summary>
     /// 是否为 ASCII 字母
     /// </summary>
-    private static bool IsAsciiLetter( byte value ) {
-        uint lower = (uint)( value | 0x20 );
+    private static bool IsAsciiLetter( uint value ) {
+        uint lower = value | 0x20;
         return lower >= (uint)'a' && lower <= (uint)'z';
     }
 }

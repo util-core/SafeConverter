@@ -8,10 +8,6 @@ public static class TimeConvert {
     #region 常量
 
     /// <summary>
-    /// 最小日期
-    /// </summary>
-    private static readonly DateTime MinDate = DateTime.MinValue;
-    /// <summary>
     /// Unix 毫秒时间戳下限(对应 DateTime.MinValue)
     /// </summary>
     private const long MinUnixMilliseconds = -62135596800000L;
@@ -64,8 +60,8 @@ public static class TimeConvert {
     /// 转换为标准化日期
     /// </summary>
     private static DateTime NormalizeCore( DateTime date, TimeConvertOptions options ) {
-        if( date == MinDate )
-            return DateTime.SpecifyKind( MinDate, date.Kind );
+        if( date == DateTime.MinValue )
+            return DateTime.SpecifyKind( DateTime.MinValue, date.Kind );
         if( options?.IsUseUtc ?? IsUseUtc )
             return NormalizeToUtcTime( date, options );
         return NormalizeToLocalTime( date, options );

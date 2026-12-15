@@ -24,13 +24,6 @@ public static class CharSpanParser {
     /// 固定不变区域文化
     /// </summary>
     private static readonly CultureInfo InvariantCulture = CultureInfo.InvariantCulture;
-    /// <summary>
-    /// 常见日期时间模式列表
-    /// </summary>
-    private static readonly string[] DatePatterns = [
-        "yyyyMMddHHmmss",
-        "yyyyMMdd",
-    ];
 
     /// <summary>
     /// 解析指定类型
@@ -570,212 +563,35 @@ public static class CharSpanParser {
     /// 解析为 DateTime 类型
     /// </summary>
     private static bool TryParseDateTime<T>( ReadOnlySpan<char> value, out T result ) {
-        result = default;
-        if ( TryParseDateTimeCore( value, out var date ) ) {
-            result = GenericTypeConverter.FromDateTime<T>( TimeConvert.Normalize( date ) );
-            return true;
-        }
-        return false;
-    }
-
-    /// <summary>
-    /// 解析为 DateTime 类型核心
-    /// </summary>
-    private static bool TryParseDateTimeCore( ReadOnlySpan<char> value, out DateTime result ) {
-        result = default;
-        if ( TryParseUnixTimestamp( value, out DateTime date ) ) {
-            result = date;
-            return true;
-        }
-        bool isCompact = value.Length == 8 || value.Length == 14;
-        if ( isCompact && DateTextParser.TryParseCompact( value, out result ) )
-            return true;
-        if ( DateTextParser.TryParseIso( value, out result ) )
-            return true;
-        if ( DateTextParser.IsIsoDateTimeStructure( value ) )
-            return false;
-        if ( DateTextParser.TryParseIsoDate( value, out result ) )
-            return true;
-        if ( DateTextParser.IsIsoDateStructure( value ) )
-            return false;
-        if ( DateTime.TryParse( value, InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out DateTime datetime ) ) {
-            result = datetime;
-            return true;
-        }
-        if ( isCompact )
-            return false;
-        if ( DateTime.TryParseExact( value, DatePatterns, InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out datetime ) ) {
-            result = datetime;
-            return true;
-        }
-        return false;
-    }
-
-    /// <summary>
-    /// 解析为 Unix 时间戳
-    /// </summary>
-    private static bool TryParseUnixTimestamp( ReadOnlySpan<char> value, out DateTime result ) {
-        result = default;
-        if( value.Length < 10 )
-            return false;
-        if( value.Length > 13 && value[0] != '0' )
-            return false;
-        ulong timestamp = 0;
-        for( int i = 0; i < value.Length; i++ ) {
-            uint digit = (uint)( value[i] - '0' );
-            if( digit > 9 )
-                return false;
-            if( timestamp > (ulong)long.MaxValue / 10 )
-                return false;
-            timestamp = timestamp * 10 + digit;
-        }
-        if( timestamp > long.MaxValue )
-            return false;
-        if( TimestampHelper.TryConvert( (long)timestamp, out var date ) ) {
-            result = date;
-            return true;
-        }
-        return false;
+        return TemporalTextParser.TryParseDateTime<char, T>( value, out result );
     }
 
     /// <summary>
     /// 解析为 DateTimeOffset 类型
     /// </summary>
     private static bool TryParseDateTimeOffset<T>( ReadOnlySpan<char> value, out T result ) {
-        result = default;
-        if ( TryParseDateTimeOffsetCore( value, out DateTimeOffset dateTimeOffset ) ) {
-            result = GenericTypeConverter.FromDateTimeOffset<T>( dateTimeOffset );
-            return true;
-        }
-        return false;
-    }
-
-    /// <summary>
-    /// 解析为 DateTimeOffset 类型核心
-    /// </summary>
-    private static bool TryParseDateTimeOffsetCore( ReadOnlySpan<char> value, out DateTimeOffset result ) {
-        result = default;
-        if ( TryParseUnixTimestamp( value, out DateTime date ) ) {
-            result = new DateTimeOffset( TimeConvert.Normalize( date ) );
-            return true;
-        }
-        bool isCompact = value.Length == 8 || value.Length == 14;
-        if ( isCompact && DateTextParser.TryParseCompact( value, out date ) )
-            return TimeConvert.TryNormalizeLocal( date, out result );
-        if ( DateTextParser.TryParseIsoOffset( value, out date, out TimeSpan offset ) )
-            return TimeConvert.TryNormalizeOffset( date, offset, out result );
-        if ( DateTextParser.IsIsoOffsetStructure( value ) )
-            return false;
-        if ( DateTextParser.TryParseIso( value, out date ) )
-            return TimeConvert.TryNormalizeLocal( date, out result );
-        if ( DateTextParser.IsIsoDateTimeStructure( value ) )
-            return false;
-        if ( DateTextParser.TryParseIsoDate( value, out date ) )
-            return TimeConvert.TryNormalizeLocal( date, out result );
-        if ( DateTextParser.IsIsoDateStructure( value ) )
-            return false;
-        if ( DateTimeOffset.TryParse( value, InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out DateTimeOffset dateTimeOffset ) ) {
-            result = TimeConvert.Normalize( dateTimeOffset );
-            return true;
-        }
-        if ( DateTimeOffset.TryParseExact( value, DatePatterns, InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out dateTimeOffset ) ) {
-            result = TimeConvert.Normalize( dateTimeOffset );
-            return true;
-        }
-        return false;
+        return TemporalTextParser.TryParseDateTimeOffset<char, T>( value, out result );
     }
 
     /// <summary>
     /// 解析为 DateOnly 类型
     /// </summary>
     private static bool TryParseDateOnly<T>( ReadOnlySpan<char> value, out T result ) {
-        result = default;
-        if ( TryParseDateOnlyCore( value, out DateOnly dateOnly ) ) {
-            result = GenericTypeConverter.FromDateOnly<T>( dateOnly );
-            return true;
-        }
-        return false;
-    }
-
-    /// <summary>
-    /// 解析为 DateOnly 类型核心
-    /// </summary>
-    private static bool TryParseDateOnlyCore( ReadOnlySpan<char> value, out DateOnly result ) {
-        result = default;
-        int length = value.Length;
-        if ( ( length == 8 || length == 14 ) && DateTextParser.TryParseCompactDateOnly( value, out result ) )
-            return true;
-        if ( DateTextParser.TryParseIsoDateOnly( value, out result ) )
-            return true;
-        if ( DateTextParser.IsIsoDateStructure( value ) )
-            return false;
-        if ( length == 19 ) {
-            if ( ( value[10] | 0x20 ) == 't' && DateTextParser.TryParseIso( value, out DateTime dateTime ) ) {
-                result = DateOnly.FromDateTime( dateTime );
-                return true;
-            }
-            if ( DateTextParser.IsIsoDateTimeStructure( value ) )
-                return false;
-        }
-        if ( DateOnly.TryParse( value, InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out DateOnly dateOnly ) ) {
-            result = dateOnly;
-            return true;
-        }
-        if ( DateOnly.TryParseExact( value, DatePatterns, InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out dateOnly ) ) {
-            result = dateOnly;
-            return true;
-        }
-        return false;
+        return TemporalTextParser.TryParseDateOnly<char, T>( value, out result );
     }
 
     /// <summary>
     /// 解析为 TimeOnly 类型
     /// </summary>
     private static bool TryParseTimeOnly<T>( ReadOnlySpan<char> value, out T result ) {
-        result = default;
-        if ( TryParseTimeOnlyCore( value, out TimeOnly timeOnly ) ) {
-            result = GenericTypeConverter.FromTimeOnly<T>( timeOnly );
-            return true;
-        }
-        return false;
-    }
-
-    /// <summary>
-    /// 解析为 TimeOnly 类型核心
-    /// </summary>
-    private static bool TryParseTimeOnlyCore( ReadOnlySpan<char> value, out TimeOnly result ) {
-        result = default;
-        int length = value.Length;
-        if ( length == 19 && ( value[10] | 0x20 ) == 't' && DateTextParser.TryParseIso( value, out DateTime dateTime ) ) {
-            result = TimeOnly.FromDateTime( dateTime );
-            return true;
-        }
-        if ( length == 19 && DateTextParser.IsIsoDateTimeStructure( value ) )
-            return false;
-        TimeParseStatus status = TimeTextParser.TryParse( value, out TimeOnly timeOnly );
-        if ( status == TimeParseStatus.Success ) {
-            result = timeOnly;
-            return true;
-        }
-        if ( status == TimeParseStatus.Invalid )
-            return false;
-        if ( TimeOnly.TryParse( value, InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out timeOnly ) ) {
-            result = timeOnly;
-            return true;
-        }
-        return false;
+        return TemporalTextParser.TryParseTimeOnly<char, T>( value, out result );
     }
 
     /// <summary>
     /// 解析为 TimeSpan 类型
     /// </summary>
     private static bool TryParseTimeSpan<T>( ReadOnlySpan<char> value, out T result ) {
-        result = default;
-        if ( TimeSpanParser.TryParse( value, out var timeSpan ) ) {
-            result = GenericTypeConverter.FromTimeSpan<T>( timeSpan );
-            return true;
-        }
-        return false;
+        return TemporalTextParser.TryParseTimeSpan<char, T>( value, out result );
     }
 
     /// <summary>
