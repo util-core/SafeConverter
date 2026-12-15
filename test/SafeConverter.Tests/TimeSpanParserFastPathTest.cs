@@ -237,6 +237,43 @@ public class TimeSpanParserFastPathTest {
     }
 
     /// <summary>
+    /// 测试标准格式与边界输入经各路径与旧实现差分一致
+    /// </summary>
+    [Fact]
+    public void TestTryParse_StandardFormatDifferential() {
+        string[] cases = [
+            "01:30:00", "1:30", "1:2:3", "12:34", "0:0:0", "01:02:03",
+            "10", "-10", "0", "000", "-0",
+            "24:00:00", "25:00:00", "100:00:00", "1.5:30", "01.02:03:04",
+            "1.02:03", "1.02:03:04.1234567", "01:30:00.5", "1:2:3.4",
+            "1:2:3.12345678", "01:30:00.", "1:60:00", "1:00:60",
+            " 01:30:00 ", "\t01:30:00\n", "\u00A001:30:00\u00A0", "01 :30:00",
+            "not-a-duration", "abc", "-", "+10", "- 01:30:00",
+            "10675199.02:48:05.4775807", "10675199.02:48:05.4775808", "10675200",
+            "1.5", "1.", "1:2:3:",
+        ];
+        foreach ( string text in cases )
+            AssertMatchesReference( text );
+    }
+
+    /// <summary>
+    /// 测试标准格式字符集随机差分与旧实现一致
+    /// </summary>
+    [Fact]
+    public void TestTryParse_StandardFormatRandomDifferential() {
+        const string alphabet = "0123456789:-. ";
+        var random = new Random( 20261215 );
+        Span<char> buffer = stackalloc char[16];
+        for ( int i = 0; i < 20_000; i++ ) {
+            int length = random.Next( 1, buffer.Length + 1 );
+            for ( int j = 0; j < length; j++ )
+                buffer[j] = alphabet[random.Next( alphabet.Length )];
+            string text = new string( buffer.Slice( 0, length ) );
+            AssertMatchesReference( text );
+        }
+    }
+
+    /// <summary>
     /// 测试快路径与回退路径不产生托管分配
     /// </summary>
     [Fact]

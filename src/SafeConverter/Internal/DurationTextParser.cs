@@ -24,6 +24,10 @@ internal static class DurationTextParser {
     /// </summary>
     private const uint Zero = (uint)'0';
     /// <summary>
+    /// 标准格式最大文本长度
+    /// </summary>
+    private const int MaxStandardLength = 32;
+    /// <summary>
     /// 固定不变区域文化
     /// </summary>
     private static readonly CultureInfo InvariantCulture = CultureInfo.InvariantCulture;
@@ -47,10 +51,16 @@ internal static class DurationTextParser {
             if( b == (byte)'.' )
                 hasDot = true;
         }
-        if( isAscii && hasDot == false ) {
-            if( TryParseDuration( input, out result ) )
+        if( isAscii ) {
+            if( hasDot == false && TryParseDuration( input, out result ) )
                 return true;
-            return TryParseStandard( input, out result );
+            if( TryParseStandardFast( input, out result ) )
+                return true;
+            if( hasDot == false ) {
+                if( CanBeStandardFallback( input ) == false )
+                    return false;
+                return TryParseStandard( input, out result );
+            }
         }
         return TryParseTranscoded( input, out result );
     }
@@ -66,7 +76,154 @@ internal static class DurationTextParser {
             return false;
         if( TryParseDuration( input, out result ) )
             return true;
+        if( TryParseStandardFast( input, out result ) )
+            return true;
+        if( CanBeStandardFallback( input ) == false )
+            return false;
         return TimeSpan.TryParse( input, InvariantCulture, out result );
+    }
+
+    /// <summary>
+    /// 尝试快速解析标准格式时间跨度,支持 [-]d.hh:mm[:ss[.fffffff]]、[-]hh:mm[:ss[.fffffff]] 与纯天数
+    /// </summary>
+    private static bool TryParseStandardFast<TElement>( ReadOnlySpan<TElement> value, out TimeSpan result )
+        where TElement : unmanaged, INumber<TElement> {
+        result = default;
+        int length = value.Length;
+        if( length == 0 || length > MaxStandardLength )
+            return false;
+        int index = 0;
+        bool negative = false;
+        if( uint.CreateChecked( value[0] ) == (uint)'-' ) {
+            negative = true;
+            index = 1;
+        }
+        if( TryReadComponent( value, ref index, out long firstValue ) == false )
+            return false;
+        if( index == length )
+            return TryBuildStandard( negative, firstValue, 0, 0, 0, 0, out result );
+        uint separator = uint.CreateChecked( value[index] );
+        if( separator == (uint)'.' ) {
+            index++;
+            if( TryReadComponent( value, ref index, out long hours ) == false || hours > 23 )
+                return false;
+            if( index >= length || uint.CreateChecked( value[index] ) != (uint)':' )
+                return false;
+            index++;
+            if( TryReadComponent( value, ref index, out long minutes ) == false || minutes > 59 )
+                return false;
+            long seconds = 0;
+            long fractionTicks = 0;
+            if( index < length && uint.CreateChecked( value[index] ) == (uint)':' ) {
+                index++;
+                if( TryReadComponent( value, ref index, out seconds ) == false || seconds > 59 )
+                    return false;
+                if( index < length && uint.CreateChecked( value[index] ) == (uint)'.' ) {
+                    index++;
+                    if( TryReadFraction( value, ref index, out fractionTicks ) == false )
+                        return false;
+                }
+            }
+            if( index != length )
+                return false;
+            return TryBuildStandard( negative, firstValue, hours, minutes, seconds, fractionTicks, out result );
+        }
+        if( separator != (uint)':' || firstValue > 23 )
+            return false;
+        index++;
+        if( TryReadComponent( value, ref index, out long minute ) == false || minute > 59 )
+            return false;
+        long second = 0;
+        long fraction = 0;
+        if( index < length && uint.CreateChecked( value[index] ) == (uint)':' ) {
+            index++;
+            if( TryReadComponent( value, ref index, out second ) == false || second > 59 )
+                return false;
+            if( index < length && uint.CreateChecked( value[index] ) == (uint)'.' ) {
+                index++;
+                if( TryReadFraction( value, ref index, out fraction ) == false )
+                    return false;
+            }
+        }
+        if( index != length )
+            return false;
+        return TryBuildStandard( negative, 0, firstValue, minute, second, fraction, out result );
+    }
+
+    /// <summary>
+    /// 读取一个十进制整数分量
+    /// </summary>
+    private static bool TryReadComponent<TElement>( ReadOnlySpan<TElement> value, ref int index, out long result )
+        where TElement : unmanaged, INumber<TElement> {
+        result = 0;
+        int start = index;
+        while( index < value.Length ) {
+            uint digit = uint.CreateChecked( value[index] ) - Zero;
+            if( digit > 9 )
+                break;
+            if( result > ( long.MaxValue - digit ) / 10 ) {
+                index = value.Length;
+                return false;
+            }
+            result = result * 10 + (long)digit;
+            index++;
+        }
+        return index > start;
+    }
+
+    /// <summary>
+    /// 读取 1-7 位小数秒并折算为 tick
+    /// </summary>
+    private static bool TryReadFraction<TElement>( ReadOnlySpan<TElement> value, ref int index, out long result )
+        where TElement : unmanaged, INumber<TElement> {
+        result = 0;
+        int digits = 0;
+        while( index < value.Length ) {
+            uint digit = uint.CreateChecked( value[index] ) - Zero;
+            if( digit > 9 || digits >= 7 )
+                return false;
+            result = result * 10 + (long)digit;
+            digits++;
+            index++;
+        }
+        if( digits == 0 )
+            return false;
+        for( int i = digits; i < 7; i++ )
+            result *= 10;
+        return true;
+    }
+
+    /// <summary>
+    /// 校验分量范围并构造时间跨度
+    /// </summary>
+    private static bool TryBuildStandard( bool negative, long days, long hours, long minutes, long seconds, long fractionTicks, out TimeSpan result ) {
+        result = default;
+        if( days > long.MaxValue / TimeSpan.TicksPerDay )
+            return false;
+        long ticks = days * TimeSpan.TicksPerDay;
+        long timeTicks = ( ( hours * 60 + minutes ) * 60 + seconds ) * TimeSpan.TicksPerSecond + fractionTicks;
+        if( ticks > long.MaxValue - timeTicks )
+            return false;
+        ticks += timeTicks;
+        result = new TimeSpan( negative ? -ticks : ticks );
+        return true;
+    }
+
+    /// <summary>
+    /// 快速路径失败后是否仍可能被 BCL 标准解析接受,用于避免对明显非法 ASCII 输入执行转码
+    /// </summary>
+    private static bool CanBeStandardFallback<TElement>( ReadOnlySpan<TElement> value )
+        where TElement : unmanaged, INumber<TElement> {
+        for( int i = 0; i < value.Length; i++ ) {
+            uint c = uint.CreateChecked( value[i] );
+            if( c > 0x7F )
+                return true;
+            if( c - Zero <= 9 || c == (uint)'-' || c == (uint)':' || c == (uint)'.'
+                || c == (uint)' ' || c == (uint)'\t' || c == (uint)'\n' || c == (uint)'\r' || c == (uint)'\f' || c == (uint)'\v' )
+                continue;
+            return false;
+        }
+        return true;
     }
 
     /// <summary>
