@@ -225,7 +225,8 @@ public static class EnumParserApiVerifier {
         Require( EnumParser.TryParse<uint, SampleColor>( (uint)2, out var uintNarrowParsed ) && uintNarrowParsed == SampleColor.Green, "TryParse<TInput,TEnum> uint 窄转换" );
         Require( EnumParser.TryParse<ulong?, SampleULongEnum>( 1UL << 62, out var nullableUlongParsed ) && nullableUlongParsed == SampleULongEnum.Big, "TryParse<TInput,TEnum> ulong?" );
         Require( EnumParser.TryParse<long?, SampleLongEnum>( 1L << 40, out var nullableLongParsed ) && nullableLongParsed == SampleLongEnum.Big, "TryParse<TInput,TEnum> long?" );
-        Require( EnumParser.TryParse<SampleColor, SampleColor>( (SampleColor)9, out var sameTypeParsed ) && sameTypeParsed == (SampleColor)9, "TryParse<TInput,TEnum> 同类型实例透传" );
+        Require( EnumParser.TryParse<SampleColor, SampleColor>( SampleColor.Green, out var sameTypeParsed ) && sameTypeParsed == SampleColor.Green, "TryParse<TInput,TEnum> 同类型已定义实例透传" );
+        Require( EnumParser.TryParse<SampleColor, SampleColor>( (SampleColor)9, out _ ) == false, "TryParse<TInput,TEnum> 同类型未定义值拒绝" );
         Require( EnumParser.TryParse<SampleStatus, SampleColor>( SampleStatus.Succeeded, out var crossEnumParsed ) && crossEnumParsed == SampleColor.Green, "TryParse<TInput,TEnum> 其它枚举实例按值校验" );
         Require( EnumParser.TryParse<bool, SampleColor>( true, out _ ) == false, "TryParse<TInput,TEnum> 不支持的输入类型" );
         Require( EnumParser.TryParse<object, SampleStatus>( (object)"running", out var objectNameParsed ) && objectNameParsed == SampleStatus.Running, "TryParse<TInput,TEnum> object 名称" );

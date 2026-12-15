@@ -120,6 +120,17 @@ public class EnumParserTest {
         Assert.Equal( default( TestColor ), utf8Uncleaned );
     }
 
+    /// <summary>
+    /// 测试解析枚举 - 同类型输入按定义校验,未定义值拒绝且结果置默认
+    /// </summary>
+    [Fact]
+    public void TestTryParse_SameTypeInstanceValidatesDefinition() {
+        Assert.True( EnumParser.TryParse<TestColor, TestColor>( TestColor.Green, out TestColor defined ) );
+        Assert.Equal( TestColor.Green, defined );
+        Assert.False( EnumParser.TryParse<TestColor, TestColor>( (TestColor)999, out TestColor undefined ) );
+        Assert.Equal( default( TestColor ), undefined );
+    }
+
     #endregion
 
     #region TryGetNumericValue
