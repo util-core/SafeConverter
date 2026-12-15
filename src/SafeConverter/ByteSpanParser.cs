@@ -56,7 +56,7 @@ public static class ByteSpanParser {
             return true;
         }
         if( typeof( T ) == typeof( object ) ) {
-            bool success = TryParseObjectCore( input, out object obj );
+            bool success = ObjectTextParser.TryParseObject( input, out object obj );
             result = GenericTypeConverter.To<object, T>( obj );
             return success;
         }
@@ -111,69 +111,13 @@ public static class ByteSpanParser {
     /// </summary>
     public static bool TryParseBool<T>( ReadOnlySpan<byte> value, out T result ) {
         result = default;
-        if ( typeof( T ) != typeof( bool ) && typeof( T ) != typeof( bool? ) )
+        if( typeof( T ) != typeof( bool ) && typeof( T ) != typeof( bool? ) )
             return false;
-        if ( value.Length == 1 ) {
-            if ( value[0] == (byte)'1' ) {
-                result = GenericTypeConverter.FromBool<T>( true );
-                return true;
-            }
-            if ( value[0] == (byte)'0' ) {
-                result = GenericTypeConverter.FromBool<T>( false );
-                return true;
-            }
-            return false;
-        }
-        if ( value.Length == 2 ) {
-            byte c0 = ToLower( value[0] );
-            byte c1 = ToLower( value[1] );
-            if ( c0 == (byte)'n' && c1 == (byte)'o' ) {
-                result = GenericTypeConverter.FromBool<T>( false );
-                return true;
-            }
-            return false;
-        }
-        if ( value.Length == 3 ) {
-            byte c0 = ToLower( value[0] );
-            byte c1 = ToLower( value[1] );
-            byte c2 = ToLower( value[2] );
-            if ( c0 == (byte)'y' && c1 == (byte)'e' && c2 == (byte)'s' ) {
-                result = GenericTypeConverter.FromBool<T>( true );
-                return true;
-            }
-            return false;
-        }
-        if ( value.Length == 4 ) {
-            byte c0 = ToLower( value[0] );
-            byte c1 = ToLower( value[1] );
-            byte c2 = ToLower( value[2] );
-            byte c3 = ToLower( value[3] );
-            if ( c0 == (byte)'t' && c1 == (byte)'r' && c2 == (byte)'u' && c3 == (byte)'e' ) {
-                result = GenericTypeConverter.FromBool<T>( true );
-                return true;
-            }
-            return false;
-        }
-        if ( value.Length == 5 ) {
-            byte c0 = ToLower( value[0] );
-            byte c1 = ToLower( value[1] );
-            byte c2 = ToLower( value[2] );
-            byte c3 = ToLower( value[3] );
-            byte c4 = ToLower( value[4] );
-            if ( c0 == (byte)'f' && c1 == (byte)'a' && c2 == (byte)'l' && c3 == (byte)'s' && c4 == (byte)'e' ) {
-                result = GenericTypeConverter.FromBool<T>( false );
-                return true;
-            }
-            return false;
+        if( NumberTextParser.TryParseBool( value, out bool parsed ) ) {
+            result = GenericTypeConverter.FromBool<T>( parsed );
+            return true;
         }
         return false;
-    }
-
-    /// <summary>
-    /// 转换为小写
-    /// </summary>
-    private static byte ToLower( byte b ) {
-        return (byte)( b | 0x20 );
     }
 
     /// <summary>
@@ -348,29 +292,7 @@ public static class ByteSpanParser {
     /// 解析为 int 类型核心
     /// </summary>
     private static bool TryParseInt32( ReadOnlySpan<byte> value, out int result, bool truncateFraction = true ) {
-        IntParseStatus status = AsciiNumberParser.TryParseInt32( value, truncateFraction, out result );
-        if ( status == IntParseStatus.Success )
-            return true;
-        if ( status == IntParseStatus.Overflow || status == IntParseStatus.Invalid )
-            return false;
-        if ( status == IntParseStatus.Grouped ) {
-            status = AsciiNumberParser.TryParseInt32Grouped( value, truncateFraction, out result );
-            if ( status == IntParseStatus.Success )
-                return true;
-            if ( status == IntParseStatus.Overflow )
-                return false;
-        }
-        if ( Validation.IsHexPrefix( value ) ) {
-            var hexSpan = value.Slice( 2 );
-            return int.TryParse( hexSpan, HexStyle, InvariantCulture, out result );
-        }
-        if ( int.TryParse( value, IntegerStyle, InvariantCulture, out result ) )
-            return true;
-        if ( truncateFraction == false )
-            return false;
-        if ( AsciiNumberParser.TryGetIntegerPart( value, out ReadOnlySpan<byte> intInteger ) == false )
-            return false;
-        return int.TryParse( intInteger, IntegerStyle, InvariantCulture, out result );
+        return NumberTextParser.TryParseInt32( value, truncateFraction, out result );
     }
 
     /// <summary>
@@ -428,29 +350,7 @@ public static class ByteSpanParser {
     /// 解析为 long 类型核心
     /// </summary>
     private static bool TryParseInt64( ReadOnlySpan<byte> value, out long result, bool truncateFraction = true ) {
-        IntParseStatus status = AsciiNumberParser.TryParseInt64( value, truncateFraction, out result );
-        if ( status == IntParseStatus.Success )
-            return true;
-        if ( status == IntParseStatus.Overflow || status == IntParseStatus.Invalid )
-            return false;
-        if ( status == IntParseStatus.Grouped ) {
-            status = AsciiNumberParser.TryParseInt64Grouped( value, truncateFraction, out result );
-            if ( status == IntParseStatus.Success )
-                return true;
-            if ( status == IntParseStatus.Overflow )
-                return false;
-        }
-        if ( Validation.IsHexPrefix( value ) ) {
-            var hexSpan = value.Slice( 2 );
-            return long.TryParse( hexSpan, HexStyle, InvariantCulture, out result );
-        }
-        if ( long.TryParse( value, IntegerStyle, InvariantCulture, out result ) )
-            return true;
-        if ( truncateFraction == false )
-            return false;
-        if ( AsciiNumberParser.TryGetIntegerPart( value, out ReadOnlySpan<byte> longInteger ) == false )
-            return false;
-        return long.TryParse( longInteger, IntegerStyle, InvariantCulture, out result );
+        return NumberTextParser.TryParseInt64( value, truncateFraction, out result );
     }
 
     /// <summary>
@@ -469,29 +369,7 @@ public static class ByteSpanParser {
     /// 解析为 ulong 类型核心
     /// </summary>
     private static bool TryParseULongCore( ReadOnlySpan<byte> value, out ulong result, bool truncateFraction = true ) {
-        IntParseStatus status = AsciiNumberParser.TryParseUInt64( value, truncateFraction, out result );
-        if( status == IntParseStatus.Success )
-            return true;
-        if( status == IntParseStatus.Overflow || status == IntParseStatus.Invalid )
-            return false;
-        if( status == IntParseStatus.Grouped ) {
-            status = AsciiNumberParser.TryParseUInt64Grouped( value, truncateFraction, out result );
-            if( status == IntParseStatus.Success )
-                return true;
-            if( status == IntParseStatus.Overflow )
-                return false;
-        }
-        if( Validation.IsHexPrefix( value ) ) {
-            var hexSpan = value.Slice( 2 );
-            return ulong.TryParse( hexSpan, HexStyle, InvariantCulture, out result );
-        }
-        if( ulong.TryParse( value, IntegerStyle, InvariantCulture, out result ) )
-            return true;
-        if( truncateFraction == false )
-            return false;
-        if( AsciiNumberParser.TryGetIntegerPart( value, out ReadOnlySpan<byte> ulongInteger ) == false )
-            return false;
-        return ulong.TryParse( ulongInteger, IntegerStyle, InvariantCulture, out result );
+        return NumberTextParser.TryParseUInt64( value, truncateFraction, out result );
     }
 
     /// <summary>
@@ -513,8 +391,7 @@ public static class ByteSpanParser {
     /// </summary>
     private static bool TryParseDouble<T>( ReadOnlySpan<byte> value, out T result ) {
         result = default;
-        if ( AsciiNumberParser.TryParseDoubleSimple( value, out double resultValue )
-            || double.TryParse( value, FloatStyle, InvariantCulture, out resultValue ) ) {
+        if( NumberTextParser.TryParseDouble( value, out double resultValue ) ) {
             result = GenericTypeConverter.FromDouble<T>( resultValue );
             return true;
         }
@@ -697,209 +574,10 @@ public static class ByteSpanParser {
     /// </summary>
     public static bool TryParseObject<T>( ReadOnlySpan<byte> value, out T result ) {
         result = default;
-        if ( typeof( T ) != typeof( object ) )
+        if( typeof( T ) != typeof( object ) )
             return false;
-        bool success = TryParseObjectCore( value, out object obj );
+        bool success = ObjectTextParser.TryParseObject( value, out object obj );
         result = GenericTypeConverter.To<object, T>( obj );
         return success;
-    }
-
-    /// <summary>
-    /// 解析为 object 类型核心
-    /// </summary>
-    private static bool TryParseObjectCore( ReadOnlySpan<byte> value, out object result ) {
-        result = null;
-        if ( value.IsEmpty ) {
-            result = string.Empty;
-            return true;
-        }
-        if ( TryParseBool( value, out bool boolValue ) ) {
-            result = boolValue;
-            return true;
-        }
-        if ( IsObjectNumberStart( value[0] ) ) {
-            if ( TryParseInt32( value, out int intValue, false ) ) {
-                result = intValue;
-                return true;
-            }
-            if ( HasFractionOrExponent( value ) == false ) {
-                if ( TryParseInt64( value, out long longValue, false ) ) {
-                    result = longValue;
-                    return true;
-                }
-                if ( TryParseULongCore( value, out ulong ulongValue, false ) ) {
-                    result = ulongValue;
-                    return true;
-                }
-            }
-            if ( CouldBeDouble( value ) && TryParseDouble( value, out double doubleValue ) ) {
-                result = doubleValue;
-                return true;
-            }
-        }
-        else if ( IsSpecialDoubleWord( value ) && TryParseDouble( value, out double specialValue ) ) {
-            result = specialValue;
-            return true;
-        }
-        if ( IsGuidShape( value ) && GuidTextParser.TryParse( value, out Guid guidValue ) ) {
-            result = guidValue;
-            return true;
-        }
-        if ( ContainsDigit( value ) == false ) {
-            result = Encoding.UTF8.GetString( value );
-            return true;
-        }
-        bool isDurationShape = IsDurationShape( value );
-        if ( isDurationShape && TryParseTimeSpan( value, out TimeSpan durationValue ) ) {
-            result = durationValue;
-            return true;
-        }
-        if ( TryParseDateTime( value, out DateTime dateTimeValue ) ) {
-            result = dateTimeValue;
-            return true;
-        }
-        if ( ( isDurationShape || value.IndexOf( (byte)':' ) >= 0 )
-            && TryParseTimeSpan( value, out TimeSpan timeSpanValue ) ) {
-            result = timeSpanValue;
-            return true;
-        }
-        result = Encoding.UTF8.GetString( value );
-        return true;
-    }
-
-    /// <summary>
-    /// 是否为 object 推断的数值起始字符
-    /// </summary>
-    private static bool IsObjectNumberStart( byte value ) {
-        return ( value >= (byte)'0' && value <= (byte)'9' )
-            || value == (byte)'+' || value == (byte)'-'
-            || value == (byte)'.' || value == (byte)','
-            || IsAsciiWhiteSpace( value );
-    }
-
-    /// <summary>
-    /// 是否 ASCII 空白
-    /// </summary>
-    private static bool IsAsciiWhiteSpace( byte value ) {
-        return value == (byte)' ' || value == (byte)'\t' || value == (byte)'\n'
-            || value == (byte)'\r' || value == (byte)'\f' || value == (byte)'\v';
-    }
-
-    /// <summary>
-    /// 是否存在小数点或指数标记(十六进制除外)
-    /// </summary>
-    private static bool HasFractionOrExponent( ReadOnlySpan<byte> value ) {
-        if ( Validation.IsHexPrefix( value ) )
-            return false;
-        return value.IndexOfAny( (byte)'.', (byte)'e', (byte)'E' ) >= 0;
-    }
-
-    /// <summary>
-    /// 是否可能为浮点数,用于跳过日期/时长等明显非数值形状的 BCL 浮点尝试
-    /// </summary>
-    private static bool CouldBeDouble( ReadOnlySpan<byte> value ) {
-        if ( IsSpecialDoubleWord( value ) )
-            return true;
-        int start = 0;
-        int end = value.Length;
-        while ( start < end && IsAsciiWhiteSpace( value[start] ) )
-            start++;
-        while ( end > start && IsAsciiWhiteSpace( value[end - 1] ) )
-            end--;
-        if ( start == end )
-            return false;
-        bool hasDigit = false;
-        for ( int i = start; i < end; i++ ) {
-            byte c = value[i];
-            if ( c >= (byte)'0' && c <= (byte)'9' ) {
-                hasDigit = true;
-                continue;
-            }
-            if ( c == (byte)'.' || c == (byte)',' || c == (byte)'e' || c == (byte)'E' )
-                continue;
-            if ( c == (byte)'+' || c == (byte)'-' ) {
-                if ( i == start || value[i - 1] == (byte)'e' || value[i - 1] == (byte)'E' )
-                    continue;
-                return false;
-            }
-            return false;
-        }
-        return hasDigit;
-    }
-
-    /// <summary>
-    /// 是否为 NaN 或 Infinity(BCL 忽略大小写)
-    /// </summary>
-    private static bool IsSpecialDoubleWord( ReadOnlySpan<byte> value ) {
-        if ( !value.IsEmpty && ( value[0] == (byte)'+' || value[0] == (byte)'-' ) )
-            value = value.Slice( 1 );
-        if ( value.Length == 3 ) {
-            return ToLower( value[0] ) == (byte)'n'
-                && ToLower( value[1] ) == (byte)'a'
-                && ToLower( value[2] ) == (byte)'n';
-        }
-        if ( value.Length == 8 ) {
-            return ToLower( value[0] ) == (byte)'i'
-                && ToLower( value[1] ) == (byte)'n'
-                && ToLower( value[2] ) == (byte)'f'
-                && ToLower( value[3] ) == (byte)'i'
-                && ToLower( value[4] ) == (byte)'n'
-                && ToLower( value[5] ) == (byte)'i'
-                && ToLower( value[6] ) == (byte)'t'
-                && ToLower( value[7] ) == (byte)'y';
-        }
-        return false;
-    }
-
-    /// <summary>
-    /// 是否为 Guid 的可能形状
-    /// </summary>
-    private static bool IsGuidShape( ReadOnlySpan<byte> value ) {
-        int length = value.Length;
-        if ( length == 32 || length == 36 || length == 38 )
-            return true;
-        if ( length == 34 && Validation.IsHexPrefix( value ) )
-            return true;
-        byte first = value[0];
-        if ( first == (byte)'{' || first == (byte)'(' )
-            return true;
-        return IsAsciiWhiteSpace( first ) || IsAsciiWhiteSpace( value[length - 1] );
-    }
-
-    /// <summary>
-    /// 是否包含 ASCII 数字
-    /// </summary>
-    private static bool ContainsDigit( ReadOnlySpan<byte> value ) {
-        for ( int i = 0; i < value.Length; i++ ) {
-            byte c = value[i];
-            if ( c >= (byte)'0' && c <= (byte)'9' )
-                return true;
-        }
-        return false;
-    }
-
-    /// <summary>
-    /// 是否为 d/h/m/s 单位组成的纯时长形状
-    /// </summary>
-    private static bool IsDurationShape( ReadOnlySpan<byte> value ) {
-        bool hasDigit = false;
-        bool hasUnit = false;
-        for ( int i = 0; i < value.Length; i++ ) {
-            byte c = value[i];
-            if ( c >= (byte)'0' && c <= (byte)'9' ) {
-                hasDigit = true;
-                continue;
-            }
-            if ( c == (byte)'.' || c == (byte)'+' || c == (byte)'-' || c == (byte)','
-                || IsAsciiWhiteSpace( c ) )
-                continue;
-            byte lower = ToLower( c );
-            if ( lower == (byte)'d' || lower == (byte)'h' || lower == (byte)'m' || lower == (byte)'s' ) {
-                hasUnit = true;
-                continue;
-            }
-            return false;
-        }
-        return hasDigit && hasUnit;
     }
 }

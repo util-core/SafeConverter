@@ -102,7 +102,7 @@ internal static class AsciiNumberParser {
     /// <param name="value">输入文本</param>
     /// <param name="truncateFraction">是否截断小数部分</param>
     /// <param name="result">解析结果</param>
-    private static IntParseStatus TryParseInt32Core<TElement>( ReadOnlySpan<TElement> value, bool truncateFraction, out int result )
+    internal static IntParseStatus TryParseInt32Core<TElement>( ReadOnlySpan<TElement> value, bool truncateFraction, out int result )
         where TElement : unmanaged, INumber<TElement> {
         result = 0;
         if( value.IsEmpty )
@@ -179,7 +179,7 @@ internal static class AsciiNumberParser {
     /// <param name="value">输入文本</param>
     /// <param name="truncateFraction">是否截断小数部分</param>
     /// <param name="result">解析结果</param>
-    private static IntParseStatus TryParseInt32GroupedCore<TElement>( ReadOnlySpan<TElement> value, bool truncateFraction, out int result )
+    internal static IntParseStatus TryParseInt32GroupedCore<TElement>( ReadOnlySpan<TElement> value, bool truncateFraction, out int result )
         where TElement : unmanaged, INumber<TElement> {
         result = 0;
         if( value.IsEmpty )
@@ -257,7 +257,7 @@ internal static class AsciiNumberParser {
     /// <param name="value">输入文本</param>
     /// <param name="truncateFraction">是否截断小数部分</param>
     /// <param name="result">解析结果</param>
-    private static IntParseStatus TryParseInt64Core<TElement>( ReadOnlySpan<TElement> value, bool truncateFraction, out long result )
+    internal static IntParseStatus TryParseInt64Core<TElement>( ReadOnlySpan<TElement> value, bool truncateFraction, out long result )
         where TElement : unmanaged, INumber<TElement> {
         result = 0;
         if( value.IsEmpty )
@@ -336,7 +336,7 @@ internal static class AsciiNumberParser {
     /// <param name="value">输入文本</param>
     /// <param name="truncateFraction">是否截断小数部分</param>
     /// <param name="result">解析结果</param>
-    private static IntParseStatus TryParseInt64GroupedCore<TElement>( ReadOnlySpan<TElement> value, bool truncateFraction, out long result )
+    internal static IntParseStatus TryParseInt64GroupedCore<TElement>( ReadOnlySpan<TElement> value, bool truncateFraction, out long result )
         where TElement : unmanaged, INumber<TElement> {
         result = 0;
         if( value.IsEmpty )
@@ -905,7 +905,7 @@ internal static class AsciiNumberParser {
     /// <param name="value">输入文本</param>
     /// <param name="truncateFraction">是否截断小数部分</param>
     /// <param name="result">解析结果</param>
-    private static IntParseStatus TryParseUInt64Core<TElement>( ReadOnlySpan<TElement> value, bool truncateFraction, out ulong result )
+    internal static IntParseStatus TryParseUInt64Core<TElement>( ReadOnlySpan<TElement> value, bool truncateFraction, out ulong result )
         where TElement : unmanaged, INumber<TElement> {
         result = 0;
         if( value.IsEmpty )
@@ -990,7 +990,7 @@ internal static class AsciiNumberParser {
     /// <param name="value">输入文本</param>
     /// <param name="truncateFraction">是否截断小数部分</param>
     /// <param name="result">解析结果</param>
-    private static IntParseStatus TryParseUInt64GroupedCore<TElement>( ReadOnlySpan<TElement> value, bool truncateFraction, out ulong result )
+    internal static IntParseStatus TryParseUInt64GroupedCore<TElement>( ReadOnlySpan<TElement> value, bool truncateFraction, out ulong result )
         where TElement : unmanaged, INumber<TElement> {
         result = 0;
         if( value.IsEmpty )

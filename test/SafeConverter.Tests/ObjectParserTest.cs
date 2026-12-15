@@ -164,6 +164,17 @@ public class ObjectParserTest {
     }
 
     /// <summary>
+    /// 测试 object 推断 - Unicode 空白语义按入口元素类型保持
+    /// </summary>
+    [Fact]
+    public void TestInfer_UnicodeWhitespaceSemanticsPreserved() {
+        Assert.Equal( TimeSpan.FromHours( 1 ), ParseChar( "1h\u00A0" ) );
+        object byteValue = ParseByte( "1h\u00A0" );
+        Assert.IsType<string>( byteValue );
+        Assert.Equal( "1h\u00A0", byteValue );
+    }
+
+    /// <summary>
     /// 测试 TryParseObject 错误泛型参数返回 false
     /// </summary>
     [Fact]
