@@ -1700,6 +1700,8 @@ EnumResolverCatalog.Add( typeof( LegacyStatus ), new LegacyStatusResolver() );
 **说明**
 
 - 注册以最后一次为准;`EnumResolvers<T>.Resolver` 会缓存首次解析结果,因此必须在首次解析前完成注册。
+- `Add` 会校验解析器实现的 `IEnumResolver<TEnum>` 与枚举类型一致;不匹配时抛出 `ArgumentException`,且不会覆盖已有注册。
+- 可空枚举解析要求解析器同时实现 `IEnumResolver<TEnum?>`;源生成器会同时实现两者,手工解析器仅实现非可空接口时可空泛型入口返回 `false`。
 - `TryGetInstance` 应在内部做定义校验,或依赖调用方先校验。
 - `IEnumResolver` 的字节入口自行处理 UTF‑8 解码,注意长度上限与分配。
 
@@ -1816,7 +1818,7 @@ GenericTypeConverter.To<DateTime, long>( new DateTime( 2023, 1, 15 ) ); // ticks
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
-- 枚举解析器在编译期生成,运行期无反射、无 `MakeGenericType`、无动态 IL。
+- 枚举解析器在编译期生成,解析路径运行期无反射、无 `MakeGenericType`、无动态 IL;手工注册校验仅检查解析器实现的接口。
 - 生成器产物随包分发,消费项目无需额外引用。
 - `EnumResolverCatalog` 使用 `ConcurrentDictionary` 注册解析器,模块初始化器在程序集加载时完成注册。
 - CI 在 `linux-x64` 上发布并运行 `SafeConverter.AotSmoke`,验证:

@@ -32,6 +32,6 @@ public static class EnumResolvers<T> {
     /// 从目录解析缓存项
     /// </summary>
     private static IEnumResolver<T> Resolve() {
-        return ( IEnumResolver<T> )EnumResolverCatalog.GetResolver( typeof( T ) );
+        return EnumResolverCatalog.GetResolver( typeof( T ) ) as IEnumResolver<T>;
     }
 }

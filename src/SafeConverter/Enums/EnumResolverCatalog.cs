@@ -37,6 +37,8 @@ public static class EnumResolverCatalog {
         if( enumType == null || resolver == null )
             return;
         Type realType = Validate( enumType );
+        if( ImplementsResolver( resolver.GetType(), realType ) == false )
+            throw new ArgumentException( $"{resolver.GetType()} 不是枚举类型 {realType} 的解析器", nameof( resolver ) );
         _resolvers[realType] = resolver;
     }
 
@@ -48,5 +50,18 @@ public static class EnumResolverCatalog {
         if( realType == null )
             throw new ArgumentException( $"{enumType} 不是枚举类型", nameof( enumType ) );
         return realType;
+    }
+
+    /// <summary>
+    /// 判断解析器类型是否实现指定枚举的泛型解析接口
+    /// </summary>
+    private static bool ImplementsResolver( Type resolverType, Type enumType ) {
+        foreach( Type interfaceType in resolverType.GetInterfaces() ) {
+            if( interfaceType.IsGenericType
+                && interfaceType.GetGenericTypeDefinition() == typeof( IEnumResolver<> )
+                && interfaceType.GetGenericArguments()[0] == enumType )
+                return true;
+        }
+        return false;
     }
 }

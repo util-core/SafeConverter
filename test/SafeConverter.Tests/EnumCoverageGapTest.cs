@@ -204,6 +204,34 @@ public class EnumCoverageGapTest {
         Assert.Null( EnumResolvers<int>.Resolver );
     }
 
+    /// <summary>
+    /// 测试解析器目录 - 解析器泛型类型与枚举不匹配时拒绝注册且保留已有解析器
+    /// </summary>
+    [Fact]
+    public void Catalog_Add_ResolverTypeMismatch_Throws() {
+        IEnumResolver mismatched = EnumResolvers<TestColor>.Resolver;
+        IEnumResolver original = EnumResolverCatalog.GetResolver( typeof( TestFlags ) );
+
+        Assert.Throws<ArgumentException>( () => EnumResolverCatalog.Add( typeof( TestFlags ), mismatched ) );
+        Assert.Same( original, EnumResolverCatalog.GetResolver( typeof( TestFlags ) ) );
+        Assert.True( EnumParser.TryParse<TestFlags>( "A, B".AsSpan(), out TestFlags flags ) );
+        Assert.Equal( TestFlags.A | TestFlags.B, flags );
+    }
+
+    /// <summary>
+    /// 测试解析器入口 - 仅实现非可空接口的手工解析器用于可空枚举时返回 null 且 TryParse 不抛异常
+    /// </summary>
+    [Fact]
+    public void EnumResolvers_NullableCustomResolver_ReturnsNullWithoutThrowing() {
+        EnumResolverCatalog.Add( typeof( CatalogHiddenColor ), new CatalogHiddenColorResolver() );
+
+        Assert.True( EnumParser.TryParse<CatalogHiddenColor>( 1, out CatalogHiddenColor defined ) );
+        Assert.Equal( CatalogHiddenColor.A, defined );
+        Assert.Null( EnumResolvers<CatalogHiddenColor?>.Resolver );
+        Assert.False( EnumParser.TryParse<CatalogHiddenColor?>( "A".AsSpan(), out CatalogHiddenColor? nullable ) );
+        Assert.Null( nullable );
+    }
+
     #endregion
 
     #region Type 入口守卫
@@ -309,4 +337,81 @@ public class EnumCoverageGapTest {
     }
 
     #endregion
+}
+
+/// <summary>
+/// 仅用于手工注册测试的文件局部枚举,源生成器不收集
+/// </summary>
+file enum CatalogHiddenColor {
+    A = 1,
+    B = 2
+}
+
+/// <summary>
+/// 仅实现非可空接口的手工解析器
+/// </summary>
+file sealed class CatalogHiddenColorResolver : IEnumResolver<CatalogHiddenColor> {
+
+    /// <summary>
+    /// 解析枚举值
+    /// </summary>
+    public bool TryParseValue( ReadOnlySpan<char> input, out Int128 value ) {
+        if( input.Length == 1 && input[0] == 'A' ) {
+            value = 1;
+            return true;
+        }
+        value = 0;
+        return false;
+    }
+
+    /// <summary>
+    /// 解析枚举值
+    /// </summary>
+    public bool TryParseValue( ReadOnlySpan<byte> input, out Int128 value ) {
+        if( input.Length == 1 && input[0] == (byte)'A' ) {
+            value = 1;
+            return true;
+        }
+        value = 0;
+        return false;
+    }
+
+    /// <summary>
+    /// 判断枚举值是否定义
+    /// </summary>
+    public bool IsDefined( Int128 value ) => value == 1 || value == 2;
+
+    /// <summary>
+    /// 获取枚举名称
+    /// </summary>
+    public bool TryGetName( Int128 value, out string name ) {
+        name = value == 1 ? "A" : value == 2 ? "B" : null;
+        return name != null;
+    }
+
+    /// <summary>
+    /// 获取枚举描述
+    /// </summary>
+    public bool TryGetDescription( Int128 value, out string description ) {
+        description = null;
+        return false;
+    }
+
+    /// <summary>
+    /// 获取枚举项列表
+    /// </summary>
+    public IReadOnlyList<EnumItem> GetItems() => Array.Empty<EnumItem>();
+
+    /// <summary>
+    /// 获取枚举值
+    /// </summary>
+    public Int128? GetValue( CatalogHiddenColor input ) => (int)input;
+
+    /// <summary>
+    /// 获取枚举实例
+    /// </summary>
+    public bool TryGetInstance( Int128 value, out CatalogHiddenColor result ) {
+        result = (CatalogHiddenColor)(int)value;
+        return IsDefined( value );
+    }
 }
