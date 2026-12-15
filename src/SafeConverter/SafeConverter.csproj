@@ -22,7 +22,7 @@
 	<ItemGroup>
 		<ProjectReference Include="..\SafeConverter.Generators\SafeConverter.Generators.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" AdditionalProperties="PublishAot=false" />
 		<None Include="..\SafeConverter.Generators\bin\$(Configuration)\netstandard2.0\SafeConverter.Generators.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
-		<None Include="..\..\README.md" Pack="true" PackagePath="" />
+		<None Include="..\..\README.md" Pack="true" PackagePath="" Visible="false" />
 	</ItemGroup>
 
 	<ItemGroup>
