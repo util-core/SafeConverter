@@ -178,9 +178,9 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 ### 文本类型转换
 
 - 文本类型转换使用 BCL `xx.TryParse`、`Convert.ToXXX` 与本库 `ByteSpanParser`、`CharSpanParser` 进行性能比较
-- 非法、溢出等失败用例同时列出 `Parse + catch` 异常路径的耗时与分配。
+- 非法、溢出等失败用例同时列出目标类型对应 BCL 类（如 `int.Parse`、`TimeOnly.Parse`）的 `Parse + catch` 异常路径耗时与分配。
 
-| 目标 | 用例 | xx.TryParse | Convert.ToXXX | Parse + catch | CharSpanParser | ByteSpanParser |
+| 目标 | 用例 | xx.TryParse | Convert.ToXXX | xx.Parse + catch | CharSpanParser | ByteSpanParser |
 |---|---|---:|---:|---:|---:|---|
 | `int` | `123456789` | 7.45 ns | 7.48 ns | — | 7.18 ns | 7.63 ns |
 | `int` | `-123456789` | 8.35 ns | 7.70 ns | — | 7.02 ns | 8.14 ns |
