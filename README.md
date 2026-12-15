@@ -16,8 +16,8 @@ SafeConverter 是一个 .Net 高性能类型转换库。
   - [ReadOnlySpan 支持](#readonlyspan-支持)
 - [性能测试](#性能测试)
   - [测试环境](#测试环境)
-  - [字符串解析](#字符串解析)
-  - [泛型与装箱](#泛型与装箱)
+  - [文本类型转换](#文本类型转换)
+  - [基础类型转换](#基础类型转换)
   - [枚举](#枚举)
   - [二进制](#二进制)
   - [失败路径](#失败路径)
@@ -178,9 +178,9 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 - BenchmarkDotNet 0.15.8。
 - Windows 11 (10.0.26300),Intel Core Ultra 7 270K Plus 3.70GHz,.NET 10.0.15 RyuJIT x86‑64‑v3,SDK 11.0.100。
 
-### 字符串解析
+### 文本类型转换
 
-- 字符串解析使用 BCL `xx.TryParse`、`Convert.ToXXX` 与本库 `ByteSpanParser`、`CharSpanParser` 进行性能比较,
+- 文本类型转换使用 BCL `xx.TryParse`、`Convert.ToXXX` 与本库 `ByteSpanParser`、`CharSpanParser` 进行性能比较,
 
 | 目标 | 用例 | xx.TryParse | Convert.ToXXX | CharSpanParser | ByteSpanParser |
 |---|---|---:|---:|---:|---|
@@ -232,25 +232,14 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `TimeOnly` | `12:34:56 PM` | 73.26 ns | — | 81.24 ns | 81.19 ns |
 | `TimeSpan` | `1h30m` | 109.32 ns / 424 B | — | 9.85 ns | 10.56 ns |
 | `TimeSpan` | `10s` | 145.97 ns / 424 B | — | 8.70 ns | 8.67 ns |
-| `TimeSpan` | `01:30:00` | 52.90 ns | — | 63.06 ns | 63.87 ns |
-| `TimeSpan` | `not-a-duration` | 15.46 ns | — | 16.86 ns | 19.13 ns |
+| `TimeSpan` | `01:30:00` | 52.90 ns | — | 13.66 ns | 16.04 ns |
+| `TimeSpan` | `not-a-duration` | 15.46 ns | — | 3.85 ns | 8.55 ns |
 | `Guid` | `0f8fad5b-d9cb-469f-a165-70867728950e` | 20.66 ns | — | 13.15 ns | 13.82 ns |
 | `Guid` | `0f8fad5bd9cb469fa16570867728950e` | 18.85 ns | — | 13.31 ns | 14.12 ns |
 | `Guid` | `0x0f8fad5bd9cb469fa16570867728950e` | 1.49 ns | — | 12.99 ns | 14.09 ns |
 | `Guid` | `Guid.ToString("X")` | 97.16 ns | — | 103.97 ns | 113.16 ns |
 
-**结论**
-
-- 纯数字、符号、千分位、单小数点截断进入快路径,常见整数成功路径约为同轮 BCL 的 0.23‑0.33x。
-- 失败输入在扫描阶段早退,`invalid`、`overflow`、`underflow`、`multidot`、`suffix` 通常为 2‑10 ns,不再走完 BCL 回退链。
-- 十六进制与 BCL 基本持平;BCL 在 `long`/`ulong` 上已高度优化,本库不主张额外收益。
-- 浮点简单十进制约 0.32‑0.41x BCL;指数、`NaN`、`Infinity` 回退 BCL,比 BCL 多一次探测(约 1.2‑1.3x)。
-- `decimal` 常规输入约 0.44‑0.59x BCL,29 位上限与 28 位小数仍覆盖在快路径内。
-- 固定格式日期时间显著快于 BCL;紧凑日期与 Unix 时间戳是 BCL 不支持的语义,表中比值只作量级参考。
-- 名称日期、AM/PM、8 位以上小数秒、标准 `TimeSpan` 格式与 `Guid` 的 `x` 格式继续走 BCL,本库只多出清洗与分派成本,约为 1.0‑1.14x。
-- 全部文本用例的本库入口均为 `0 B` 分配。
-
-### 泛型与装箱
+### 基础类型转换
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
