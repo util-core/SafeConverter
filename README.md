@@ -14,18 +14,15 @@ SafeConverter 是一个 .Net 高性能类型转换库。
   - [转换失败不抛异常](#转换失败不抛异常)
   - [高性能](#高性能)
   - [ReadOnlySpan 支持](#readonlyspan-支持)
+- [环境要求](#环境要求)
+- [安装](#安装)
+  - [安装 NuGet 包](#安装-nuget-包)
+    - [NuGet 依赖](#nuget-依赖)
 - [性能测试](#性能测试)
   - [测试环境](#测试环境)
   - [文本类型转换](#文本类型转换)
   - [基础类型转换](#基础类型转换)
-  - [枚举](#枚举)
-- [环境要求](#环境要求)
-- [安装与配置](#安装与配置)
-  - [安装 NuGet 包](#安装-nuget-包)
-    - [NuGet 依赖](#nuget-依赖)
-  - [源生成器集成](#源生成器集成)
-  - [时间归一化配置( 可选 )](#时间归一化配置-可选-)
-  - [枚举解析器配置( 可选 )](#枚举解析器配置-可选-)
+  - [枚举类型转换](#枚举类型转换)
 - [入门](#入门)
 - [最佳实践](#最佳实践)
 - [开发指南](#开发指南)
@@ -50,12 +47,6 @@ SafeConverter 是一个 .Net 高性能类型转换库。
     - [Guid 文本](#guid-文本)
     - [char 文本](#char-文本)
     - [string、byte\[\] 与 object](#stringbyte-与-object)
-  - [二进制转换](#二进制转换)
-    - [读取](#读取)
-    - [OrNull 读取](#ornull-读取)
-    - [写入](#写入)
-    - [端序与布局](#端序与布局)
-    - [十六进制](#十六进制)
   - [枚举解析](#枚举解析)
     - [源生成器](#源生成器)
     - [EnumParser](#enumparser)
@@ -72,6 +63,9 @@ SafeConverter 是一个 .Net 高性能类型转换库。
 - [说明](#说明)
 - [作者](#作者)
 - [许可](#许可)
+- [待整理](#待整理)
+  - [时间归一化配置( 可选 )](#时间归一化配置-可选-)
+  - [枚举解析器配置( 可选 )](#枚举解析器配置-可选-)
 
 ## 背景
 
@@ -168,6 +162,31 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 ### ReadOnlySpan 支持
 
 支持 `ReadOnlySpan<byte>` 与 `ReadOnlySpan<char>` 类型参数.
+
+## 环境要求
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+- 目标框架: .NET 8.0 及以上。
+
+## 安装
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+### 安装 NuGet 包
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+```bash
+dotnet add package SafeConverter
+```
+
+#### NuGet 依赖
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+- `TypeMetadata`:提供 `TypeMeta<T>` 的类型缓存,供枚举判断与可空解包使用。
+- `SafeConverter.Generators` 源生成器编译期内嵌进 `SafeConverter` 包,随包分发,无需单独安装。
 
 ## 性能测试
 
@@ -292,7 +311,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `object` | `123456789.9`(decimal) | 4.76 ns | 4.73 ns | 0.992x |
 | `object` | `ProbeColor.Green` | 3.99 ns / 24 B | 6.49 ns | 1.63x |
 | `object` | `15 CD 5B 07`(byte[]) | 5,482.96 ns / 960 B | 2.13 ns | 0.00039x |
-| `object` | `null` | 0.746 ns | 0.757 ns | 1.01x |
 | `object` | `new object()` | 5,512.15 ns / 960 B | 1.71 ns | 0.00031x |
 
 **TryToBytes**
@@ -319,7 +337,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `object` | `123456789.9`(decimal) | 2.04 ns | 2.41 ns | 1.18x |
 | `object` | `ProbeColor.Green` | 3.96 ns / 24 B | 3.30 ns | 0.833x |
 | `object` | `15 CD 5B 07`(byte[]) | 5,534.91 ns / 960 B | 1.29 ns | 0.00023x |
-| `object` | `null` | 0.519 ns | 0.748 ns | 1.44x |
 | `object` | `new object()` | 5,528.69 ns / 960 B | 3.10 ns | 0.00056x |
 
 **TryToByte**
@@ -334,7 +351,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `object` | `123456789.9`(decimal) | 1,323.66 ns / 488 B | 3.20 ns | 0.0024x |
 | `object` | `ProbeColor.Green` | 3.88 ns / 24 B | 7.11 ns | 1.83x |
 | `object` | `15 CD 5B 07`(byte[]) | 5,585.39 ns / 960 B | 1.48 ns | 0.00026x |
-| `object` | `null` | 0.939 ns | 0.726 ns | 0.773x |
 | `object` | `new object()` | 5,521.27 ns / 960 B | 2.85 ns | 0.00052x |
 
 **TryToChar**
@@ -349,7 +365,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `object` | `123456789.9`(decimal) | 1,162.28 ns / 424 B | 0.546 ns | 0.00047x |
 | `object` | `ProbeColor.Green` | 4.01 ns / 24 B | 0.555 ns | 0.138x |
 | `object` | `15 CD 5B 07`(byte[]) | 5,594.61 ns / 960 B | 0.748 ns | 0.00013x |
-| `object` | `null` | 0.951 ns | 0.350 ns | 0.368x |
 | `object` | `new object()` | 5,551.13 ns / 960 B | 0.550 ns | 0.000099x |
 
 **TryToDateOnly**
@@ -364,7 +379,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `object` | `123456789.9`(decimal) | 0.735 ns | 1.47 ns | 2.00x |
 | `object` | `ProbeColor.Green` | 0.732 ns | 1.49 ns | 2.04x |
 | `object` | `15 CD 5B 07`(byte[]) | 0.746 ns | 1.51 ns | 2.02x |
-| `object` | `null` | 0.536 ns | 0.747 ns | 1.39x |
 | `object` | `new object()` | 0.735 ns | 1.49 ns | 2.02x |
 
 **TryToDateTime**
@@ -379,7 +393,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `object` | `123456789.9`(decimal) | 1,427.75 ns / 600 B | 1.65 ns | 0.0012x |
 | `object` | `ProbeColor.Green` | 1,398.85 ns / 592 B | 5.13 ns | 0.0037x |
 | `object` | `15 CD 5B 07`(byte[]) | 5,723.56 ns / 960 B | 2.02 ns | 0.00035x |
-| `object` | `null` | 0.750 ns | 0.543 ns | 0.725x |
 | `object` | `new object()` | 5,719.21 ns / 960 B | 1.33 ns | 0.00023x |
 
 **TryToDateTimeOffset**
@@ -394,7 +407,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `object` | `123456789.9`(decimal) | 0.673 ns | 0.750 ns | 1.11x |
 | `object` | `ProbeColor.Green` | 0.453 ns | 0.735 ns | 1.62x |
 | `object` | `15 CD 5B 07`(byte[]) | 0.438 ns | 0.754 ns | 1.72x |
-| `object` | `null` | 1.01 ns | 0.345 ns | 0.340x |
 | `object` | `new object()` | 0.442 ns | 0.766 ns | 1.73x |
 
 **TryToDecimal**
@@ -409,7 +421,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `object` | `123456789.9`(decimal) | 0.746 ns | 0.929 ns | 1.25x |
 | `object` | `ProbeColor.Green` | 2.95 ns / 24 B | 4.17 ns | 1.41x |
 | `object` | `15 CD 5B 07`(byte[]) | 5,872.13 ns / 960 B | 3.20 ns | 0.00055x |
-| `object` | `null` | 0.775 ns | 0.536 ns | 0.692x |
 | `object` | `new object()` | 5,823.05 ns / 960 B | 1.91 ns | 0.00033x |
 
 **TryToDouble**
@@ -424,7 +435,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `object` | `123456789.9`(decimal) | 1.01 ns | 1.63 ns | 1.61x |
 | `object` | `ProbeColor.Green` | 3.97 ns / 24 B | 4.27 ns | 1.07x |
 | `object` | `15 CD 5B 07`(byte[]) | 5,565.01 ns / 960 B | 2.13 ns | 0.00038x |
-| `object` | `null` | 0.613 ns | 0.548 ns | 0.894x |
 | `object` | `new object()` | 5,544.76 ns / 960 B | 1.89 ns | 0.00034x |
 
 **TryToGuid**
@@ -439,7 +449,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `object` | `123456789.9`(decimal) | 0.344 ns | 6.16 ns | 17.9x |
 | `object` | `ProbeColor.Green` | 0.456 ns | 5.14 ns | 11.3x |
 | `object` | `15 CD 5B 07`(byte[]) | 1,041.28 ns / 456 B | 5.65 ns | 0.0054x |
-| `object` | `null` | 1.11 ns | 0.725 ns | 0.654x |
 | `object` | `new object()` | 0.352 ns | 6.16 ns | 17.5x |
 
 **TryToInt16**
@@ -454,7 +463,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `object` | `123456789.9`(decimal) | 1,322.58 ns / 488 B | 5.66 ns | 0.0043x |
 | `object` | `ProbeColor.Green` | 4.32 ns / 24 B | 13.84 ns | 3.20x |
 | `object` | `15 CD 5B 07`(byte[]) | 5,533.77 ns / 960 B | 4.44 ns | 0.00080x |
-| `object` | `null` | 0.715 ns | 0.734 ns | 1.03x |
 | `object` | `new object()` | 5,539.43 ns / 960 B | 3.82 ns | 0.00069x |
 
 **TryToInt64**
@@ -469,18 +477,17 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `object` | `123456789.9`(decimal) | 4.20 ns | 6.08 ns | 1.45x |
 | `object` | `ProbeColor.Green` | 4.04 ns / 24 B | 4.01 ns | 0.991x |
 | `object` | `15 CD 5B 07`(byte[]) | 5,639.78 ns / 960 B | 2.10 ns | 0.00037x |
-| `object` | `null` | 0.949 ns | 0.724 ns | 0.763x |
 | `object` | `new object()` | 5,566.12 ns / 960 B | 1.93 ns | 0.00035x |
 
 **TryToList**
 
-| 数据类型 | 用例值 | String / Int32 | SafeConvert | 比例 |
-|---|---|---:|---:|---:|
-| `string` | `123456789` | 29.00 ns / 96 B | 10.04 ns / 64 B | 0.346x |
-| `string` | `abc` | 16.07 ns / 96 B | 3.34 ns | 0.208x |
-| `string` | `1,2,3` | 51.11 ns / 196 B | 14.85 ns / 72 B | 0.291x |
-| `string` | `1, abc, 3` | 49.23 ns / 208 B | 21.03 ns / 72 B | 0.427x |
-| `string` | ` 1, 2, 3, 4` | 66.43 ns / 256 B | 25.84 ns / 72 B | 0.389x |
+| 数据类型 | 用例值 | SafeConvert |
+|---|---|---:|
+| `string` | `123456789` | 10.04 ns / 64 B |
+| `string` | `abc` | 3.34 ns |
+| `string` | `1,2,3` | 14.85 ns / 72 B |
+| `string` | `1, abc, 3` | 21.03 ns / 72 B |
+| `string` | ` 1, 2, 3, 4` | 25.84 ns / 72 B |
 
 **TryToSByte**
 
@@ -494,7 +501,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `object` | `123456789.9`(decimal) | 1,324.12 ns / 488 B | 5.77 ns | 0.0044x |
 | `object` | `ProbeColor.Green` | 4.41 ns / 24 B | 11.12 ns | 2.52x |
 | `object` | `15 CD 5B 07`(byte[]) | 5,545.54 ns / 960 B | 4.32 ns | 0.00078x |
-| `object` | `null` | 0.194 ns | 0.734 ns | 3.79x |
 | `object` | `new object()` | 5,534.07 ns / 960 B | 3.71 ns | 0.00067x |
 
 **TryToSingle**
@@ -509,7 +515,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `object` | `123456789.9`(decimal) | 1.14 ns | 1.74 ns | 1.52x |
 | `object` | `ProbeColor.Green` | 4.20 ns / 24 B | 3.70 ns | 0.881x |
 | `object` | `15 CD 5B 07`(byte[]) | 5,536.83 ns / 960 B | 2.35 ns | 0.00043x |
-| `object` | `null` | 0.627 ns | 0.718 ns | 1.14x |
 | `object` | `new object()` | 5,487.72 ns / 960 B | 1.97 ns | 0.00036x |
 
 **TryToTimeOnly**
@@ -524,7 +529,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `object` | `123456789.9`(decimal) | 0.946 ns | 1.69 ns | 1.78x |
 | `object` | `ProbeColor.Green` | 0.943 ns | 1.68 ns | 1.79x |
 | `object` | `15 CD 5B 07`(byte[]) | 0.940 ns | 1.60 ns | 1.70x |
-| `object` | `null` | 0.548 ns | 0.730 ns | 1.33x |
 | `object` | `new object()` | 0.940 ns | 1.67 ns | 1.77x |
 
 **TryToTimeSpan**
@@ -539,7 +543,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `object` | `123456789.9`(decimal) | 1.35 ns | 1.68 ns | 1.24x |
 | `object` | `ProbeColor.Green` | 4.82 ns / 24 B | 1.69 ns | 0.351x |
 | `object` | `15 CD 5B 07`(byte[]) | 959.11 ns / 328 B | 1.99 ns | 0.0021x |
-| `object` | `null` | 1.86 ns | 1.47 ns | 0.791x |
 | `object` | `new object()` | 1.35 ns | 1.69 ns | 1.26x |
 
 **TryToUInt16**
@@ -554,7 +557,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `object` | `123456789.9`(decimal) | 1,418.51 ns / 488 B | 6.23 ns | 0.0044x |
 | `object` | `ProbeColor.Green` | 4.06 ns / 24 B | 10.81 ns | 2.66x |
 | `object` | `15 CD 5B 07`(byte[]) | 5,545.23 ns / 960 B | 5.13 ns | 0.00093x |
-| `object` | `null` | 0.951 ns | 0.734 ns | 0.772x |
 | `object` | `new object()` | 5,501.59 ns / 960 B | 3.56 ns | 0.00065x |
 
 **TryToUInt32**
@@ -569,7 +571,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `object` | `123456789.9`(decimal) | 5.05 ns | 5.43 ns | 1.07x |
 | `object` | `ProbeColor.Green` | 3.95 ns / 24 B | 4.32 ns | 1.09x |
 | `object` | `15 CD 5B 07`(byte[]) | 5,570.37 ns / 960 B | 2.18 ns | 0.00039x |
-| `object` | `null` | 0.531 ns | 0.360 ns | 0.678x |
 | `object` | `new object()` | 5,506.95 ns / 960 B | 1.81 ns | 0.00033x |
 
 **TryToUInt64**
@@ -584,157 +585,40 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `object` | `123456789.9`(decimal) | 4.64 ns | 6.68 ns | 1.44x |
 | `object` | `ProbeColor.Green` | 4.37 ns / 24 B | 4.24 ns | 0.971x |
 | `object` | `15 CD 5B 07`(byte[]) | 5,588.01 ns / 960 B | 2.19 ns | 0.00039x |
-| `object` | `null` | 0.937 ns | 0.354 ns | 0.378x |
 | `object` | `new object()` | 5,537.63 ns / 960 B | 1.85 ns | 0.00033x |
 
-### 枚举
+### 枚举类型转换
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
-被测枚举为 20 成员订单状态枚举,全部成员带 `[Description]`;第一列为 3 轮独立运行的逐基准中位数。
+- 枚举类型转换使用 Enum 转换操作与本库 EnumParser 进行性能比较。
+- 被测枚举包含 20 个成员。
+- 全部成员带 `[Description]`。
+- `首`/`末`指声明顺序第 1 个成员 `New` 与第 20 个成员 `Closed`。
 
-| 入口 | 输入 | 位置 | 本库 | BCL 基线 | BCL | 对比 |
-|---|---|---|---:|---|---:|---|
-| `TryParse(char span)` | 名称 | 首 | 1.89 ns | `Enum.Parse<T>(span,true)` | 7.46 ns | 快 3.9x |
-| `TryParse(char span)` | 名称 | 末 | 3.13 ns | `Enum.Parse<T>(span,true)` | 34.25 ns | 快 10.9x |
-| `TryParse(char span)` | 数值文本 | 首 | 3.42 ns | `Enum.Parse<T>(span,true)` | 3.87 ns | 快 1.1x |
-| `TryParse(char span)` | 数值文本 | 末 | 3.70 ns | `Enum.Parse<T>(span,true)` | 2.81 ns | 慢 1.3x |
-| `TryParseFromObject` | 装箱名称 | 首 | 2.42 ns | `Enum.Parse(Type,string,true)` | 8.18 ns / 24 B | 快 3.4x |
-| `TryParseFromObject` | 装箱名称 | 末 | 3.54 ns | `Enum.Parse(Type,string,true)` | 21.24 ns / 24 B | 快 6.0x |
-| `IsDefined(int)` | 整数值 | 首 | 0.26 ns | `Enum.IsDefined<T>` | 0.93 ns | 快 3.6x |
-| `IsDefined(char span)` | 名称 | 首 | 1.88 ns | `Enum.IsDefined(Type,object)` | 3.17 ns | 快 1.7x |
-| `TryGetValue(string)` | 名称→int | 首 | 2.08 ns | `Enum.TryParse<T>` + cast | 7.57 ns | 快 3.6x |
-| `GetItems<TEnum>()` | — | — | 0.36 ns | `Enum.GetValues<T>` | 9.49 ns / 104 B | 快 26.4x |
-| `GetItems<TEnum>()` | — | — | 0.36 ns | `Enum.GetNames<T>` | 12.02 ns / 184 B | 快 33.4x |
-
-无 BCL 对应入口的参考读数:
-
-| 入口 | 输入 | 首成员 | 末成员 |
-|---|---:|---:|---:|
-| `TryParse(byte span)` | 名称 UTF‑8 | 2.41 ns | 4.22 ns |
-| `TryParse(byte span)` | 数值 UTF‑8 | 2.42 ns | 2.63 ns |
-| `TryParse(int)` | 整数值 | 0.61 ns | 0.61 ns |
-| `TryGetNumericValue(instance)` | 枚举实例 | 0.06 ns | 0.07 ns |
-| `TryGetDescription(instance)` | 枚举实例 | 0.95 ns | 1.11 ns |
-
-**结论**
-
-- 名称解析全面领先 BCL,且成员越靠后优势越大:首成员快 3.9x,末成员快 10.9x;BCL 的名称表查找随表位置从 7.46 ns 涨到 34.25 ns,本库仅从 1.89 ns 涨到 3.13 ns。
-- 数值文本解析与 BCL 基本持平:首成员 1.1x,末成员慢 1.3x(绝对差约 0.9 ns),这是保留“名称/数值双形态”语义的代价。
-- 数值/实例入口进入亚纳秒级:`TryParse(int)` 0.61 ns,`TryGetNumericValue(instance)` 0.06 ns。
-- `GetItems` 是最大收益点:比 `Enum.GetValues` 快 26.4x、比 `Enum.GetNames` 快 33.4x,且从每次分配 104/184 B 变为绝对零分配。
-- `EnumParser` 全部 51 个自有 API 基准每次调用 `0 B`;每个枚举首次使用有一次性的静态表/字符串初始化分配,预热期吸收。
-
-## 环境要求
-
-<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
-
-- 目标框架:`net8.0` 与 `net10.0`;消费项目需面向 .NET 8 及以上。
-- 构建 SDK:项目 `global.json` 固定 `10.0.100`,允许向前滚动到更高主版本。
-- 源生成器随 NuGet 包分发,位于 `analyzers/dotnet/cs`,无需额外安装或配置。
-- 原生 AOT 与裁剪兼容;CI 会发布并运行 AOT 冒烟程序。
-- 库自身关闭可空引用类型(NRT),不影响消费项目的 NRT 设置。
-- 时间归一化依赖运行环境的 `TimeZoneInfo.Local`;跨时区行为见[时间转换](#时间转换)。
-
-## 安装与配置
-
-<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
-
-### 安装 NuGet 包
-
-<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
-
-```bash
-dotnet add package SafeConverter
-```
-
-#### NuGet 依赖
-
-<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
-
-- `TypeMetadata` 1.0.3:提供 `TypeMeta<T>` 的类型缓存,供枚举判断与可空解包使用。
-- `SafeConverter.Generators` 源生成器编译期内嵌进 `SafeConverter` 包,随包分发,无需单独安装。
-- 发布产物包含 README;同时生成 `.snupkg` 符号包。目标框架 `net8.0`、`net10.0` 各一份程序集。
-
-### 源生成器集成
-
-<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
-
-安装包后无需任何配置。源生成器会自动:
-
-- 收集当前编译单元内所有可访问的枚举(含嵌套类型中的枚举)。
-- 收集当前类型成员使用的外部 public 枚举。
-- 收集标记了 `[EnumParse]` 的方法在调用点传入的类型实参中的枚举。
-- 调用点扫描只处理带泛型类型实参的调用与名称以 `Try` 开头的调用,其它调用点不触发语义查询,以减少编译期开销; 推断泛型且名称不以 `Try` 开头的自定义入口,请在调用点显式写出类型实参。
-- 为每个枚举生成 `IEnumResolver<TEnum>` 实现与模块初始化器,自动注册到 `EnumResolverCatalog`。
-
-生成产物位于 `SafeConverter.Internal.Generated` 命名空间,为 `internal` 类型,不污染消费方的公开 API。
-
-当枚举来自其他程序集且没有出现在当前类型成员中时,在调用点使用泛型实参即可触发收集:
-
-```csharp
-// SafeConvert 与 EnumParser 的泛型入口本身标记了 [EnumParse]
-SafeConvert.TryTo<ExternalStatus>( "Active", out ExternalStatus status );
-```
-
-### 时间归一化配置( 可选 )
-
-<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
-
-默认按本地时间归一化。需要统一使用 UTC 时,在启动阶段配置一次:
-
-```csharp
-SafeConverter.TimeConvert.IsUseUtc = true;
-```
-
-- `IsUseUtc` 是全局静态属性,影响所有日期时间解析与 `TimeConvert.Normalize`。
-- 该属性可在任意线程读写,但并发写入的可见性不保证;请在启动阶段设置,不要在热路径反复切换。
-- 需要按调用粒度覆盖时,使用 `TimeConvert.Normalize( value, options )` 传入 `TimeConvertOptions`。
-- `TimeConvertOptions.UnspecifiedIsUtc` 只影响 `Kind == Unspecified` 的时间,详见[归一化](#归一化)。
-
-### 枚举解析器配置( 可选 )
-
-<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
-
-**忽略枚举**
-
-不需要生成解析器的枚举,在程序集级声明忽略规则:
-
-```csharp
-[assembly: IgnoreEnumResolver( typeof( LegacyStatus ) )]
-[assembly: IgnoreEnumResolver( FullName = "ThirdParty.Legacy.*" )]
-[assembly: IgnoreEnumResolver( AssemblyName = "ThirdParty.Legacy.*" )]
-```
-
-- `FullName` 与 `AssemblyName` 支持 `*` 通配符。
-- 忽略只影响当前程序集的生成;引用程序集上的同名特性不生效。
-- 被忽略的枚举在解析时返回 `false`。
-
-**自定义解析器**
-
-需要接管某个枚举的解析规则时,实现 `IEnumResolver<TEnum>` 并注册:
-
-```csharp
-EnumResolverCatalog.Add( typeof( LegacyStatus ), new LegacyStatusResolver() );
-```
-
-注册必须发生在首次解析该枚举之前;`EnumResolvers<T>.Resolver` 会缓存首次解析结果。
-
-**扩展入口收集**
-
-自定义的泛型入口需要收集调用点传入的枚举时,标注 `[EnumParse]`:
-
-```csharp
-public static class EnumDefaults {
-    [EnumParse]
-    public static TEnum DefaultOf<TEnum>() where TEnum : struct, Enum {
-        return default;
-    }
-}
-
-// 调用点传入的外部枚举会进入生成器的收集范围
-EnumDefaults.DefaultOf<ExternalStatus>();
-```
+| 用例 | Enum 转换 | Enum 耗时 | EnumParser 转换 | EnumParser 耗时 |
+|---|---|---:|---|---:|
+| `"New"`(首成员) | `Enum.Parse<T>(span,true)` | 7.46 ns | `TryParse(ReadOnlySpan<char>)` | 1.89 ns |
+| `"Closed"`(末成员) | `Enum.Parse<T>(span,true)` | 34.25 ns | `TryParse(ReadOnlySpan<char>)` | 3.13 ns |
+| `"1"`(首成员数值) | `Enum.Parse<T>(span,true)` | 3.87 ns | `TryParse(ReadOnlySpan<char>)` | 3.42 ns |
+| `"20"`(末成员数值) | `Enum.Parse<T>(span,true)` | 2.81 ns | `TryParse(ReadOnlySpan<char>)` | 3.70 ns |
+| `"New"`(装箱) | `Enum.Parse(Type,string,true)` | 8.18 ns / 24 B | `TryParseFromObject` | 2.42 ns |
+| `"Closed"`(装箱) | `Enum.Parse(Type,string,true)` | 21.24 ns / 24 B | `TryParseFromObject` | 3.54 ns |
+| `1`(首成员) | `Enum.IsDefined<T>` | 0.93 ns | `IsDefined(int)` | 0.26 ns |
+| `"New"`(首成员) | `Enum.IsDefined(Type,object)` | 3.17 ns | `IsDefined(ReadOnlySpan<char>)` | 1.88 ns |
+| `"New"`(名称→int) | `Enum.TryParse<T>` + cast | 7.57 ns | `TryGetValue(string)` | 2.08 ns |
+| 全部 20 项 | `Enum.GetValues<T>` | 9.49 ns / 104 B | `GetItems<TEnum>()` | 0.36 ns |
+| 全部 20 项 | `Enum.GetNames<T>` | 12.02 ns / 184 B | `GetItems<TEnum>()` | 0.36 ns |
+| `"New"`(首成员 UTF‑8) |  |  | `TryParse(ReadOnlySpan<byte>)` | 2.41 ns |
+| `"Closed"`(末成员 UTF‑8) |  |  | `TryParse(ReadOnlySpan<byte>)` | 4.22 ns |
+| `"1"`(首成员数值 UTF‑8) |  |  | `TryParse(ReadOnlySpan<byte>)` | 2.42 ns |
+| `"20"`(末成员数值 UTF‑8) |  |  | `TryParse(ReadOnlySpan<byte>)` | 2.63 ns |
+| `1`(首成员) |  |  | `TryParse(int)` | 0.61 ns |
+| `20`(末成员) |  |  | `TryParse(int)` | 0.61 ns |
+| `ProbeTwenty.New` |  |  | `TryGetNumericValue(instance)` | 0.06 ns |
+| `ProbeTwenty.Closed` |  |  | `TryGetNumericValue(instance)` | 0.07 ns |
+| `ProbeTwenty.New` |  |  | `TryGetDescription(instance)` | 0.95 ns |
+| `ProbeTwenty.Closed` |  |  | `TryGetDescription(instance)` | 1.11 ns |
 
 ## 入门
 
@@ -1487,135 +1371,6 @@ ByteSpanParser.TryParse<char>( new byte[] { 0x80 }, out char c ); // 可能为 U
 - `"10:30"` 通常先被 `DateTime` 解析为当天时间,不是 `TimeSpan`。
 - `"0xFFFFFFFF"` 推断为 `int -1`。
 
-### 二进制转换
-
-<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
-
-#### 读取
-
-<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
-
-`BufferConvert` 提供以下读取方法:
-
-| 类型 | 方法 | 字节数 |
-|---|---|---:|
-| `bool` | `ReadBool` | 1 |
-| `char` | `ReadChar` | 2(UTF‑16 code unit) |
-| `byte` / `sbyte` | `ReadByte` / `ReadSByte` | 1 |
-| `short` / `ushort` | `ReadInt16` / `ReadUInt16` | 2 |
-| `int` / `uint` | `ReadInt32` / `ReadUInt32` | 4 |
-| `long` / `ulong` | `ReadInt64` / `ReadUInt64` | 8 |
-| `float` / `double` | `ReadSingle` / `ReadDouble` | 4 / 8 |
-| `decimal` | `ReadDecimal` | 16 |
-| `DateTime` | `ReadDateTime` | 8(Ticks) |
-| `TimeSpan` | `ReadTimeSpan` | 8(Ticks) |
-| `Guid` | `ReadGuid` | 16 |
-| `string` | `ReadString` | 剩余全部字节(UTF‑8) |
-
-- 所有多字节类型默认小端序,通过 `isLittleEndian` 参数切换。
-- 长度不足、数组为 `null`、`startIndex` 越界时,`ReadXxxOrNull` 返回 `null`,`ReadXxx` 返回 `default`。
-- `ReadString` 对空/越界片段返回 `string.Empty`,解码失败也返回空串。
-- `ReadDateTime` 校验 ticks 范围;`ReadDecimal` 校验 scale ≤28,非法时返回 `null`/`default`。
-
-```csharp
-byte[] buffer = { 0x7B, 0x00, 0x00, 0x00 };
-int value = BufferConvert.ReadInt32( buffer ); // 123
-```
-
-#### OrNull 读取
-
-<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
-
-**功能**: 用 `null` 区分“数据不足”与“值恰好为默认值”。
-
-```csharp
-int? value = BufferConvert.ReadInt32OrNull( new byte[2] ); // null
-int fallback = BufferConvert.ReadInt32( new byte[2] );     // 0
-```
-
-- 除 `ReadString` 外,每个 `ReadXxx` 都有对应的 `ReadXxxOrNull`。
-- `ReadXxxOrNull` 对长度不足、`null` 数组、非法索引返回 `null`。
-- `ReadDecimalOrNull` 额外拒绝 scale >28。
-- `ReadDateTimeOrNull` 额外拒绝越界 ticks。
-
-#### 写入
-
-<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
-
-**返回数组**
-
-```csharp
-public static byte[] ToBytes( int input, bool isLittleEndian = true )
-public static byte[] ToBytes( decimal input, bool isLittleEndian = true )
-public static byte[] ToBytes( string input )
-```
-
-- 标量返回精确大小的新数组,只分配结果数组。
-- `string` 按 UTF‑8 编码;空串返回 `Array.Empty<byte>()`。
-- `ToBytesFromHex` / `TryToBytesFromHex` / `ToBytesAuto` 处理十六进制文本。
-
-**写入调用方缓冲区**
-
-```csharp
-public static bool TryWrite<T>( T input, Span<byte> buffer, bool isLittleEndian = true )
-public static bool TryWriteString( string input, Span<byte> buffer, Encoding encoding = null )
-```
-
-- 成功返回 `true`,缓冲区不足返回 `false`。
-- 零分配,适合复用缓冲区的高频场景。
-- 支持 `string`、`byte[]`、所有标量、可空标量、`DateTime`、`TimeSpan`、`Guid`、`decimal`。
-- 不支持 `DateTimeOffset`、`DateOnly`、`TimeOnly`、枚举与 `object`。
-
-```csharp
-Span<byte> buffer = stackalloc byte[4];
-BufferConvert.TryWrite( 123, buffer );          // true
-int value = BufferConvert.ReadInt32( buffer );  // 123
-```
-
-#### 端序与布局
-
-<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
-
-- 默认小端序;`isLittleEndian: false` 切换为大端。
-- `bool`: 1 字节,非 0 为 `true`。
-- `char`: 按 `ushort` 读写,不做代理对校验。
-- `float`/`double`: IEEE 754 位模式。
-- `decimal`: 16 字节,按 `decimal.GetBits` 的 `lo, mid, hi, flags` 顺序;大端模式是整块 16 字节反转,不是逐 int 只翻内部字节。
-- `DateTime`: 仅写 `Ticks`,`Kind` 不保存,读回为 `Unspecified`。
-- `TimeSpan`: 仅写 `Ticks`。
-- `Guid`: 默认 .NET 内存布局(Data1/Data2/Data3 小端,Data4 原样);大端模式把前三字段改为大端,等价 RFC 4122 字节顺序。
-- `string`: 无长度前缀、无终止符,读取传入的整个 span/slice。
-
-**示例: 协议帧**
-
-```csharp
-Span<byte> frame = stackalloc byte[22];
-BufferConvert.TryWrite( (ushort)0x1234, frame.Slice( 0, 2 ), isLittleEndian: false );
-BufferConvert.TryWrite( 42.5f, frame.Slice( 2, 4 ) );
-BufferConvert.TryWrite( Guid.Parse( "0f8fad5b-d9cb-469f-a165-70867728950e" ), frame.Slice( 6, 16 ) );
-```
-
-#### 十六进制
-
-<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
-
-| 方法 | 行为 |
-|---|---|
-| `ToBytesFromHex( string )` | 非法或空输入返回空数组 |
-| `TryToBytesFromHex( string, out byte[] )` | 非法格式返回 `false`,空输入返回 `true` + 空数组 |
-| `ToBytesAuto( string )` | 命中十六进制格式时解码,否则按文本编码 |
-
-- 支持 `0x`/`0X` 前缀与 `-`、`:`、空格分隔。
-- 有效十六进制位数必须为偶数。
-- `ToBytes(string)` 不会自动嗅探十六进制,始终按文本处理。
-
-```csharp
-BufferConvert.ToBytesFromHex( "DE-AD" );      // DE AD
-BufferConvert.ToBytesFromHex( "0x0A0B" );     // 0A 0B
-BufferConvert.ToBytesAuto( "hello" );         // UTF-8 文本
-BufferConvert.ToBytes( "DE-AD" );             // ASCII 文本,不是十六进制
-```
-
 ### 枚举解析
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
@@ -2052,3 +1807,66 @@ GenericTypeConverter.To<DateTime, long>( new DateTime( 2023, 1, 15 ) ); // ticks
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
 MIT
+
+## 待整理
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+### 时间归一化配置( 可选 )
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+默认按本地时间归一化。需要统一使用 UTC 时,在启动阶段配置一次:
+
+```csharp
+SafeConverter.TimeConvert.IsUseUtc = true;
+```
+
+- `IsUseUtc` 是全局静态属性,影响所有日期时间解析与 `TimeConvert.Normalize`。
+- 该属性可在任意线程读写,但并发写入的可见性不保证;请在启动阶段设置,不要在热路径反复切换。
+- 需要按调用粒度覆盖时,使用 `TimeConvert.Normalize( value, options )` 传入 `TimeConvertOptions`。
+- `TimeConvertOptions.UnspecifiedIsUtc` 只影响 `Kind == Unspecified` 的时间,详见[归一化](#归一化)。
+
+### 枚举解析器配置( 可选 )
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**忽略枚举**
+
+不需要生成解析器的枚举,在程序集级声明忽略规则:
+
+```csharp
+[assembly: IgnoreEnumResolver( typeof( LegacyStatus ) )]
+[assembly: IgnoreEnumResolver( FullName = "ThirdParty.Legacy.*" )]
+[assembly: IgnoreEnumResolver( AssemblyName = "ThirdParty.Legacy.*" )]
+```
+
+- `FullName` 与 `AssemblyName` 支持 `*` 通配符。
+- 忽略只影响当前程序集的生成;引用程序集上的同名特性不生效。
+- 被忽略的枚举在解析时返回 `false`。
+
+**自定义解析器**
+
+需要接管某个枚举的解析规则时,实现 `IEnumResolver<TEnum>` 并注册:
+
+```csharp
+EnumResolverCatalog.Add( typeof( LegacyStatus ), new LegacyStatusResolver() );
+```
+
+注册必须发生在首次解析该枚举之前;`EnumResolvers<T>.Resolver` 会缓存首次解析结果。
+
+**扩展入口收集**
+
+自定义的泛型入口需要收集调用点传入的枚举时,标注 `[EnumParse]`:
+
+```csharp
+public static class EnumDefaults {
+    [EnumParse]
+    public static TEnum DefaultOf<TEnum>() where TEnum : struct, Enum {
+        return default;
+    }
+}
+
+// 调用点传入的外部枚举会进入生成器的收集范围
+EnumDefaults.DefaultOf<ExternalStatus>();
+```
