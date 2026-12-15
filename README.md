@@ -265,19 +265,19 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 
 | 数据类型 | 用例值 | Convert.ToXXX | SafeConvert | 比例 |
 |---|---|---:|---:|---:|
-| `int` | `123456789`(int) | | 0.758 ns | |
-| `int` | `123456789` | | 5.62 ns | |
-| `int` | `1.5`(double) | | 2.06 ns | |
-| `bool` | `true` | | 3.17 ns | |
-| `long` | `123456789` | | 9.75 ns | |
-| `double` | `1.5` | | 8.73 ns | |
-| `decimal` | `1.5` | | 18.42 ns | |
-| `DateTime` | `2020-01-01 00:00:00` | | 9.55 ns | |
-| `Guid` | `3F2504E0-4F89-11D3-9A0C-0305E82C3300` | | 23.87 ns | |
-| `TimeSpan` | `00:00:01` | | 47.89 ns | |
-| `string` | `123456789`(int) | | 12.64 ns / 40 B | |
-| `string` | `1.5`(double) | | 36.37 ns | |
-| 全部路径 | — | | | |
+| `int` | `123456789`(int) | 0.683 ns | 0.932 ns | 1.36x |
+| `int` | `123456789` | 4.58 ns | 5.21 ns | 1.14x |
+| `int` | `1.5`(double) | 1.06 ns | 2.06 ns | 1.95x |
+| `bool` | `true` | 0.590 ns | 2.89 ns | 4.90x |
+| `long` | `123456789` | 4.89 ns | 6.54 ns | 1.34x |
+| `double` | `1.5` | 12.36 ns | 8.16 ns | 0.660x |
+| `decimal` | `1.5` | 12.12 ns | 11.98 ns | 0.988x |
+| `DateTime` | `2020-01-01 00:00:00` | 71.17 ns | 9.12 ns | 0.128x |
+| `Guid` | `3F2504E0-4F89-11D3-9A0C-0305E82C3300` | — | 24.20 ns | — |
+| `TimeSpan` | `00:00:01` | — | 10.40 ns | — |
+| `string` | `123456789`(int) | 4.75 ns / 40 B | 12.26 ns / 40 B | 2.58x |
+| `string` | `1.5`(double) | 29.31 ns / 32 B | 37.86 ns / 32 B | 1.29x |
+| 全部路径 | — | — | 0 B(除 string 结果) | — |
 
 **TryToInt32**
 
@@ -299,14 +299,14 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 
 | 数据类型 | 用例值 | Convert.ToXXX | SafeConvert | 比例 |
 |---|---|---:|---:|---:|
-| `byte[]` | `00 01 02 03` | | 0.029 ns | |
-| `int` | `123456789` | | 1.84 ns / 32 B | |
-| `long` | `123456789` | | 1.82 ns / 32 B | |
-| `bool` | `false` | | 1.93 ns / 32 B | |
-| `string` | `sample0` | | 6.00 ns / 结果数组 | |
-| `decimal` | `123456789.9` | | 5.26 ns / 40 B | |
-| `Guid` | `3F2504E0-4F89-11D3-9A0C-0305E82C3300` | | 4.42 ns / 40 B | |
-| 全部路径 | — | | | |
+| `byte[]` | `00 01 02 03` | — | 0.029 ns | — |
+| `int` | `123456789` | — | 1.84 ns / 32 B | — |
+| `long` | `123456789` | — | 1.82 ns / 32 B | — |
+| `bool` | `false` | — | 1.93 ns / 32 B | — |
+| `string` | `sample0` | — | 6.00 ns / 结果数组 | — |
+| `decimal` | `123456789.9` | — | 5.26 ns / 40 B | — |
+| `Guid` | `3F2504E0-4F89-11D3-9A0C-0305E82C3300` | — | 4.42 ns / 40 B | — |
+| 全部路径 | — | — | 仅结果数组 | — |
 
 **TryToBool**
 
@@ -344,113 +344,113 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 
 | 数据类型 | 用例值 | Convert.ToXXX | SafeConvert | 比例 |
 |---|---|---:|---:|---:|
-| `string` | `123456789` | | | |
-| `string` | `abc` | | | |
-| `object` | `123456789`(int) | | | |
-| `object` | `123456789`(long) | | | |
-| `object` | `123456789`(string) | | | |
-| `object` | `123456789.9`(decimal) | | | |
-| `object` | `ProbeColor.Green` | | | |
-| `object` | `15 CD 5B 07`(byte[]) | | | |
-| `object` | `null` | | | |
-| `object` | `new object()` | | | |
-| 全部路径 | — | | | |
+| `string` | `123456789` | 684.40 ns / 216 B | 1.19 ns | 0.0017x |
+| `string` | `abc` | 681.90 ns / 216 B | 1.20 ns | 0.0018x |
+| `object` | `123456789`(int) | 939.23 ns / 320 B | 0.565 ns | 0.00060x |
+| `object` | `123456789`(long) | 943.56 ns / 320 B | 0.548 ns | 0.00058x |
+| `object` | `123456789`(string) | 686.07 ns / 216 B | 1.49 ns | 0.0022x |
+| `object` | `123456789.9`(decimal) | 1,162.28 ns / 424 B | 0.546 ns | 0.00047x |
+| `object` | `ProbeColor.Green` | 4.01 ns / 24 B | 0.555 ns | 0.138x |
+| `object` | `15 CD 5B 07`(byte[]) | 5,594.61 ns / 960 B | 0.748 ns | 0.00013x |
+| `object` | `null` | 0.951 ns | 0.350 ns | 0.368x |
+| `object` | `new object()` | 5,551.13 ns / 960 B | 0.550 ns | 0.000099x |
+| 全部路径 | — | — | 0 B 分配 | — |
 
 **TryToDateOnly**
 
 | 数据类型 | 用例值 | Convert.ToXXX | SafeConvert | 比例 |
 |---|---|---:|---:|---:|
-| `string` | `123456789` | | | |
-| `string` | `abc` | | | |
-| `object` | `123456789`(int) | | | |
-| `object` | `123456789`(long) | | | |
-| `object` | `123456789`(string) | | | |
-| `object` | `123456789.9`(decimal) | | | |
-| `object` | `ProbeColor.Green` | | | |
-| `object` | `15 CD 5B 07`(byte[]) | | | |
-| `object` | `null` | | | |
-| `object` | `new object()` | | | |
-| 全部路径 | — | | | |
+| `string` | `123456789` | — | 64.29 ns | — |
+| `string` | `abc` | — | 60.91 ns | — |
+| `object` | `123456789`(int) | — | 1.48 ns | — |
+| `object` | `123456789`(long) | — | 1.51 ns | — |
+| `object` | `123456789`(string) | — | 65.36 ns | — |
+| `object` | `123456789.9`(decimal) | — | 1.48 ns | — |
+| `object` | `ProbeColor.Green` | — | 1.48 ns | — |
+| `object` | `15 CD 5B 07`(byte[]) | — | 1.50 ns | — |
+| `object` | `null` | — | 0.743 ns | — |
+| `object` | `new object()` | — | 1.49 ns | — |
+| 全部路径 | — | — | 0 B 分配 | — |
 
 **TryToDateTime**
 
 | 数据类型 | 用例值 | Convert.ToXXX | SafeConvert | 比例 |
 |---|---|---:|---:|---:|
-| `string` | `123456789` | | | |
-| `string` | `abc` | | | |
-| `object` | `123456789`(int) | | | |
-| `object` | `123456789`(long) | | | |
-| `object` | `123456789`(string) | | | |
-| `object` | `123456789.9`(decimal) | | | |
-| `object` | `ProbeColor.Green` | | | |
-| `object` | `15 CD 5B 07`(byte[]) | | | |
-| `object` | `null` | | | |
-| `object` | `new object()` | | | |
-| 全部路径 | — | | | |
+| `string` | `123456789` | 831.96 ns / 400 B | 69.61 ns | 0.084x |
+| `string` | `abc` | 904.06 ns / 504 B | 75.44 ns | 0.083x |
+| `object` | `123456789`(int) | 1,424.78 ns / 592 B | 2.07 ns | 0.0015x |
+| `object` | `123456789`(long) | 1,422.92 ns / 592 B | 2.07 ns | 0.0015x |
+| `object` | `123456789`(string) | 1,096.02 ns / 504 B | 68.61 ns | 0.063x |
+| `object` | `123456789.9`(decimal) | 1,418.56 ns / 600 B | 1.42 ns | 0.0010x |
+| `object` | `ProbeColor.Green` | 1,404.39 ns / 592 B | 5.50 ns | 0.0039x |
+| `object` | `15 CD 5B 07`(byte[]) | 5,846.96 ns / 960 B | 2.12 ns | 0.00036x |
+| `object` | `null` | 0.747 ns | 5.18 ns | 6.94x |
+| `object` | `new object()` | 5,705.97 ns / 960 B | 1.67 ns | 0.00029x |
+| 全部路径 | — | — | 0 B 分配 | — |
 
 **TryToDateTimeOffset**
 
 | 数据类型 | 用例值 | Convert.ToXXX | SafeConvert | 比例 |
 |---|---|---:|---:|---:|
-| `string` | `123456789` | | | |
-| `string` | `abc` | | | |
-| `object` | `123456789`(int) | | | |
-| `object` | `123456789`(long) | | | |
-| `object` | `123456789`(string) | | | |
-| `object` | `123456789.9`(decimal) | | | |
-| `object` | `ProbeColor.Green` | | | |
-| `object` | `15 CD 5B 07`(byte[]) | | | |
-| `object` | `null` | | | |
-| `object` | `new object()` | | | |
-| 全部路径 | — | | | |
+| `string` | `123456789` | — | 79.79 ns | — |
+| `string` | `abc` | — | 67.21 ns | — |
+| `object` | `123456789`(int) | — | 0.730 ns | — |
+| `object` | `123456789`(long) | — | 0.743 ns | — |
+| `object` | `123456789`(string) | — | 69.32 ns | — |
+| `object` | `123456789.9`(decimal) | — | 0.731 ns | — |
+| `object` | `ProbeColor.Green` | — | 0.727 ns | — |
+| `object` | `15 CD 5B 07`(byte[]) | — | 0.743 ns | — |
+| `object` | `null` | — | 0.722 ns | — |
+| `object` | `new object()` | — | 1.05 ns | — |
+| 全部路径 | — | — | 0 B 分配 | — |
 
 **TryToDecimal**
 
 | 数据类型 | 用例值 | Convert.ToXXX | SafeConvert | 比例 |
 |---|---|---:|---:|---:|
-| `string` | `123456789` | | | |
-| `string` | `abc` | | | |
-| `object` | `123456789`(int) | | | |
-| `object` | `123456789`(long) | | | |
-| `object` | `123456789`(string) | | | |
-| `object` | `123456789.9`(decimal) | | | |
-| `object` | `ProbeColor.Green` | | | |
-| `object` | `15 CD 5B 07`(byte[]) | | | |
-| `object` | `null` | | | |
-| `object` | `new object()` | | | |
-| 全部路径 | — | | | |
+| `string` | `123456789` | 22.97 ns | 8.72 ns | 0.379x |
+| `string` | `abc` | 1,325.97 ns / 480 B | 2.46 ns | 0.0019x |
+| `object` | `123456789`(int) | 0.828 ns | 7.63 ns | 9.21x |
+| `object` | `123456789`(long) | 0.805 ns | 2.87 ns | 3.56x |
+| `object` | `123456789`(string) | 22.97 ns | 11.96 ns | 0.521x |
+| `object` | `123456789.9`(decimal) | 0.739 ns | 3.86 ns | 5.22x |
+| `object` | `ProbeColor.Green` | 3.14 ns / 24 B | 6.68 ns | 2.13x |
+| `object` | `15 CD 5B 07`(byte[]) | 5,932.53 ns / 960 B | 3.34 ns | 0.00056x |
+| `object` | `null` | 0.758 ns | 1.46 ns | 1.92x |
+| `object` | `new object()` | 5,826.02 ns / 960 B | 3.36 ns | 0.00058x |
+| 全部路径 | — | — | 0 B 分配 | — |
 
 **TryToDouble**
 
 | 数据类型 | 用例值 | Convert.ToXXX | SafeConvert | 比例 |
 |---|---|---:|---:|---:|
-| `string` | `123456789` | | | |
-| `string` | `abc` | | | |
-| `object` | `123456789`(int) | | | |
-| `object` | `123456789`(long) | | | |
-| `object` | `123456789`(string) | | | |
-| `object` | `123456789.9`(decimal) | | | |
-| `object` | `ProbeColor.Green` | | | |
-| `object` | `15 CD 5B 07`(byte[]) | | | |
-| `object` | `null` | | | |
-| `object` | `new object()` | | | |
-| 全部路径 | — | | | |
+| `string` | `123456789` | 24.86 ns | 7.14 ns | 0.287x |
+| `string` | `abc` | 1,174.26 ns / 480 B | 11.34 ns | 0.0097x |
+| `object` | `123456789`(int) | 0.731 ns | 1.11 ns | 1.52x |
+| `object` | `123456789`(long) | 0.730 ns | 2.01 ns | 2.76x |
+| `object` | `123456789`(string) | 25.18 ns | 8.01 ns | 0.318x |
+| `object` | `123456789.9`(decimal) | 1.00 ns | 2.77 ns | 2.75x |
+| `object` | `ProbeColor.Green` | 4.40 ns / 24 B | 3.66 ns | 0.833x |
+| `object` | `15 CD 5B 07`(byte[]) | 5,591.74 ns / 960 B | 2.54 ns | 0.00045x |
+| `object` | `null` | 0.595 ns | 0.913 ns | 1.53x |
+| `object` | `new object()` | 5,567.39 ns / 960 B | 1.99 ns | 0.00036x |
+| 全部路径 | — | — | 0 B 分配 | — |
 
 **TryToGuid**
 
 | 数据类型 | 用例值 | Convert.ToXXX | SafeConvert | 比例 |
 |---|---|---:|---:|---:|
-| `string` | `123456789` | | | |
-| `string` | `abc` | | | |
-| `object` | `123456789`(int) | | | |
-| `object` | `123456789`(long) | | | |
-| `object` | `123456789`(string) | | | |
-| `object` | `123456789.9`(decimal) | | | |
-| `object` | `ProbeColor.Green` | | | |
-| `object` | `15 CD 5B 07`(byte[]) | | | |
-| `object` | `null` | | | |
-| `object` | `new object()` | | | |
-| 全部路径 | — | | | |
+| `string` | `123456789` | — | 5.18 ns | — |
+| `string` | `abc` | — | 11.05 ns | — |
+| `object` | `123456789`(int) | — | 5.80 ns | — |
+| `object` | `123456789`(long) | — | 5.79 ns | — |
+| `object` | `123456789`(string) | — | 4.13 ns | — |
+| `object` | `123456789.9`(decimal) | — | 5.17 ns | — |
+| `object` | `ProbeColor.Green` | — | 7.17 ns | — |
+| `object` | `15 CD 5B 07`(byte[]) | — | 6.48 ns | — |
+| `object` | `null` | — | 1.65 ns | — |
+| `object` | `new object()` | — | 5.73 ns | — |
+| 全部路径 | — | — | 0 B 分配 | — |
 
 **TryToInt16**
 
@@ -472,33 +472,35 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 
 | 数据类型 | 用例值 | Convert.ToXXX | SafeConvert | 比例 |
 |---|---|---:|---:|---:|
-| `string` | `123456789` | | | |
-| `string` | `abc` | | | |
-| `object` | `123456789`(int) | | | |
-| `object` | `123456789`(long) | | | |
-| `object` | `123456789`(string) | | | |
-| `object` | `123456789.9`(decimal) | | | |
-| `object` | `ProbeColor.Green` | | | |
-| `object` | `15 CD 5B 07`(byte[]) | | | |
-| `object` | `null` | | | |
-| `object` | `new object()` | | | |
-| 全部路径 | — | | | |
+| `string` | `123456789` | 5.05 ns | 4.97 ns | 0.984x |
+| `string` | `abc` | 1,181.69 ns / 480 B | 2.24 ns | 0.0019x |
+| `object` | `123456789`(int) | 0.497 ns | 0.945 ns | 1.90x |
+| `object` | `123456789`(long) | 0.757 ns | 0.938 ns | 1.24x |
+| `object` | `123456789`(string) | 4.57 ns | 5.30 ns | 1.16x |
+| `object` | `123456789.9`(decimal) | 4.20 ns | 6.08 ns | 1.45x |
+| `object` | `ProbeColor.Green` | 4.04 ns / 24 B | 4.01 ns | 0.991x |
+| `object` | `15 CD 5B 07`(byte[]) | 5,639.78 ns / 960 B | 2.10 ns | 0.00037x |
+| `object` | `null` | 0.949 ns | 0.724 ns | 0.763x |
+| `object` | `new object()` | 5,566.12 ns / 960 B | 1.93 ns | 0.00035x |
+| 全部路径 | — | — | 0 B 分配 | — |
 
 **TryToList**
 
 | 数据类型 | 用例值 | Convert.ToXXX | SafeConvert | 比例 |
 |---|---|---:|---:|---:|
-| `string` | `123456789` | | | |
-| `string` | `abc` | | | |
-| `object` | `123456789`(int) | | | |
-| `object` | `123456789`(long) | | | |
-| `object` | `123456789`(string) | | | |
-| `object` | `123456789.9`(decimal) | | | |
-| `object` | `ProbeColor.Green` | | | |
-| `object` | `15 CD 5B 07`(byte[]) | | | |
-| `object` | `null` | | | |
-| `object` | `new object()` | | | |
-| 全部路径 | — | | | |
+| `string` | `123456789` | — | 9.81 ns / 64 B | — |
+| `string` | `abc` | — | 6.69 ns / 64 B | — |
+| `object` | `123456789`(int) | — | — | — |
+| `object` | `123456789`(long) | — | — | — |
+| `object` | `123456789`(string) | — | — | — |
+| `object` | `123456789.9`(decimal) | — | — | — |
+| `object` | `ProbeColor.Green` | — | — | — |
+| `object` | `15 CD 5B 07`(byte[]) | — | — | — |
+| `object` | `null` | — | — | — |
+| `object` | `new object()` | — | — | — |
+| 全部路径 | — | — | 列表与内部数组 | — |
+
+- `TryToList<T>` 仅接受 `ReadOnlySpan<char>`;`object` 输入与 BCL `Convert.ToXXX` 均不适用。
 
 **TryToSByte**
 
@@ -520,49 +522,49 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 
 | 数据类型 | 用例值 | Convert.ToXXX | SafeConvert | 比例 |
 |---|---|---:|---:|---:|
-| `string` | `123456789` | | | |
-| `string` | `abc` | | | |
-| `object` | `123456789`(int) | | | |
-| `object` | `123456789`(long) | | | |
-| `object` | `123456789`(string) | | | |
-| `object` | `123456789.9`(decimal) | | | |
-| `object` | `ProbeColor.Green` | | | |
-| `object` | `15 CD 5B 07`(byte[]) | | | |
-| `object` | `null` | | | |
-| `object` | `new object()` | | | |
-| 全部路径 | — | | | |
+| `string` | `123456789` | 24.56 ns | 10.47 ns | 0.426x |
+| `string` | `abc` | 928.51 ns / 376 B | 11.01 ns | 0.012x |
+| `object` | `123456789`(int) | 0.735 ns | 6.24 ns | 8.48x |
+| `object` | `123456789`(long) | 0.723 ns | 6.68 ns | 9.24x |
+| `object` | `123456789`(string) | 25.37 ns | 11.41 ns | 0.450x |
+| `object` | `123456789.9`(decimal) | 1.13 ns | 6.34 ns | 5.59x |
+| `object` | `ProbeColor.Green` | 3.94 ns / 24 B | 5.69 ns | 1.45x |
+| `object` | `15 CD 5B 07`(byte[]) | 5,617.64 ns / 960 B | 3.60 ns | 0.00064x |
+| `object` | `null` | 0.614 ns | 0.751 ns | 1.22x |
+| `object` | `new object()` | 5,560.29 ns / 960 B | 2.19 ns | 0.00039x |
+| 全部路径 | — | — | 0 B 分配 | — |
 
 **TryToTimeOnly**
 
 | 数据类型 | 用例值 | Convert.ToXXX | SafeConvert | 比例 |
 |---|---|---:|---:|---:|
-| `string` | `123456789` | | | |
-| `string` | `abc` | | | |
-| `object` | `123456789`(int) | | | |
-| `object` | `123456789`(long) | | | |
-| `object` | `123456789`(string) | | | |
-| `object` | `123456789.9`(decimal) | | | |
-| `object` | `ProbeColor.Green` | | | |
-| `object` | `15 CD 5B 07`(byte[]) | | | |
-| `object` | `null` | | | |
-| `object` | `new object()` | | | |
-| 全部路径 | — | | | |
+| `string` | `123456789` | — | 14.13 ns | — |
+| `string` | `abc` | — | 36.33 ns | — |
+| `object` | `123456789`(int) | — | 1.67 ns | — |
+| `object` | `123456789`(long) | — | 1.66 ns | — |
+| `object` | `123456789`(string) | — | 15.26 ns | — |
+| `object` | `123456789.9`(decimal) | — | 1.67 ns | — |
+| `object` | `ProbeColor.Green` | — | 1.66 ns | — |
+| `object` | `15 CD 5B 07`(byte[]) | — | 1.68 ns | — |
+| `object` | `null` | — | 0.738 ns | — |
+| `object` | `new object()` | — | 1.67 ns | — |
+| 全部路径 | — | — | 0 B 分配 | — |
 
 **TryToTimeSpan**
 
 | 数据类型 | 用例值 | Convert.ToXXX | SafeConvert | 比例 |
 |---|---|---:|---:|---:|
-| `string` | `123456789` | | | |
-| `string` | `abc` | | | |
-| `object` | `123456789`(int) | | | |
-| `object` | `123456789`(long) | | | |
-| `object` | `123456789`(string) | | | |
-| `object` | `123456789.9`(decimal) | | | |
-| `object` | `ProbeColor.Green` | | | |
-| `object` | `15 CD 5B 07`(byte[]) | | | |
-| `object` | `null` | | | |
-| `object` | `new object()` | | | |
-| 全部路径 | — | | | |
+| `string` | `123456789` | — | 35.78 ns | — |
+| `string` | `abc` | — | 2.86 ns | — |
+| `object` | `123456789`(int) | — | 2.33 ns | — |
+| `object` | `123456789`(long) | — | 2.42 ns | — |
+| `object` | `123456789`(string) | — | 34.05 ns | — |
+| `object` | `123456789.9`(decimal) | — | 1.69 ns | — |
+| `object` | `ProbeColor.Green` | — | 1.69 ns | — |
+| `object` | `15 CD 5B 07`(byte[]) | — | 2.00 ns | — |
+| `object` | `null` | — | 1.44 ns | — |
+| `object` | `new object()` | — | 1.68 ns | — |
+| 全部路径 | — | — | 0 B 分配 | — |
 
 **TryToUInt16**
 
@@ -584,33 +586,33 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 
 | 数据类型 | 用例值 | Convert.ToXXX | SafeConvert | 比例 |
 |---|---|---:|---:|---:|
-| `string` | `123456789` | | | |
-| `string` | `abc` | | | |
-| `object` | `123456789`(int) | | | |
-| `object` | `123456789`(long) | | | |
-| `object` | `123456789`(string) | | | |
-| `object` | `123456789.9`(decimal) | | | |
-| `object` | `ProbeColor.Green` | | | |
-| `object` | `15 CD 5B 07`(byte[]) | | | |
-| `object` | `null` | | | |
-| `object` | `new object()` | | | |
-| 全部路径 | — | | | |
+| `string` | `123456789` | 3.86 ns | 4.36 ns | 1.13x |
+| `string` | `abc` | 933.17 ns / 376 B | 2.24 ns | 0.0024x |
+| `object` | `123456789`(int) | 0.864 ns | 0.931 ns | 1.08x |
+| `object` | `123456789`(long) | 0.465 ns | 1.65 ns | 3.54x |
+| `object` | `123456789`(string) | 4.51 ns | 4.49 ns | 0.996x |
+| `object` | `123456789.9`(decimal) | 5.05 ns | 5.43 ns | 1.07x |
+| `object` | `ProbeColor.Green` | 3.95 ns / 24 B | 4.32 ns | 1.09x |
+| `object` | `15 CD 5B 07`(byte[]) | 5,570.37 ns / 960 B | 2.18 ns | 0.00039x |
+| `object` | `null` | 0.531 ns | 0.360 ns | 0.678x |
+| `object` | `new object()` | 5,506.95 ns / 960 B | 1.81 ns | 0.00033x |
+| 全部路径 | — | — | 0 B 分配 | — |
 
 **TryToUInt64**
 
 | 数据类型 | 用例值 | Convert.ToXXX | SafeConvert | 比例 |
 |---|---|---:|---:|---:|
-| `string` | `123456789` | | | |
-| `string` | `abc` | | | |
-| `object` | `123456789`(int) | | | |
-| `object` | `123456789`(long) | | | |
-| `object` | `123456789`(string) | | | |
-| `object` | `123456789.9`(decimal) | | | |
-| `object` | `ProbeColor.Green` | | | |
-| `object` | `15 CD 5B 07`(byte[]) | | | |
-| `object` | `null` | | | |
-| `object` | `new object()` | | | |
-| 全部路径 | — | | | |
+| `string` | `123456789` | 4.86 ns | 3.95 ns | 0.812x |
+| `string` | `abc` | 925.37 ns / 376 B | 2.04 ns | 0.0022x |
+| `object` | `123456789`(int) | 0.497 ns | 0.914 ns | 1.84x |
+| `object` | `123456789`(long) | 0.403 ns | 1.73 ns | 4.29x |
+| `object` | `123456789`(string) | 4.55 ns | 4.83 ns | 1.06x |
+| `object` | `123456789.9`(decimal) | 4.64 ns | 6.68 ns | 1.44x |
+| `object` | `ProbeColor.Green` | 4.37 ns / 24 B | 4.24 ns | 0.971x |
+| `object` | `15 CD 5B 07`(byte[]) | 5,588.01 ns / 960 B | 2.19 ns | 0.00039x |
+| `object` | `null` | 0.937 ns | 0.354 ns | 0.378x |
+| `object` | `new object()` | 5,537.63 ns / 960 B | 1.85 ns | 0.00033x |
+| 全部路径 | — | — | 0 B 分配 | — |
 
 ### 枚举
 
