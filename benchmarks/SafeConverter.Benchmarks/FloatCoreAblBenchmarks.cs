@@ -442,50 +442,6 @@ public abstract class FloatCoreAblInput {
         }
         return DecimalParseStatus.Success;
     }
-
-    protected static bool TryParseMaxChar( ReadOnlySpan<char> value, ulong max, out ulong result ) {
-        result = 0;
-        if( value.IsEmpty )
-            return false;
-        ulong accumulator = 0;
-        for( int i = 0; i < value.Length; i++ ) {
-            uint digit = (uint)( value[i] - '0' );
-            if( digit > 9 )
-                return false;
-            if( accumulator > MaxBeforeScale )
-                return false;
-            ulong scaled = accumulator * 10;
-            if( scaled > ulong.MaxValue - digit )
-                return false;
-            accumulator = scaled + digit;
-        }
-        if( accumulator > max )
-            return false;
-        result = accumulator;
-        return true;
-    }
-
-    protected static bool TryParseMaxUtf8( ReadOnlySpan<byte> value, ulong max, out ulong result ) {
-        result = 0;
-        if( value.IsEmpty )
-            return false;
-        ulong accumulator = 0;
-        for( int i = 0; i < value.Length; i++ ) {
-            uint digit = (uint)( value[i] - (byte)'0' );
-            if( digit > 9 )
-                return false;
-            if( accumulator > MaxBeforeScale )
-                return false;
-            ulong scaled = accumulator * 10;
-            if( scaled > ulong.MaxValue - digit )
-                return false;
-            accumulator = scaled + digit;
-        }
-        if( accumulator > max )
-            return false;
-        result = accumulator;
-        return true;
-    }
 }
 
 /// <summary>
@@ -566,34 +522,5 @@ public class DecimalCoreAblBenchmarks : FloatCoreAblInput {
     [Benchmark]
     public decimal New_Utf8() {
         return AsciiNumberParser.TryParseDecimalSimple( Utf8, out decimal value ) == DecimalParseStatus.Success ? value : 0;
-    }
-}
-
-/// <summary>
-/// 上限无符号解析内核 A/B 对照:旧实现为基线
-/// </summary>
-[MemoryDiagnoser]
-[ShortRunJob]
-public class MaxCoreAblBenchmarks : FloatCoreAblInput {
-    private const ulong Limit = 1_000_000UL;
-
-    [Benchmark( Baseline = true )]
-    public ulong Old_Char() {
-        return TryParseMaxChar( Text.AsSpan(), Limit, out ulong value ) ? value : 0;
-    }
-
-    [Benchmark]
-    public ulong New_Char() {
-        return AsciiNumberParser.TryParse( Text.AsSpan(), Limit, out ulong value ) ? value : 0;
-    }
-
-    [Benchmark]
-    public ulong Old_Utf8() {
-        return TryParseMaxUtf8( Utf8, Limit, out ulong value ) ? value : 0;
-    }
-
-    [Benchmark]
-    public ulong New_Utf8() {
-        return AsciiNumberParser.TryParse( Utf8, Limit, out ulong value ) ? value : 0;
     }
 }

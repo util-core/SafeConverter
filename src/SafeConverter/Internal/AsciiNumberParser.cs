@@ -77,52 +77,6 @@ internal static class AsciiNumberParser {
     private const uint Plus = (uint)'+';
 
     /// <summary>
-    /// 尝试把纯数字文本解析为不超过指定上限的无符号整数
-    /// </summary>
-    /// <param name="value">输入文本</param>
-    /// <param name="max">允许的最大值</param>
-    /// <param name="result">解析结果</param>
-    public static bool TryParse( ReadOnlySpan<char> value, ulong max, out ulong result ) {
-        return TryParseCore( value, max, out result );
-    }
-
-    /// <summary>
-    /// 尝试把纯数字 UTF-8 文本解析为不超过指定上限的无符号整数
-    /// </summary>
-    /// <param name="value">输入文本</param>
-    /// <param name="max">允许的最大值</param>
-    /// <param name="result">解析结果</param>
-    public static bool TryParse( ReadOnlySpan<byte> value, ulong max, out ulong result ) {
-        return TryParseCore( value, max, out result );
-    }
-
-    /// <summary>
-    /// 纯数字上限解析的元素泛型内核,UTF-8 与 UTF-16 共用
-    /// </summary>
-    private static bool TryParseCore<TElement>( ReadOnlySpan<TElement> value, ulong max, out ulong result )
-        where TElement : unmanaged, INumber<TElement> {
-        result = 0;
-        if( value.IsEmpty )
-            return false;
-        ulong accumulator = 0;
-        for( int i = 0; i < value.Length; i++ ) {
-            uint digit = uint.CreateChecked( value[i] ) - Zero;
-            if( digit > 9 )
-                return false;
-            if( accumulator > MaxBeforeScale )
-                return false;
-            ulong scaled = accumulator * 10;
-            if( scaled > ulong.MaxValue - digit )
-                return false;
-            accumulator = scaled + digit;
-        }
-        if( accumulator > max )
-            return false;
-        result = accumulator;
-        return true;
-    }
-
-    /// <summary>
     /// 尝试快速解析 int,支持可选正负号、纯数字和单个小数点的整数截断
     /// </summary>
     /// <param name="value">输入文本</param>
