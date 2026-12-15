@@ -182,7 +182,7 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 
 - 字符串解析使用 BCL `xx.TryParse`、`Convert.ToXXX` 与本库 `ByteSpanParser`、`CharSpanParser` 进行性能比较,
 
-**整数**
+**整数、浮点数、bool 与 char、日期时间**
 
 | 目标 | 用例 | xx.TryParse | Convert.ToXXX | CharSpanParser | ByteSpanParser |
 |---|---|---:|---:|---:|---|
@@ -201,11 +201,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `ulong` | `1234567890` | 4.86 ns | 5.16 ns | 6.78 ns | 6.92 ns |
 | `byte` | `123` | 2.70 ns | 2.79 ns | 2.69 ns | 4.77 ns |
 | `sbyte` | `123` | 3.15 ns | 3.24 ns | 2.71 ns | 2.96 ns |
-
-**浮点数**
-
-| 目标 | 用例 | xx.TryParse | Convert.ToXXX | CharSpanParser | ByteSpanParser |
-|---|---|---:|---:|---:|---|
 | `float` | `123456` | 26.53 ns | 30.88 ns | 9.39 ns | 10.27 ns |
 | `float` | `123.456` | 29.48 ns | 20.03 ns | 10.21 ns | 10.36 ns |
 | `float` | `1.2345678E+10` | 31.21 ns | 35.13 ns | 41.64 ns | 46.43 ns |
@@ -215,22 +210,10 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `decimal` | `12345` | 22.35 ns | 25.36 ns | 9.87 ns | 11.19 ns |
 | `decimal` | `79228162514264337593543950335` | 75.23 ns | 85.00 ns | 37.18 ns | 36.30 ns |
 | `decimal` | `0.1234567890123456789012345678` | 56.27 ns | 75.95 ns | 33.42 ns | 33.55 ns |
-
-**bool 与 char**
-
-| 目标 | 用例 | xx.TryParse | Convert.ToXXX | CharSpanParser | ByteSpanParser |
-|---|---|---:|---:|---:|---|
 | `bool` | `true` | 0.64 ns | 0.64 ns | 2.33 ns | 2.66 ns |
 | `bool` | `false` | 0.92 ns | 0.86 ns | 2.54 ns | 2.94 ns |
 | `bool` | `abc` | 1.53 ns | 1,131.61 ns / 480 B | 1.87 ns | 2.22 ns |
 | `char` | `A` | 0.52 ns | 0.26 ns | 1.82 ns | 2.11 ns |
-
-`bool` 与 `char` 的 BCL 实现接近“长度判断 + 单字符比较”,不含清洗与泛型桥接;本库绝对值仍在 2 ns 量级,表中比值只说明固定成本,不构成性能问题。
-
-**日期时间**
-
-| 目标 | 用例 | xx.TryParse | Convert.ToXXX | CharSpanParser | ByteSpanParser |
-|---|---|---:|---:|---:|---|
 | `DateTime` | `2023-01-15 12:34:56` | 71.10 ns | 70.33 ns | 11.54 ns | 11.88 ns |
 | `DateTime` | `2023-01-15` | 41.60 ns | 41.05 ns | 11.73 ns | 11.78 ns |
 | `DateTime` | `20230115123456` | 20.01 ns | 827.02 ns / 424 B | 11.64 ns | 12.14 ns |
@@ -241,8 +224,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `DateTimeOffset` | `2023-01-15T12:34:56Z` | 54.47 ns | — | 8.08 ns | 9.35 ns |
 | `DateTimeOffset` | `1673757296` | 14.24 ns | — | 8.90 ns | 8.44 ns |
 | `DateTimeOffset` | `2023-99-99` | 37.36 ns | — | 9.48 ns | 9.57 ns |
-
-¹ BCL `TryParse` 不支持 Unix 时间戳语义,该行 BCL 读数是快速失败返回,不是同语义成功路径。
 
 **DateOnly、TimeOnly、TimeSpan 与 Guid**
 
