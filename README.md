@@ -776,7 +776,7 @@ public static bool TryToInt32( string input, out int result )
 **泛型入口**
 
 - 按 `typeof(T)` 为每个实例化生成独立分支,JIT 可常量折叠。
-- 按目标类型提供同类型、可空、窄化数值、文本、二进制或枚举路径。
+- 按目标类型提供同类型、对应可空值类型、窄化数值、文本、二进制或枚举路径。
 - 输入是引用类型但不在已知列表时,回退到 object 分派。
 - 输入是未知值类型时返回 `false`。
 
@@ -832,7 +832,7 @@ SafeConvert.TryTo<DateTime?>( "2023-01-15", out DateTime? date ); // true
 
 **说明**
 
-- 可空目标在 `TryTo<T>` 与 `TryToXxx<T>` 中均受支持。
+- 可空目标在 `TryTo<T>` 中受支持;`TryToXxx<T>` 的泛型输入同样支持对应可空值类型,空值返回 `false` 并写入 `default`。
 - 输入为 `null` 时返回 `false`,结果写入 `default`(可空类型即为 `null`)。
 - 可空枚举需要枚举解析器已注册。
 

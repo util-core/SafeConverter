@@ -761,6 +761,10 @@ public static partial class SafeConvert {
             result = GenericTypeConverter.ToChar( input ) != 0;
             return true;
         }
+        if( typeof( T ) == typeof( char? ) ) {
+            result = GenericTypeConverter.ToNullableChar( input ).GetValueOrDefault() != 0;
+            return true;
+        }
         if( typeof( T ) == typeof( ulong ) ) {
             result = GenericTypeConverter.ToULong( input ) != 0;
             return true;
@@ -1032,6 +1036,8 @@ public static partial class SafeConvert {
             return TryConvertToByte( GenericTypeConverter.ToNullableLong( input ).GetValueOrDefault(), out result );
         if( typeof( T ) == typeof( char ) )
             return TryConvertToByte( GenericTypeConverter.ToChar( input ), out result );
+        if( typeof( T ) == typeof( char? ) )
+            return TryConvertToByte( GenericTypeConverter.ToNullableChar( input ).GetValueOrDefault(), out result );
         if( typeof( T ) == typeof( decimal ) )
             return TryConvertToByte( GenericTypeConverter.ToDecimal( input ), out result );
         if( typeof( T ) == typeof( decimal? ) )
@@ -1327,6 +1333,10 @@ public static partial class SafeConvert {
         }
         if( typeof( T ) == typeof( char ) ) {
             char value = GenericTypeConverter.ToChar( input );
+            return TryAssignValue( (sbyte?)(ConvertToSByte( value )), out result );
+        }
+        if( typeof( T ) == typeof( char? ) ) {
+            char value = GenericTypeConverter.ToNullableChar( input ).GetValueOrDefault();
             return TryAssignValue( (sbyte?)(ConvertToSByte( value )), out result );
         }
         if( TypeMeta<T>.IsEnum ) {
@@ -1636,6 +1646,10 @@ public static partial class SafeConvert {
             char value = GenericTypeConverter.ToChar( input );
             return TryAssignValue( (short?)(ConvertToShort( value )), out result );
         }
+        if( typeof( T ) == typeof( char? ) ) {
+            char value = GenericTypeConverter.ToNullableChar( input ).GetValueOrDefault();
+            return TryAssignValue( (short?)(ConvertToShort( value )), out result );
+        }
         if( TypeMeta<T>.IsEnum ) {
             if( EnumParser.TryGetValue( input, out int enumValue ) == false )
                 return false;
@@ -1915,6 +1929,10 @@ public static partial class SafeConvert {
         }
         if( typeof( T ) == typeof( char ) ) {
             char value = GenericTypeConverter.ToChar( input );
+            return TryAssignValue( (ushort?)(ConvertToUShort( value )), out result );
+        }
+        if( typeof( T ) == typeof( char? ) ) {
+            char value = GenericTypeConverter.ToNullableChar( input ).GetValueOrDefault();
             return TryAssignValue( (ushort?)(ConvertToUShort( value )), out result );
         }
         if( TypeMeta<T>.IsEnum ) {
@@ -2209,6 +2227,10 @@ public static partial class SafeConvert {
             char value = GenericTypeConverter.ToChar( input );
             return TryAssignValue( (uint?)(ConvertToUInt( value )), out result );
         }
+        if( typeof( T ) == typeof( char? ) ) {
+            char value = GenericTypeConverter.ToNullableChar( input ).GetValueOrDefault();
+            return TryAssignValue( (uint?)(ConvertToUInt( value )), out result );
+        }
         if( TypeMeta<T>.IsEnum ) {
             ulong? value = EnumParser.GetULongValue( input );
             return TryAssignValue( (uint?)(value.HasValue ? ConvertToUInt( value.Value ) : null), out result );
@@ -2482,6 +2504,10 @@ public static partial class SafeConvert {
             char value = GenericTypeConverter.ToChar( input );
             return TryAssignValue( (long?)(ConvertToLong( value )), out result );
         }
+        if( typeof( T ) == typeof( char? ) ) {
+            char value = GenericTypeConverter.ToNullableChar( input ).GetValueOrDefault();
+            return TryAssignValue( (long?)(ConvertToLong( value )), out result );
+        }
         if( TypeMeta<T>.IsEnum )
             return TryAssignValue( (long?)(EnumParser.GetLongValue( input )), out result );
         if( typeof( T ).IsValueType == false )
@@ -2705,6 +2731,10 @@ public static partial class SafeConvert {
         }
         if( typeof( T ) == typeof( char ) ) {
             char value = GenericTypeConverter.ToChar( input );
+            return TryAssignValue( (ulong?)(ConvertToULong( value )), out result );
+        }
+        if( typeof( T ) == typeof( char? ) ) {
+            char value = GenericTypeConverter.ToNullableChar( input ).GetValueOrDefault();
             return TryAssignValue( (ulong?)(ConvertToULong( value )), out result );
         }
         if( TypeMeta<T>.IsEnum )
@@ -3114,6 +3144,8 @@ public static partial class SafeConvert {
             value = GenericTypeConverter.ToNullableInt( input ).GetValueOrDefault();
         } else if( typeof( T ) == typeof( char ) ) {
             value = ConvertToFloat( GenericTypeConverter.ToChar( input ) );
+        } else if( typeof( T ) == typeof( char? ) ) {
+            value = ConvertToFloat( GenericTypeConverter.ToNullableChar( input ).GetValueOrDefault() );
         } else if( TypeMeta<T>.IsEnum ) {
             var underlyingValue = EnumParser.GetNumericValue( input );
             value = underlyingValue.HasValue ? (float)underlyingValue.Value : null;
@@ -3368,6 +3400,8 @@ public static partial class SafeConvert {
             value = GenericTypeConverter.ToNullableInt( input ).GetValueOrDefault();
         } else if( typeof( T ) == typeof( char ) ) {
             value = ConvertToDouble( GenericTypeConverter.ToChar( input ) );
+        } else if( typeof( T ) == typeof( char? ) ) {
+            value = ConvertToDouble( GenericTypeConverter.ToNullableChar( input ).GetValueOrDefault() );
         } else if( TypeMeta<T>.IsEnum ) {
             var underlyingValue = EnumParser.GetNumericValue( input );
             value = underlyingValue.HasValue ? (double)underlyingValue.Value : null;
@@ -3650,6 +3684,8 @@ public static partial class SafeConvert {
             value = GenericTypeConverter.ToNullableInt( input ).GetValueOrDefault();
         } else if( typeof( T ) == typeof( char ) ) {
             value = ConvertToDecimal( GenericTypeConverter.ToChar( input ) );
+        } else if( typeof( T ) == typeof( char? ) ) {
+            value = ConvertToDecimal( GenericTypeConverter.ToNullableChar( input ).GetValueOrDefault() );
         } else if( TypeMeta<T>.IsEnum ) {
             var underlyingValue = EnumParser.GetNumericValue( input );
             value = underlyingValue.HasValue ? (decimal)underlyingValue.Value : null;
@@ -3766,7 +3802,10 @@ public static partial class SafeConvert {
             return TryAssignValue( (DateTime?)(ConvertToDateTime( GenericTypeConverter.ToNullableUInt( input ).GetValueOrDefault() )), out result );
         if( typeof( T ) == typeof( char ) )
             return TryAssignValue( (DateTime?)(ConvertToDateTime( (long)GenericTypeConverter.ToChar( input ) )), out result );
-        if( typeof( T ) == typeof( DateTimeOffset ) || typeof( T ) == typeof( DateOnly ) )
+        if( typeof( T ) == typeof( char? ) )
+            return TryAssignValue( (DateTime?)(ConvertToDateTime( (long)GenericTypeConverter.ToNullableChar( input ).GetValueOrDefault() )), out result );
+        if( typeof( T ) == typeof( DateTimeOffset ) || typeof( T ) == typeof( DateOnly )
+            || typeof( T ) == typeof( DateTimeOffset? ) || typeof( T ) == typeof( DateOnly? ) )
             return TryAssignValue( (DateTime?)(( TryToDateTime( (object)input, out DateTime parsedValue23 ) ? (DateTime?)parsedValue23 : null )), out result );
         if( TypeMeta<T>.IsEnum ) {
             var value = EnumParser.GetLongValue( input );
@@ -3891,6 +3930,10 @@ public static partial class SafeConvert {
             char value = GenericTypeConverter.ToChar( input );
             return TryAssignValue( (Guid?)(value == '\0' ? null : new Guid( value, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 )), out result );
         }
+        if( typeof( T ) == typeof( char? ) ) {
+            char value = GenericTypeConverter.ToNullableChar( input ).GetValueOrDefault();
+            return TryAssignValue( (Guid?)(value == '\0' ? null : new Guid( value, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 )), out result );
+        }
         if( TypeMeta<T>.IsEnum ) {
             var value = EnumParser.GetNumericValue( input );
             if( value.HasValue == false )
@@ -3960,6 +4003,8 @@ public static partial class SafeConvert {
     [EnumParse]
     public static bool TryToTimeSpan<T>( T input, out TimeSpan result ) {
         result = default;
+        if( default( T ) is null && input is null )
+            return false;
         if( typeof( T ) == typeof( string ) ) {
             return TryToTimeSpan( (string)(object)input, out result );
         }
@@ -3967,12 +4012,24 @@ public static partial class SafeConvert {
             result = GenericTypeConverter.ToTimeSpan( input );
             return true;
         }
+        if( typeof( T ) == typeof( TimeSpan? ) ) {
+            result = GenericTypeConverter.ToNullableTimeSpan( input ).GetValueOrDefault();
+            return true;
+        }
         if( typeof( T ) == typeof( long ) ) {
             result = new TimeSpan( GenericTypeConverter.ToLong( input ) );
             return true;
         }
+        if( typeof( T ) == typeof( long? ) ) {
+            result = new TimeSpan( GenericTypeConverter.ToNullableLong( input ).GetValueOrDefault() );
+            return true;
+        }
         if( typeof( T ) == typeof( int ) ) {
             result = new TimeSpan( GenericTypeConverter.ToInt( input ) );
+            return true;
+        }
+        if( typeof( T ) == typeof( int? ) ) {
+            result = new TimeSpan( GenericTypeConverter.ToNullableInt( input ).GetValueOrDefault() );
             return true;
         }
         if( typeof( T ) == typeof( byte[] ) ) {
@@ -4031,6 +4088,8 @@ public static partial class SafeConvert {
     [EnumParse]
     public static bool TryToDateTimeOffset<T>( T input, out DateTimeOffset result ) {
         result = default;
+        if( default( T ) is null && input is null )
+            return false;
         if( typeof( T ) == typeof( string ) ) {
             return TryToDateTimeOffset( GenericTypeConverter.ToString( input ), out result );
         }
@@ -4038,11 +4097,21 @@ public static partial class SafeConvert {
             result = GenericTypeConverter.ToDateTimeOffset( input );
             return true;
         }
+        if( typeof( T ) == typeof( DateTimeOffset? ) ) {
+            result = GenericTypeConverter.ToNullableDateTimeOffset( input ).GetValueOrDefault();
+            return true;
+        }
         if( typeof( T ) == typeof( DateTime ) ) {
             return TryCreateDateTimeOffset( GenericTypeConverter.ToDateTime( input ), out result );
         }
+        if( typeof( T ) == typeof( DateTime? ) ) {
+            return TryCreateDateTimeOffset( GenericTypeConverter.ToNullableDateTime( input ).GetValueOrDefault(), out result );
+        }
         if( typeof( T ) == typeof( DateOnly ) ) {
             return TryCreateDateTimeOffset( GenericTypeConverter.ToDateOnly( input ).ToDateTime( TimeOnly.MinValue ), out result );
+        }
+        if( typeof( T ) == typeof( DateOnly? ) ) {
+            return TryCreateDateTimeOffset( GenericTypeConverter.ToNullableDateOnly( input ).GetValueOrDefault().ToDateTime( TimeOnly.MinValue ), out result );
         }
         return false;
     }
@@ -4106,6 +4175,8 @@ public static partial class SafeConvert {
     [EnumParse]
     public static bool TryToDateOnly<T>( T input, out DateOnly result ) {
         result = default;
+        if( default( T ) is null && input is null )
+            return false;
         if( typeof( T ) == typeof( string ) ) {
             return TryToDateOnly( GenericTypeConverter.ToString( input ), out result );
         }
@@ -4113,12 +4184,24 @@ public static partial class SafeConvert {
             result = GenericTypeConverter.ToDateOnly( input );
             return true;
         }
+        if( typeof( T ) == typeof( DateOnly? ) ) {
+            result = GenericTypeConverter.ToNullableDateOnly( input ).GetValueOrDefault();
+            return true;
+        }
         if( typeof( T ) == typeof( DateTime ) ) {
             result = DateOnly.FromDateTime( GenericTypeConverter.ToDateTime( input ) );
             return true;
         }
+        if( typeof( T ) == typeof( DateTime? ) ) {
+            result = DateOnly.FromDateTime( GenericTypeConverter.ToNullableDateTime( input ).GetValueOrDefault() );
+            return true;
+        }
         if( typeof( T ) == typeof( DateTimeOffset ) ) {
             result = DateOnly.FromDateTime( GenericTypeConverter.ToDateTimeOffset( input ).DateTime );
+            return true;
+        }
+        if( typeof( T ) == typeof( DateTimeOffset? ) ) {
+            result = DateOnly.FromDateTime( GenericTypeConverter.ToNullableDateTimeOffset( input ).GetValueOrDefault().DateTime );
             return true;
         }
         return false;
@@ -4169,6 +4252,8 @@ public static partial class SafeConvert {
     [EnumParse]
     public static bool TryToTimeOnly<T>( T input, out TimeOnly result ) {
         result = default;
+        if( default( T ) is null && input is null )
+            return false;
         if( typeof( T ) == typeof( string ) ) {
             return TryToTimeOnly( GenericTypeConverter.ToString( input ), out result );
         }
@@ -4176,18 +4261,37 @@ public static partial class SafeConvert {
             result = GenericTypeConverter.ToTimeOnly( input );
             return true;
         }
+        if( typeof( T ) == typeof( TimeOnly? ) ) {
+            result = GenericTypeConverter.ToNullableTimeOnly( input ).GetValueOrDefault();
+            return true;
+        }
         if( typeof( T ) == typeof( DateTime ) ) {
             result = TimeOnly.FromDateTime( GenericTypeConverter.ToDateTime( input ) );
+            return true;
+        }
+        if( typeof( T ) == typeof( DateTime? ) ) {
+            result = TimeOnly.FromDateTime( GenericTypeConverter.ToNullableDateTime( input ).GetValueOrDefault() );
             return true;
         }
         if( typeof( T ) == typeof( DateTimeOffset ) ) {
             result = TimeOnly.FromDateTime( GenericTypeConverter.ToDateTimeOffset( input ).DateTime );
             return true;
         }
+        if( typeof( T ) == typeof( DateTimeOffset? ) ) {
+            result = TimeOnly.FromDateTime( GenericTypeConverter.ToNullableDateTimeOffset( input ).GetValueOrDefault().DateTime );
+            return true;
+        }
         if( typeof( T ) == typeof( TimeSpan ) ) {
             TimeSpan span = GenericTypeConverter.ToTimeSpan( input );
             if( span < TimeSpan.Zero || span >= TimeSpan.FromDays( 1 ) )
-            return false;
+                return false;
+            result = TimeOnly.FromTimeSpan( span );
+            return true;
+        }
+        if( typeof( T ) == typeof( TimeSpan? ) ) {
+            TimeSpan span = GenericTypeConverter.ToNullableTimeSpan( input ).GetValueOrDefault();
+            if( span < TimeSpan.Zero || span >= TimeSpan.FromDays( 1 ) )
+                return false;
             result = TimeOnly.FromTimeSpan( span );
             return true;
         }
@@ -4241,11 +4345,17 @@ public static partial class SafeConvert {
     [EnumParse]
     public static bool TryToChar<T>( T input, out char result ) {
         result = default;
+        if( default( T ) is null && input is null )
+            return false;
         if( typeof( T ) == typeof( string ) ) {
             return TryToChar( GenericTypeConverter.ToString( input ), out result );
         }
         if( typeof( T ) == typeof( char ) ) {
             result = GenericTypeConverter.ToChar( input );
+            return true;
+        }
+        if( typeof( T ) == typeof( char? ) ) {
+            result = GenericTypeConverter.ToNullableChar( input ).GetValueOrDefault();
             return true;
         }
         if( typeof( T ) == typeof( byte[] ) ) {
