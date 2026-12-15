@@ -41,27 +41,12 @@ internal static class DurationTextParser {
         result = default;
         if( input.IsEmpty )
             return false;
-        bool isAscii = true;
-        bool hasDot = false;
-        foreach( byte b in input ) {
-            if( b > 0x7F ) {
-                isAscii = false;
-                break;
-            }
-            if( b == (byte)'.' )
-                hasDot = true;
-        }
-        if( isAscii ) {
-            if( hasDot == false && TryParseDuration( input, out result ) )
-                return true;
-            if( TryParseStandardFast( input, out result ) )
-                return true;
-            if( hasDot == false ) {
-                if( CanBeStandardFallback( input ) == false )
-                    return false;
-                return TryParseStandard( input, out result );
-            }
-        }
+        if( TryParseDuration( input, out result ) )
+            return true;
+        if( TryParseStandardFast( input, out result ) )
+            return true;
+        if( CanBeStandardFallback( input ) == false )
+            return false;
         return TryParseTranscoded( input, out result );
     }
 
@@ -252,18 +237,6 @@ internal static class DurationTextParser {
     }
 
     /// <summary>
-    /// 转码后执行标准格式回退
-    /// </summary>
-    private static bool TryParseStandard( ReadOnlySpan<byte> input, out TimeSpan result ) {
-        result = default;
-        if( input.Length > StackAllocThreshold )
-            return false;
-        Span<char> charBuffer = stackalloc char[input.Length];
-        int written = Encoding.UTF8.GetChars( input, charBuffer );
-        return TimeSpan.TryParse( charBuffer.Slice( 0, written ), InvariantCulture, out result );
-    }
-
-    /// <summary>
     /// 解析简易时长格式
     /// </summary>
     private static bool TryParseDuration<TElement>( ReadOnlySpan<TElement> value, out TimeSpan result )
@@ -315,11 +288,15 @@ internal static class DurationTextParser {
             ReadOnlySpan<TElement> numberText = value.Slice( numberStart, numberEnd - numberStart );
             long componentTicks;
             if( hasDot ) {
-                if( typeof( TElement ) != typeof( char ) )
-                    return false;
-                ReadOnlySpan<char> charNumberText = MemoryMarshal.Cast<TElement, char>( numberText );
-                if( double.TryParse( charNumberText, DurationNumberStyle, InvariantCulture, out double number ) == false )
-                    return false;
+                double number;
+                if( typeof( TElement ) == typeof( char ) ) {
+                    if( double.TryParse( MemoryMarshal.Cast<TElement, char>( numberText ), DurationNumberStyle, InvariantCulture, out number ) == false )
+                        return false;
+                }
+                else {
+                    if( double.TryParse( MemoryMarshal.Cast<TElement, byte>( numberText ), DurationNumberStyle, InvariantCulture, out number ) == false )
+                        return false;
+                }
                 try {
                     componentTicks = ConvertFraction( number, unit );
                 }

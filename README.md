@@ -230,10 +230,10 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `TimeOnly` | `12:34` | 45.77 ns | — | 3.58 ns | 4.80 ns |
 | `TimeOnly` | `2023-01-15T12:34:56` | 50.28 ns | — | 6.19 ns | 6.98 ns |
 | `TimeOnly` | `12:34:56 PM` | 73.26 ns | — | 81.24 ns | 81.19 ns |
-| `TimeSpan` | `1h30m` | 109.32 ns / 424 B | — | 9.85 ns | 10.56 ns |
-| `TimeSpan` | `10s` | 145.97 ns / 424 B | — | 8.70 ns | 8.67 ns |
-| `TimeSpan` | `01:30:00` | 52.90 ns | — | 13.66 ns | 16.04 ns |
-| `TimeSpan` | `not-a-duration` | 15.46 ns | — | 3.85 ns | 8.55 ns |
+| `TimeSpan` | `1h30m` | 113.69 ns / 424 B | — | 9.72 ns | 9.76 ns |
+| `TimeSpan` | `10s` | 133.02 ns / 424 B | — | 8.37 ns | 8.52 ns |
+| `TimeSpan` | `01:30:00` | 52.53 ns | — | 14.16 ns | 13.99 ns |
+| `TimeSpan` | `not-a-duration` | 16.22 ns | — | 3.87 ns | 3.73 ns |
 | `Guid` | `0f8fad5b-d9cb-469f-a165-70867728950e` | 20.66 ns | — | 13.15 ns | 13.82 ns |
 | `Guid` | `0f8fad5bd9cb469fa16570867728950e` | 18.85 ns | — | 13.31 ns | 14.12 ns |
 | `Guid` | `0x0f8fad5bd9cb469fa16570867728950e` | 1.49 ns | — | 12.99 ns | 14.09 ns |
