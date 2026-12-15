@@ -109,6 +109,7 @@ public static class ByteSpanParser {
     /// <summary>
     /// 解析utf8字节片段为 bool 类型
     /// </summary>
+    [MethodImpl( MethodImplOptions.AggressiveInlining )]
     public static bool TryParseBool<T>( ReadOnlySpan<byte> value, out T result ) {
         result = default;
         if( typeof( T ) != typeof( bool ) && typeof( T ) != typeof( bool? ) )

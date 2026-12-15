@@ -35,6 +35,7 @@ internal static class NumberTextParser {
     /// <summary>
     /// 解析为 bool 类型
     /// </summary>
+    [MethodImpl( MethodImplOptions.AggressiveInlining )]
     public static bool TryParseBool<TElement>( ReadOnlySpan<TElement> value, out bool result )
         where TElement : unmanaged, INumber<TElement> {
         result = false;

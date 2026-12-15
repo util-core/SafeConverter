@@ -402,6 +402,7 @@ public static class GenericTypeConverter {
     /// <summary>
     /// 将 bool 转换为泛型
     /// </summary>
+    [MethodImpl( MethodImplOptions.AggressiveInlining )]
     public static T FromBool<T>( bool value ) {
         if ( typeof( T ) == typeof( bool ) )
             return Unsafe.As<bool, T>( ref value );
