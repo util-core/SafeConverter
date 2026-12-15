@@ -756,23 +756,47 @@ internal static class AsciiNumberParser {
         ulong limit = uint.MaxValue;
         ulong accumulator = 0;
         int start = index;
-        for( ; index < value.Length; index++ ) {
-            uint c = uint.CreateChecked( value[index] );
-            if( c == Dot )
-                break;
-            uint digit = ( c - Zero );
-            if( digit > 9 ) {
-                if( c == (uint)',' )
-                    return index > start ? IntParseStatus.Grouped : IntParseStatus.NotNumeric;
-                if( c > 0x7F || c == (uint)' ' || c == (uint)'\t' || c == (uint)'\n' || c == (uint)'\r' || c == (uint)'\f' || c == (uint)'\v' )
-                    return IntParseStatus.NotNumeric;
-                if( ( c == (uint)'x' || c == (uint)'X' ) && index == 1 && first == (uint)'0' )
-                    return IntParseStatus.NotNumeric;
-                return IntParseStatus.Invalid;
+        if( value.Length - start <= 19 ) {
+            for( ; index < value.Length; index++ ) {
+                uint c = uint.CreateChecked( value[index] );
+                if( c == Dot )
+                    break;
+                uint digit = ( c - Zero );
+                if( digit > 9 ) {
+                    if( accumulator > limit )
+                        return IntParseStatus.Overflow;
+                    if( c == (uint)',' )
+                        return index > start ? IntParseStatus.Grouped : IntParseStatus.NotNumeric;
+                    if( c > 0x7F || c == (uint)' ' || c == (uint)'\t' || c == (uint)'\n' || c == (uint)'\r' || c == (uint)'\f' || c == (uint)'\v' )
+                        return IntParseStatus.NotNumeric;
+                    if( ( c == (uint)'x' || c == (uint)'X' ) && index == 1 && first == (uint)'0' )
+                        return IntParseStatus.NotNumeric;
+                    return IntParseStatus.Invalid;
+                }
+                accumulator = accumulator * 10 + digit;
             }
-            accumulator = accumulator * 10 + digit;
             if( accumulator > limit )
                 return IntParseStatus.Overflow;
+        }
+        else {
+            for( ; index < value.Length; index++ ) {
+                uint c = uint.CreateChecked( value[index] );
+                if( c == Dot )
+                    break;
+                uint digit = ( c - Zero );
+                if( digit > 9 ) {
+                    if( c == (uint)',' )
+                        return index > start ? IntParseStatus.Grouped : IntParseStatus.NotNumeric;
+                    if( c > 0x7F || c == (uint)' ' || c == (uint)'\t' || c == (uint)'\n' || c == (uint)'\r' || c == (uint)'\f' || c == (uint)'\v' )
+                        return IntParseStatus.NotNumeric;
+                    if( ( c == (uint)'x' || c == (uint)'X' ) && index == 1 && first == (uint)'0' )
+                        return IntParseStatus.NotNumeric;
+                    return IntParseStatus.Invalid;
+                }
+                accumulator = accumulator * 10 + digit;
+                if( accumulator > limit )
+                    return IntParseStatus.Overflow;
+            }
         }
         if( index == start )
             return IntParseStatus.Invalid;
@@ -922,26 +946,46 @@ internal static class AsciiNumberParser {
         }
         ulong accumulator = 0;
         int start = index;
-        for( ; index < value.Length; index++ ) {
-            uint c = uint.CreateChecked( value[index] );
-            if( c == Dot )
-                break;
-            uint digit = ( c - Zero );
-            if( digit > 9 ) {
-                if( c == (uint)',' )
-                    return index > start ? IntParseStatus.Grouped : IntParseStatus.NotNumeric;
-                if( c > 0x7F || c == (uint)' ' || c == (uint)'\t' || c == (uint)'\n' || c == (uint)'\r' || c == (uint)'\f' || c == (uint)'\v' )
-                    return IntParseStatus.NotNumeric;
-                if( ( c == (uint)'x' || c == (uint)'X' ) && index == 1 && first == (uint)'0' )
-                    return IntParseStatus.NotNumeric;
-                return IntParseStatus.Invalid;
+        if( value.Length - start <= 19 ) {
+            for( ; index < value.Length; index++ ) {
+                uint c = uint.CreateChecked( value[index] );
+                if( c == Dot )
+                    break;
+                uint digit = ( c - Zero );
+                if( digit > 9 ) {
+                    if( c == (uint)',' )
+                        return index > start ? IntParseStatus.Grouped : IntParseStatus.NotNumeric;
+                    if( c > 0x7F || c == (uint)' ' || c == (uint)'\t' || c == (uint)'\n' || c == (uint)'\r' || c == (uint)'\f' || c == (uint)'\v' )
+                        return IntParseStatus.NotNumeric;
+                    if( ( c == (uint)'x' || c == (uint)'X' ) && index == 1 && first == (uint)'0' )
+                        return IntParseStatus.NotNumeric;
+                    return IntParseStatus.Invalid;
+                }
+                accumulator = accumulator * 10 + digit;
             }
-            if( accumulator > MaxBeforeScale )
-                return IntParseStatus.Overflow;
-            ulong scaled = accumulator * 10;
-            if( scaled > ulong.MaxValue - digit )
-                return IntParseStatus.Overflow;
-            accumulator = scaled + digit;
+        }
+        else {
+            for( ; index < value.Length; index++ ) {
+                uint c = uint.CreateChecked( value[index] );
+                if( c == Dot )
+                    break;
+                uint digit = ( c - Zero );
+                if( digit > 9 ) {
+                    if( c == (uint)',' )
+                        return index > start ? IntParseStatus.Grouped : IntParseStatus.NotNumeric;
+                    if( c > 0x7F || c == (uint)' ' || c == (uint)'\t' || c == (uint)'\n' || c == (uint)'\r' || c == (uint)'\f' || c == (uint)'\v' )
+                        return IntParseStatus.NotNumeric;
+                    if( ( c == (uint)'x' || c == (uint)'X' ) && index == 1 && first == (uint)'0' )
+                        return IntParseStatus.NotNumeric;
+                    return IntParseStatus.Invalid;
+                }
+                if( accumulator > MaxBeforeScale )
+                    return IntParseStatus.Overflow;
+                ulong scaled = accumulator * 10;
+                if( scaled > ulong.MaxValue - digit )
+                    return IntParseStatus.Overflow;
+                accumulator = scaled + digit;
+            }
         }
         if( index == start )
             return IntParseStatus.Invalid;
