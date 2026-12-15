@@ -257,14 +257,14 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 ### 基础类型转换
 
 - 基础类型转换使用 BCL 对应转换操作与本库 `SafeConvert` 进行性能比较
-- 有 `Convert.ToXXX` 入口时基线为 `Convert.ToXXX`;无对应入口时使用最接近的 BCL 操作:`TryParse`(时间/Guid)、`BitConverter.GetBytes`/`Encoding.UTF8.GetBytes`/`decimal.GetBits`/`Guid.ToByteArray`(`TryToBytes`)、`Split` + `int.TryParse`(`TryToList`);`object` 行按 BCL 类型分派后进入对应操作,不支持的类型返回 `false`。
+- 表头直接标出该列 BCL 基线使用的类与方法;同一列存在多种方法时仅标出类名。有 `Convert.ToXXX` 入口时基线为 `Convert.ToXXX`,无对应入口时使用最接近的 BCL 操作:`TryParse`(时间/Guid)、`BitConverter.GetBytes`/`Encoding.UTF8.GetBytes`/`decimal.GetBits`/`Guid.ToByteArray`(`TryToBytes`)、`Split` + `int.TryParse`(`TryToList`);`object` 行按 BCL 类型分派后进入对应操作,不支持的类型返回 `false`。
 - 各方法统一使用相同用例并按 16 路轮换输入(`TryToList` 使用 5 组逗号分隔字符串);抛出异常的用例计入 `try/catch` 开销与分配;比例 = `SafeConvert` / `BCL 基线`,小于 1 表示 `SafeConvert` 更快。
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
 **TryTo**
 
-| 数据类型 | 用例值 | BCL 基线 | SafeConvert | 比例 |
+| 数据类型 | 用例值 | Convert / Guid / TimeSpan | SafeConvert | 比例 |
 |---|---|---:|---:|---:|
 | `int` | `123456789`(int) | 0.716 ns | 0.749 ns | 1.05x |
 | `int` | `123456789` | 4.34 ns | 5.26 ns | 1.21x |
@@ -282,7 +282,7 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 
 **TryToInt32**
 
-| 数据类型 | 用例值 | BCL 基线 | SafeConvert | 比例 |
+| 数据类型 | 用例值 | Convert.ToInt32 | SafeConvert | 比例 |
 |---|---|---:|---:|---:|
 | `string` | `123456789` | 4.43 ns | 5.22 ns | 1.18x |
 | `string` | `abc` | 1,196.16 ns / 480 B | 1.66 ns | 0.0014x |
@@ -298,7 +298,7 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 
 **TryToBytes**
 
-| 数据类型 | 用例值 | BCL 基线 | SafeConvert | 比例 |
+| 数据类型 | 用例值 | BitConverter / Encoding / decimal / Guid | SafeConvert | 比例 |
 |---|---|---:|---:|---:|
 | `byte[]` | `00 01 02 03` | 1.99 ns | 0.726 ns | 0.364x |
 | `int` | `123456789` | 1.97 ns / 32 B | 2.13 ns / 32 B | 1.08x |
@@ -311,7 +311,7 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 
 **TryToBool**
 
-| 数据类型 | 用例值 | BCL 基线 | SafeConvert | 比例 |
+| 数据类型 | 用例值 | Convert.ToBoolean | SafeConvert | 比例 |
 |---|---|---:|---:|---:|
 | `string` | `123456789` | 1,079.19 ns / 496 B | 1.29 ns | 0.0012x |
 | `string` | `abc` | 1,074.81 ns / 480 B | 1.35 ns | 0.0013x |
@@ -327,7 +327,7 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 
 **TryToByte**
 
-| 数据类型 | 用例值 | BCL 基线 | SafeConvert | 比例 |
+| 数据类型 | 用例值 | Convert.ToByte | SafeConvert | 比例 |
 |---|---|---:|---:|---:|
 | `string` | `123456789` | 1,109.69 ns / 320 B | 2.64 ns | 0.0024x |
 | `string` | `abc` | 897.32 ns / 376 B | 1.92 ns | 0.0021x |
@@ -343,7 +343,7 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 
 **TryToChar**
 
-| 数据类型 | 用例值 | BCL 基线 | SafeConvert | 比例 |
+| 数据类型 | 用例值 | Convert.ToChar | SafeConvert | 比例 |
 |---|---|---:|---:|---:|
 | `string` | `123456789` | 684.40 ns / 216 B | 1.19 ns | 0.0017x |
 | `string` | `abc` | 681.90 ns / 216 B | 1.20 ns | 0.0018x |
@@ -359,7 +359,7 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 
 **TryToDateOnly**
 
-| 数据类型 | 用例值 | BCL 基线 | SafeConvert | 比例 |
+| 数据类型 | 用例值 | DateOnly | SafeConvert | 比例 |
 |---|---|---:|---:|---:|
 | `string` | `123456789` | 13.08 ns | 4.88 ns | 0.373x |
 | `string` | `abc` | 31.72 ns | 2.20 ns | 0.069x |
@@ -375,7 +375,7 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 
 **TryToDateTime**
 
-| 数据类型 | 用例值 | BCL 基线 | SafeConvert | 比例 |
+| 数据类型 | 用例值 | Convert.ToDateTime | SafeConvert | 比例 |
 |---|---|---:|---:|---:|
 | `string` | `123456789` | 821.87 ns / 400 B | 3.19 ns | 0.0039x |
 | `string` | `abc` | 873.67 ns / 504 B | 2.43 ns | 0.0028x |
@@ -391,7 +391,7 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 
 **TryToDateTimeOffset**
 
-| 数据类型 | 用例值 | BCL 基线 | SafeConvert | 比例 |
+| 数据类型 | 用例值 | DateTimeOffset | SafeConvert | 比例 |
 |---|---|---:|---:|---:|
 | `string` | `123456789` | 13.52 ns | 4.12 ns | 0.304x |
 | `string` | `abc` | 33.09 ns | 3.02 ns | 0.091x |
@@ -407,7 +407,7 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 
 **TryToDecimal**
 
-| 数据类型 | 用例值 | BCL 基线 | SafeConvert | 比例 |
+| 数据类型 | 用例值 | Convert.ToDecimal | SafeConvert | 比例 |
 |---|---|---:|---:|---:|
 | `string` | `123456789` | 23.14 ns | 8.66 ns | 0.374x |
 | `string` | `abc` | 1,275.57 ns / 480 B | 2.74 ns | 0.0021x |
@@ -423,7 +423,7 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 
 **TryToDouble**
 
-| 数据类型 | 用例值 | BCL 基线 | SafeConvert | 比例 |
+| 数据类型 | 用例值 | Convert.ToDouble | SafeConvert | 比例 |
 |---|---|---:|---:|---:|
 | `string` | `123456789` | 30.01 ns | 7.01 ns | 0.234x |
 | `string` | `abc` | 1,185.75 ns / 480 B | 2.51 ns | 0.0021x |
@@ -439,7 +439,7 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 
 **TryToGuid**
 
-| 数据类型 | 用例值 | BCL 基线 | SafeConvert | 比例 |
+| 数据类型 | 用例值 | Guid | SafeConvert | 比例 |
 |---|---|---:|---:|---:|
 | `string` | `123456789` | 0.567 ns | 1.45 ns | 2.55x |
 | `string` | `abc` | 0.926 ns | 1.47 ns | 1.59x |
@@ -455,7 +455,7 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 
 **TryToInt16**
 
-| 数据类型 | 用例值 | BCL 基线 | SafeConvert | 比例 |
+| 数据类型 | 用例值 | Convert.ToInt16 | SafeConvert | 比例 |
 |---|---|---:|---:|---:|
 | `string` | `123456789` | 1,021.38 ns / 320 B | 3.35 ns | 0.0033x |
 | `string` | `abc` | 912.14 ns / 376 B | 2.10 ns | 0.0023x |
@@ -471,7 +471,7 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 
 **TryToInt64**
 
-| 数据类型 | 用例值 | BCL 基线 | SafeConvert | 比例 |
+| 数据类型 | 用例值 | Convert.ToInt64 | SafeConvert | 比例 |
 |---|---|---:|---:|---:|
 | `string` | `123456789` | 5.05 ns | 4.97 ns | 0.984x |
 | `string` | `abc` | 1,181.69 ns / 480 B | 2.24 ns | 0.0019x |
@@ -487,7 +487,7 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 
 **TryToList**
 
-| 数据类型 | 用例值 | BCL 基线 | SafeConvert | 比例 |
+| 数据类型 | 用例值 | String / Int32 | SafeConvert | 比例 |
 |---|---|---:|---:|---:|
 | `string` | `123456789` | 29.00 ns / 96 B | 10.04 ns / 64 B | 0.346x |
 | `string` | `abc` | 16.07 ns / 96 B | 3.34 ns | 0.208x |
@@ -500,7 +500,7 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 
 **TryToSByte**
 
-| 数据类型 | 用例值 | BCL 基线 | SafeConvert | 比例 |
+| 数据类型 | 用例值 | Convert.ToSByte | SafeConvert | 比例 |
 |---|---|---:|---:|---:|
 | `string` | `123456789` | 1,035.43 ns / 320 B | 2.72 ns | 0.0026x |
 | `string` | `abc` | 903.20 ns / 376 B | 2.16 ns | 0.0024x |
@@ -516,7 +516,7 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 
 **TryToSingle**
 
-| 数据类型 | 用例值 | BCL 基线 | SafeConvert | 比例 |
+| 数据类型 | 用例值 | Convert.ToSingle | SafeConvert | 比例 |
 |---|---|---:|---:|---:|
 | `string` | `123456789` | 24.50 ns | 11.79 ns | 0.481x |
 | `string` | `abc` | 915.66 ns / 376 B | 2.77 ns | 0.0030x |
@@ -532,7 +532,7 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 
 **TryToTimeOnly**
 
-| 数据类型 | 用例值 | BCL 基线 | SafeConvert | 比例 |
+| 数据类型 | 用例值 | TimeOnly | SafeConvert | 比例 |
 |---|---|---:|---:|---:|
 | `string` | `123456789` | 12.86 ns | 3.81 ns | 0.296x |
 | `string` | `abc` | 31.86 ns | 2.49 ns | 0.078x |
@@ -548,7 +548,7 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 
 **TryToTimeSpan**
 
-| 数据类型 | 用例值 | BCL 基线 | SafeConvert | 比例 |
+| 数据类型 | 用例值 | TimeSpan / BitConverter | SafeConvert | 比例 |
 |---|---|---:|---:|---:|
 | `string` | `123456789` | 22.26 ns | 38.63 ns | 1.74x |
 | `string` | `abc` | 11.79 ns | 2.98 ns | 0.253x |
@@ -564,7 +564,7 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 
 **TryToUInt16**
 
-| 数据类型 | 用例值 | BCL 基线 | SafeConvert | 比例 |
+| 数据类型 | 用例值 | Convert.ToUInt16 | SafeConvert | 比例 |
 |---|---|---:|---:|---:|
 | `string` | `123456789` | 1,041.54 ns / 320 B | 3.06 ns | 0.0029x |
 | `string` | `abc` | 937.93 ns / 376 B | 1.89 ns | 0.0020x |
@@ -580,7 +580,7 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 
 **TryToUInt32**
 
-| 数据类型 | 用例值 | BCL 基线 | SafeConvert | 比例 |
+| 数据类型 | 用例值 | Convert.ToUInt32 | SafeConvert | 比例 |
 |---|---|---:|---:|---:|
 | `string` | `123456789` | 3.86 ns | 4.36 ns | 1.13x |
 | `string` | `abc` | 933.17 ns / 376 B | 2.24 ns | 0.0024x |
@@ -596,7 +596,7 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 
 **TryToUInt64**
 
-| 数据类型 | 用例值 | BCL 基线 | SafeConvert | 比例 |
+| 数据类型 | 用例值 | Convert.ToUInt64 | SafeConvert | 比例 |
 |---|---|---:|---:|---:|
 | `string` | `123456789` | 4.86 ns | 3.95 ns | 0.812x |
 | `string` | `abc` | 925.37 ns / 376 B | 2.04 ns | 0.0022x |
