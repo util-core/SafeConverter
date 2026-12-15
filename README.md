@@ -237,9 +237,11 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `Guid` | `0f8fad5b-d9cb-469f-a165-70867728950e` | 20.66 ns | — | 13.15 ns | 13.82 ns |
 | `Guid` | `0f8fad5bd9cb469fa16570867728950e` | 18.85 ns | — | 13.31 ns | 14.12 ns |
 | `Guid` | `0x0f8fad5bd9cb469fa16570867728950e` | 1.49 ns | — | 12.99 ns | 14.09 ns |
-| `Guid` | `Guid.ToString("X")` | 97.16 ns | — | 103.97 ns | 113.16 ns |
+| `Guid` | `{0x0f8fad5b,0xd9cb,0x469f,{0xa1,0x65,0x70,0x86,0x77,0x28,0x95,0x0e}}` | 97.16 ns | — | 103.97 ns | 113.16 ns |
 
 **类型推断**
+
+- `CharSpanParser.TryParse<object>` 与 `ByteSpanParser.TryParse<object>` 按固定顺序推断文本类型。
 
 | 用例 | CharSpanParser | ByteSpanParser | 推断结果 |
 |---|---:|---:|---|
@@ -248,18 +250,16 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `9223372036854775807` | 18.45 ns | 18.48 ns | `long` |
 | `18446744073709551615` | 31.38 ns | 31.71 ns | `ulong` |
 | `12345.678` | 32.55 ns | 29.81 ns | `double` |
-| Guid D 格式 | 15.41 ns | 16.13 ns | `Guid` |
+| `d3b07384-d9a0-4c9e-8a2b-9f9f6a1e2b3c` | 15.41 ns | 16.13 ns | `Guid` |
 | `2023-01-15` | 24.70 ns | 25.04 ns | `DateTime` |
 | `1h30m` | 24.87 ns | 28.17 ns | `TimeSpan` |
 | `hello` | 8.05 ns | 10.26 ns | `string` |
-| 64 × `x` | 28.21 ns | 32.18 ns | `string` |
+| `xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` | 28.21 ns | 32.18 ns | `string` |
 | `123abc` | 203.69 ns / 40 B | 229.95 ns / 40 B | `string` |
 
 ### 基础类型转换
 
 - 基础类型转换使用 BCL 对应转换操作与本库 `SafeConvert` 进行性能比较
-- 表头直接标出该列 BCL 基线使用的类与方法;同一列存在多种方法时仅标出类名。有 `Convert.ToXXX` 入口时基线为 `Convert.ToXXX`,无对应入口时使用最接近的 BCL 操作:`TryParse`(时间/Guid)、`BitConverter.GetBytes`/`Encoding.UTF8.GetBytes`/`decimal.GetBits`/`Guid.ToByteArray`(`TryToBytes`)、`Split` + `int.TryParse`(`TryToList`);`object` 行按 BCL 类型分派后进入对应操作,不支持的类型返回 `false`。
-- 各方法统一使用相同用例并按 16 路轮换输入(`TryToList` 使用 5 组逗号分隔字符串);抛出异常的用例计入 `try/catch` 开销与分配;比例 = `SafeConvert` / `BCL 基线`,小于 1 表示 `SafeConvert` 更快。
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
@@ -481,8 +481,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `string` | `1,2,3` | 51.11 ns / 196 B | 14.85 ns / 72 B | 0.291x |
 | `string` | `1, abc, 3` | 49.23 ns / 208 B | 21.03 ns / 72 B | 0.427x |
 | `string` | ` 1, 2, 3, 4` | 66.43 ns / 256 B | 25.84 ns / 72 B | 0.389x |
-
-- `TryToList<T>` 仅接受 `ReadOnlySpan<char>`;BCL 基线为 `string.Split(',')` 后逐项 `int.TryParse` 并写入 `List<int>`。
 
 **TryToSByte**
 
