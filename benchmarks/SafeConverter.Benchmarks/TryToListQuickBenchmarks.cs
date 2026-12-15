@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using System.Text;
 using BenchmarkDotNet.Attributes;
 using SafeConverter;
@@ -8,15 +7,13 @@ namespace SafeConverterBenchmarks;
 
 /// <summary>
 /// TryToList 快速基准:小/中/大列表、含空白与引号、含非法段三类输入。
-/// 对照 string.Split + int.TryParse 与同结构 span 循环,输入按调用轮换 16 个样本,避免常量折叠与循环外提。
+/// 输入按调用轮换 16 个样本,避免常量折叠与循环外提。
 /// </summary>
 [MemoryDiagnoser]
 [ShortRunJob]
 public class TryToListQuickBenchmarks {
-    private const NumberStyles IntegerStyle = NumberStyles.Integer | NumberStyles.AllowThousands;
     private const int WhitespaceElementCount = 32;
     private const int InvalidElementCount = 32;
-    private static readonly CultureInfo InvariantCulture = CultureInfo.InvariantCulture;
 
     private readonly string[] _smallTexts;
     private readonly string[] _mediumTexts;
@@ -54,9 +51,6 @@ public class TryToListQuickBenchmarks {
     private static void EnsureCount( string text, int expected, string caseName ) {
         if ( SafeConvert.TryToList<int>( text, out var values ) == false || values.Count != expected )
             throw new InvalidOperationException( $"{caseName}: 期望 {expected} 个元素,实际 {values?.Count ?? -1}" );
-        int splitCount = ParseCountWithSplit( text );
-        if ( caseName != "whitespace" && caseName != "invalid" && splitCount != expected )
-            throw new InvalidOperationException( $"{caseName}: Split 对照 {splitCount} != {expected}" );
     }
 
     private static string[] CreateNumbers( int count ) {
@@ -123,39 +117,7 @@ public class TryToListQuickBenchmarks {
         return count;
     }
 
-    private static int ParseCountWithSplit( string text ) {
-        string[] parts = text.Split( ',' );
-        int count = 0;
-        foreach ( string part in parts ) {
-            if ( int.TryParse( part, IntegerStyle, InvariantCulture, out _ ) )
-                count++;
-        }
-        return count;
-    }
-
-    private static int ParseCountWithSpanLoop( string text ) {
-        ReadOnlySpan<char> input = text;
-        int count = 0;
-        int startIndex = 0;
-        while ( startIndex <= input.Length ) {
-            ReadOnlySpan<char> remaining = input.Slice( startIndex );
-            int commaIndex = remaining.IndexOf( ',' );
-            ReadOnlySpan<char> segment = commaIndex < 0 ? remaining : remaining.Slice( 0, commaIndex );
-            if ( int.TryParse( segment, IntegerStyle, InvariantCulture, out _ ) )
-                count++;
-            if ( commaIndex < 0 )
-                break;
-            startIndex += commaIndex + 1;
-        }
-        return count;
-    }
-
     #region 小型列表
-
-    [Benchmark( Baseline = true )]
-    public int Bcl_Split_Int_Small() {
-        return ParseCountWithSplit( Sample( _smallTexts ) );
-    }
 
     [Benchmark]
     public int TryToList_Int_Small() {
@@ -167,11 +129,6 @@ public class TryToListQuickBenchmarks {
     #region 中型列表
 
     [Benchmark]
-    public int Bcl_SpanLoop_Int_Medium() {
-        return ParseCountWithSpanLoop( Sample( _mediumTexts ) );
-    }
-
-    [Benchmark]
     public int TryToList_Int_Medium() {
         return SafeConvert.TryToList<int>( Sample( _mediumTexts ), out var values ) ? values.Count : 0;
     }
@@ -179,11 +136,6 @@ public class TryToListQuickBenchmarks {
     #endregion
 
     #region 大型列表
-
-    [Benchmark]
-    public int Bcl_SpanLoop_Int_Large() {
-        return ParseCountWithSpanLoop( Sample( _largeTexts ) );
-    }
 
     [Benchmark]
     public int TryToList_Int_Large() {

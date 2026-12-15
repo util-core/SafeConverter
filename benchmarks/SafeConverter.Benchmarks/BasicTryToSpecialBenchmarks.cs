@@ -221,7 +221,7 @@ public class BasicTryToBenchmarks {
 }
 
 /// <summary>
-/// 基础类型转换表 TryToList 小节:仅支持 ReadOnlySpan&lt;char&gt;,BCL 基线为 Split + int.TryParse。
+/// 基础类型转换表 TryToList 小节:仅支持 ReadOnlySpan&lt;char&gt;。
 /// </summary>
 [MemoryDiagnoser]
 [WarmupCount(1)]
@@ -256,18 +256,8 @@ public class BasicTryToListBenchmarks {
     private string SampleSpacedList() => _spacedLists[_cursor++ & 15];
 
     [Benchmark]
-    public int Convert_String() {
-        return BasicBclBaselines.SplitToList( SampleString() )?.Count ?? 0;
-    }
-
-    [Benchmark]
     public int SafeConvert_String() {
         return SafeConvert.TryToList<int>( SampleString().AsSpan(), out List<int> value ) ? value.Count : 0;
-    }
-
-    [Benchmark]
-    public int Convert_String_Invalid() {
-        return BasicBclBaselines.SplitToList( SampleInvalidString() )?.Count ?? 0;
     }
 
     [Benchmark]
@@ -276,28 +266,13 @@ public class BasicTryToListBenchmarks {
     }
 
     [Benchmark]
-    public int Convert_String_List() {
-        return BasicBclBaselines.SplitToList( SampleList() )?.Count ?? 0;
-    }
-
-    [Benchmark]
     public int SafeConvert_String_List() {
         return SafeConvert.TryToList<int>( SampleList().AsSpan(), out List<int> value ) ? value.Count : 0;
     }
 
     [Benchmark]
-    public int Convert_String_Mixed() {
-        return BasicBclBaselines.SplitToList( SampleMixedList() )?.Count ?? 0;
-    }
-
-    [Benchmark]
     public int SafeConvert_String_Mixed() {
         return SafeConvert.TryToList<int>( SampleMixedList().AsSpan(), out List<int> value ) ? value.Count : 0;
-    }
-
-    [Benchmark]
-    public int Convert_String_Spaced() {
-        return BasicBclBaselines.SplitToList( SampleSpacedList() )?.Count ?? 0;
     }
 
     [Benchmark]

@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Globalization;
 
 namespace SafeConverterBenchmarks;
@@ -160,15 +159,5 @@ internal static class BasicBclBaselines {
             }
         }
         return false;
-    }
-
-    public static List<int> SplitToList( string input ) {
-        string[] parts = input.Split( ',' );
-        var values = new List<int>( parts.Length );
-        foreach( string part in parts ) {
-            if( int.TryParse( part, NumberStyles.Integer | NumberStyles.AllowThousands, InvariantCulture, out int value ) )
-                values.Add( value );
-        }
-        return values.Count == 0 ? null : values;
     }
 }

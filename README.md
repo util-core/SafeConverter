@@ -18,11 +18,6 @@ SafeConverter 是一个 .Net 高性能类型转换库。
 - [安装](#安装)
   - [安装 NuGet 包](#安装-nuget-包)
     - [NuGet 依赖](#nuget-依赖)
-- [性能测试](#性能测试)
-  - [测试环境](#测试环境)
-  - [文本类型转换](#文本类型转换)
-  - [基础类型转换](#基础类型转换)
-  - [枚举类型转换](#枚举类型转换)
 - [入门](#入门)
 - [最佳实践](#最佳实践)
 - [开发指南](#开发指南)
@@ -60,6 +55,11 @@ SafeConverter 是一个 .Net 高性能类型转换库。
   - [低级类型桥接](#低级类型桥接)
   - [AOT 与裁剪](#aot-与裁剪)
   - [诊断](#诊断)
+- [性能测试](#性能测试)
+  - [测试环境](#测试环境)
+  - [文本类型转换](#文本类型转换)
+  - [基础类型转换](#基础类型转换)
+  - [枚举类型转换](#枚举类型转换)
 - [说明](#说明)
 - [作者](#作者)
 - [许可](#许可)
@@ -188,549 +188,61 @@ dotnet add package SafeConverter
 - `TypeMetadata`:提供 `TypeMeta<T>` 的类型缓存,供枚举判断与可空解包使用。
 - `SafeConverter.Generators` 源生成器编译期内嵌进 `SafeConverter` 包,随包分发,无需单独安装。
 
-## 性能测试
-
-### 测试环境
-- BenchmarkDotNet 0.15.8。
-- Windows 11 (10.0.26300),Intel Core Ultra 7 270K Plus 3.70GHz,.NET 10.0.15 RyuJIT x86‑64‑v3,SDK 11.0.100。
-
-### 文本类型转换
-
-- 文本类型转换使用 BCL `xx.TryParse`、`Convert.ToXXX` 与本库 `ByteSpanParser`、`CharSpanParser` 进行性能比较
-
-| 目标 | 用例 | xx.TryParse | Convert.ToXXX | CharSpanParser | ByteSpanParser |
-|---|---|---:|---:|---:|---|
-| `int` | `123456789` | 7.45 ns | 7.48 ns | 7.18 ns | 7.63 ns |
-| `int` | `-123456789` | 8.35 ns | 7.70 ns | 7.02 ns | 8.14 ns |
-| `int` | ` 123456789 ` | 7.93 ns | 7.99 ns | 8.20 ns | 7.87 ns |
-| `int` | `2147483648` | 8.13 ns | 1,149.29 ns / 320 B | 7.34 ns | 7.53 ns |
-| `int` | `abc` | 3.04 ns | 1,262.63 ns / 480 B | 2.92 ns | 3.11 ns |
-| `long` | `1234567890123` | 7.82 ns | 10.43 ns | 7.48 ns | 7.53 ns |
-| `long` | `9223372036854775807` | 10.29 ns | 10.36 ns | 10.79 ns | 10.94 ns |
-| `long` | `-9223372036854775808` | 10.38 ns | 10.47 ns | 10.81 ns | 11.09 ns |
-| `long` | `9223372036854775808` | 10.25 ns | 1,006.83 ns / 320 B | 9.74 ns | 9.86 ns |
-| `short` | `1234` | 3.07 ns | 3.21 ns | 3.18 ns | 3.34 ns |
-| `ushort` | `1234` | 2.88 ns | 3.04 ns | 3.11 ns | 2.98 ns |
-| `uint` | `123456` | 3.02 ns | 3.24 ns | 3.50 ns | 3.56 ns |
-| `ulong` | `1234567890` | 5.04 ns | 5.09 ns | 4.80 ns | 5.79 ns |
-| `byte` | `123` | 2.70 ns | 2.79 ns | 2.69 ns | 4.77 ns |
-| `sbyte` | `123` | 3.15 ns | 3.24 ns | 2.71 ns | 2.96 ns |
-| `float` | `123456` | 26.53 ns | 30.88 ns | 9.39 ns | 10.27 ns |
-| `float` | `123.456` | 29.48 ns | 20.03 ns | 10.21 ns | 10.36 ns |
-| `float` | `1.2345678E+10` | 31.21 ns | 35.13 ns | 41.64 ns | 46.43 ns |
-| `double` | `123456789` | 23.91 ns | 30.71 ns | 9.70 ns | 10.50 ns |
-| `double` | `12345.678` | 31.51 ns | 33.23 ns | 9.93 ns | 10.66 ns |
-| `double` | `1.2345678E+10` | 30.19 ns | 33.75 ns | 37.38 ns | 38.96 ns |
-| `double` | `abc` | 9.37 ns | 1,220.71 ns / 480 B | 2.24 ns | 2.13 ns |
-| `decimal` | `12345` | 22.35 ns | 25.36 ns | 9.87 ns | 11.19 ns |
-| `decimal` | `79228162514264337593543950335` | 75.23 ns | 85.00 ns | 37.18 ns | 36.30 ns |
-| `decimal` | `79228162514264337593543950336` | 57.21 ns | 1,481.82 ns / 488 B | 23.89 ns | 23.89 ns |
-| `decimal` | `0.1234567890123456789012345678` | 56.27 ns | 75.95 ns | 33.42 ns | 33.55 ns |
-| `bool` | `true` | 0.57 ns | 0.40 ns | 1.64 ns | 1.52 ns |
-| `bool` | `false` | 0.74 ns | 0.55 ns | 1.64 ns | 1.68 ns |
-| `bool` | `abc` | 1.69 ns | 1,063.84 ns / 480 B | 1.52 ns | 1.30 ns |
-| `char` | `A` | 0.52 ns | 0.26 ns | 1.82 ns | 2.11 ns |
-| `DateTime` | `2023-01-15 12:34:56` | 71.10 ns | 70.33 ns | 11.54 ns | 11.88 ns |
-| `DateTime` | `2023-01-15` | 41.60 ns | 41.05 ns | 11.73 ns | 11.78 ns |
-| `DateTime` | `20230115123456` | 20.01 ns | 827.02 ns / 424 B | 11.64 ns | 12.14 ns |
-| `DateTime` | `1673757296` | 13.65 ns | 815.79 ns / 408 B | 5.97 ns | 6.41 ns |
-| `DateTime` | `2023-99-99` | 36.70 ns | 857.83 ns / 408 B | 9.01 ns | 9.45 ns |
-| `DateTimeOffset` | `2023-01-15 12:34:56` | 74.87 ns | — | 9.61 ns | 10.10 ns |
-| `DateTimeOffset` | `2023-01-15T12:34:56+08:00` | 70.61 ns | — | 9.26 ns | 9.27 ns |
-| `DateTimeOffset` | `2023-01-15T12:34:56Z` | 54.47 ns | — | 8.08 ns | 9.35 ns |
-| `DateTimeOffset` | `1673757296` | 14.24 ns | — | 8.90 ns | 8.44 ns |
-| `DateTimeOffset` | `2023-99-99` | 37.28 ns | — | 8.61 ns | 7.58 ns |
-| `DateOnly` | `2023-01-15` | 55.68 ns | — | 6.46 ns | 7.96 ns |
-| `DateOnly` | `20230115` | 17.92 ns | — | 7.55 ns | 8.51 ns |
-| `DateOnly` | `2023-99-99` | 35.76 ns | — | 6.39 ns | 6.29 ns |
-| `DateOnly` | `Jan 15, 2023` | 96.50 ns | — | 97.95 ns | 110.47 ns |
-| `TimeOnly` | `12:34:56` | 55.82 ns | — | 3.04 ns | 4.20 ns |
-| `TimeOnly` | `12:34` | 45.77 ns | — | 3.58 ns | 4.80 ns |
-| `TimeOnly` | `2023-01-15T12:34:56` | 50.28 ns | — | 6.19 ns | 6.98 ns |
-| `TimeOnly` | `12:34:56 PM` | 73.26 ns | — | 81.24 ns | 81.19 ns |
-| `TimeOnly` | `24:00:00` | 51.22 ns | — | 2.89 ns | 6.61 ns |
-| `TimeSpan` | `1h30m` | 113.69 ns / 424 B | — | 9.72 ns | 9.76 ns |
-| `TimeSpan` | `10s` | 133.02 ns / 424 B | — | 8.37 ns | 8.52 ns |
-| `TimeSpan` | `01:30:00` | 52.53 ns | — | 14.16 ns | 13.99 ns |
-| `TimeSpan` | `not-a-duration` | 11.03 ns | — | 3.67 ns | 3.80 ns |
-| `Guid` | `0f8fad5b-d9cb-469f-a165-70867728950e` | 20.66 ns | — | 13.15 ns | 13.82 ns |
-| `Guid` | `0f8fad5bd9cb469fa16570867728950e` | 18.85 ns | — | 13.31 ns | 14.12 ns |
-| `Guid` | `0x0f8fad5bd9cb469fa16570867728950e` | 1.49 ns | — | 12.99 ns | 14.09 ns |
-| `Guid` | `{0x0f8fad5b,0xd9cb,0x469f,{0xa1,0x65,0x70,0x86,0x77,0x28,0x95,0x0e}}` | 97.16 ns | — | 103.97 ns | 113.16 ns |
-
-**类型推断**
-
-- `CharSpanParser.TryParse<object>` 与 `ByteSpanParser.TryParse<object>` 按固定顺序推断文本类型。
-
-| 用例 | CharSpanParser | ByteSpanParser | 推断结果 |
-|---|---:|---:|---|
-| `true` | 4.99 ns | 5.13 ns | `bool` |
-| `123456` | 7.01 ns | 7.02 ns | `int` |
-| `9223372036854775807` | 18.45 ns | 18.48 ns | `long` |
-| `18446744073709551615` | 31.38 ns | 31.71 ns | `ulong` |
-| `12345.678` | 32.55 ns | 29.81 ns | `double` |
-| `d3b07384-d9a0-4c9e-8a2b-9f9f6a1e2b3c` | 15.41 ns | 16.13 ns | `Guid` |
-| `2023-01-15` | 24.70 ns | 25.04 ns | `DateTime` |
-| `1h30m` | 24.87 ns | 28.17 ns | `TimeSpan` |
-| `hello` | 8.05 ns | 10.26 ns | `string` |
-| `xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` | 28.21 ns | 32.18 ns | `string` |
-| `123abc` | 203.69 ns / 40 B | 229.95 ns / 40 B | `string` |
-
-### 基础类型转换
-
-- 基础类型转换使用 BCL 对应转换操作与本库 `SafeConvert` 进行性能比较
-
-<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
-
-**TryTo**
-
-| 数据类型 | 用例值 | Convert / Guid / TimeSpan | SafeConvert | 比例 |
-|---|---|---:|---:|---:|
-| `int` | `123456789`(int) | 0.716 ns | 0.749 ns | 1.05x |
-| `int` | `123456789` | 4.34 ns | 5.26 ns | 1.21x |
-| `int` | `1.5`(double) | 1.06 ns | 2.08 ns | 1.96x |
-| `bool` | `true` | 0.576 ns | 2.68 ns | 4.66x |
-| `long` | `123456789` | 4.37 ns | 6.63 ns | 1.52x |
-| `double` | `1.5` | 12.26 ns | 5.91 ns | 0.482x |
-| `decimal` | `1.5` | 12.41 ns | 8.17 ns | 0.658x |
-| `DateTime` | `2020-01-01 00:00:00` | 70.87 ns | 9.08 ns | 0.128x |
-| `Guid` | `3F2504E0-4F89-11D3-9A0C-0305E82C3300` | 9.09 ns | 17.70 ns | 1.95x |
-| `TimeSpan` | `00:00:01` | 40.53 ns | 10.53 ns | 0.260x |
-| `string` | `123456789`(int) | 4.44 ns / 40 B | 12.28 ns / 40 B | 2.77x |
-| `string` | `1.5`(double) | 29.26 ns / 32 B | 38.11 ns / 32 B | 1.30x |
-
-**TryToInt32**
-
-| 数据类型 | 用例值 | Convert.ToInt32 | SafeConvert | 比例 |
-|---|---|---:|---:|---:|
-| `string` | `123456789` | 4.43 ns | 5.22 ns | 1.18x |
-| `string` | `abc` | 1,196.16 ns / 480 B | 1.66 ns | 0.0014x |
-| `object` | `123456789`(int) | 0.494 ns | 0.462 ns | 0.934x |
-| `object` | `123456789`(long) | 0.760 ns | 0.738 ns | 0.972x |
-| `object` | `123456789`(string) | 4.63 ns | 6.24 ns | 1.35x |
-| `object` | `123456789.9`(decimal) | 4.76 ns | 4.73 ns | 0.992x |
-| `object` | `ProbeColor.Green` | 3.99 ns / 24 B | 6.49 ns | 1.63x |
-| `object` | `15 CD 5B 07`(byte[]) | 5,482.96 ns / 960 B | 2.13 ns | 0.00039x |
-| `object` | `new object()` | 5,512.15 ns / 960 B | 1.71 ns | 0.00031x |
-
-**TryToBytes**
-
-| 数据类型 | 用例值 | BitConverter / Encoding / decimal / Guid | SafeConvert | 比例 |
-|---|---|---:|---:|---:|
-| `byte[]` | `00 01 02 03` | 1.99 ns | 0.726 ns | 0.364x |
-| `int` | `123456789` | 1.97 ns / 32 B | 2.13 ns / 32 B | 1.08x |
-| `long` | `123456789` | 1.95 ns / 32 B | 1.96 ns / 32 B | 1.00x |
-| `bool` | `false` | 1.96 ns / 32 B | 1.96 ns / 32 B | 0.998x |
-| `string` | `sample0` | 5.08 ns / 32 B | 5.99 ns / 32 B | 1.18x |
-| `decimal` | `123456789.9` | 2.22 ns / 40 B | 2.84 ns / 40 B | 1.28x |
-| `Guid` | `3F2504E0-4F89-11D3-9A0C-0305E82C3300` | 2.09 ns / 40 B | 2.18 ns / 40 B | 1.04x |
-
-**TryToBool**
-
-| 数据类型 | 用例值 | Convert.ToBoolean | SafeConvert | 比例 |
-|---|---|---:|---:|---:|
-| `string` | `123456789` | 1,079.19 ns / 496 B | 1.29 ns | 0.0012x |
-| `string` | `abc` | 1,074.81 ns / 480 B | 1.35 ns | 0.0013x |
-| `object` | `123456789`(int) | 0.572 ns | 1.30 ns | 2.27x |
-| `object` | `123456789`(long) | 0.570 ns | 1.47 ns | 2.58x |
-| `object` | `123456789`(string) | 1,067.80 ns / 496 B | 1.87 ns | 0.0018x |
-| `object` | `123456789.9`(decimal) | 2.04 ns | 2.41 ns | 1.18x |
-| `object` | `ProbeColor.Green` | 3.96 ns / 24 B | 3.30 ns | 0.833x |
-| `object` | `15 CD 5B 07`(byte[]) | 5,534.91 ns / 960 B | 1.29 ns | 0.00023x |
-| `object` | `new object()` | 5,528.69 ns / 960 B | 3.10 ns | 0.00056x |
-
-**TryToByte**
-
-| 数据类型 | 用例值 | Convert.ToByte | SafeConvert | 比例 |
-|---|---|---:|---:|---:|
-| `string` | `123456789` | 1,109.69 ns / 320 B | 2.64 ns | 0.0024x |
-| `string` | `abc` | 897.32 ns / 376 B | 1.92 ns | 0.0021x |
-| `object` | `123456789`(int) | 931.30 ns / 320 B | 1.29 ns | 0.0014x |
-| `object` | `123456789`(long) | 945.73 ns / 320 B | 1.48 ns | 0.0016x |
-| `object` | `123456789`(string) | 1,011.42 ns / 320 B | 2.84 ns | 0.0028x |
-| `object` | `123456789.9`(decimal) | 1,323.66 ns / 488 B | 3.20 ns | 0.0024x |
-| `object` | `ProbeColor.Green` | 3.88 ns / 24 B | 7.11 ns | 1.83x |
-| `object` | `15 CD 5B 07`(byte[]) | 5,585.39 ns / 960 B | 1.48 ns | 0.00026x |
-| `object` | `new object()` | 5,521.27 ns / 960 B | 2.85 ns | 0.00052x |
-
-**TryToChar**
-
-| 数据类型 | 用例值 | Convert.ToChar | SafeConvert | 比例 |
-|---|---|---:|---:|---:|
-| `string` | `123456789` | 684.40 ns / 216 B | 1.19 ns | 0.0017x |
-| `string` | `abc` | 681.90 ns / 216 B | 1.20 ns | 0.0018x |
-| `object` | `123456789`(int) | 939.23 ns / 320 B | 0.565 ns | 0.00060x |
-| `object` | `123456789`(long) | 943.56 ns / 320 B | 0.548 ns | 0.00058x |
-| `object` | `123456789`(string) | 686.07 ns / 216 B | 1.49 ns | 0.0022x |
-| `object` | `123456789.9`(decimal) | 1,162.28 ns / 424 B | 0.546 ns | 0.00047x |
-| `object` | `ProbeColor.Green` | 4.01 ns / 24 B | 0.555 ns | 0.138x |
-| `object` | `15 CD 5B 07`(byte[]) | 5,594.61 ns / 960 B | 0.748 ns | 0.00013x |
-| `object` | `new object()` | 5,551.13 ns / 960 B | 0.550 ns | 0.000099x |
-
-**TryToDateOnly**
-
-| 数据类型 | 用例值 | DateOnly | SafeConvert | 比例 |
-|---|---|---:|---:|---:|
-| `string` | `123456789` | 13.08 ns | 4.88 ns | 0.373x |
-| `string` | `abc` | 31.72 ns | 2.20 ns | 0.069x |
-| `object` | `123456789`(int) | 0.739 ns | 1.50 ns | 2.03x |
-| `object` | `123456789`(long) | 4.66 ns | 1.49 ns | 0.319x |
-| `object` | `123456789`(string) | 13.07 ns | 7.55 ns | 0.578x |
-| `object` | `123456789.9`(decimal) | 0.735 ns | 1.47 ns | 2.00x |
-| `object` | `ProbeColor.Green` | 0.732 ns | 1.49 ns | 2.04x |
-| `object` | `15 CD 5B 07`(byte[]) | 0.746 ns | 1.51 ns | 2.02x |
-| `object` | `new object()` | 0.735 ns | 1.49 ns | 2.02x |
-
-**TryToDateTime**
-
-| 数据类型 | 用例值 | Convert.ToDateTime | SafeConvert | 比例 |
-|---|---|---:|---:|---:|
-| `string` | `123456789` | 821.87 ns / 400 B | 3.19 ns | 0.0039x |
-| `string` | `abc` | 873.67 ns / 504 B | 2.43 ns | 0.0028x |
-| `object` | `123456789`(int) | 1,405.07 ns / 592 B | 2.21 ns | 0.0016x |
-| `object` | `123456789`(long) | 1,416.21 ns / 592 B | 2.09 ns | 0.0015x |
-| `object` | `123456789`(string) | 1,093.70 ns / 504 B | 4.23 ns | 0.0039x |
-| `object` | `123456789.9`(decimal) | 1,427.75 ns / 600 B | 1.65 ns | 0.0012x |
-| `object` | `ProbeColor.Green` | 1,398.85 ns / 592 B | 5.13 ns | 0.0037x |
-| `object` | `15 CD 5B 07`(byte[]) | 5,723.56 ns / 960 B | 2.02 ns | 0.00035x |
-| `object` | `new object()` | 5,719.21 ns / 960 B | 1.33 ns | 0.00023x |
-
-**TryToDateTimeOffset**
-
-| 数据类型 | 用例值 | DateTimeOffset | SafeConvert | 比例 |
-|---|---|---:|---:|---:|
-| `string` | `123456789` | 13.52 ns | 4.12 ns | 0.304x |
-| `string` | `abc` | 33.09 ns | 3.02 ns | 0.091x |
-| `object` | `123456789`(int) | 0.452 ns | 0.746 ns | 1.65x |
-| `object` | `123456789`(long) | 0.643 ns | 0.744 ns | 1.16x |
-| `object` | `123456789`(string) | 13.33 ns | 4.26 ns | 0.320x |
-| `object` | `123456789.9`(decimal) | 0.673 ns | 0.750 ns | 1.11x |
-| `object` | `ProbeColor.Green` | 0.453 ns | 0.735 ns | 1.62x |
-| `object` | `15 CD 5B 07`(byte[]) | 0.438 ns | 0.754 ns | 1.72x |
-| `object` | `new object()` | 0.442 ns | 0.766 ns | 1.73x |
-
-**TryToDecimal**
-
-| 数据类型 | 用例值 | Convert.ToDecimal | SafeConvert | 比例 |
-|---|---|---:|---:|---:|
-| `string` | `123456789` | 23.14 ns | 8.66 ns | 0.374x |
-| `string` | `abc` | 1,275.57 ns / 480 B | 2.74 ns | 0.0021x |
-| `object` | `123456789`(int) | 0.819 ns | 1.81 ns | 2.21x |
-| `object` | `123456789`(long) | 0.790 ns | 1.82 ns | 2.31x |
-| `object` | `123456789`(string) | 22.85 ns | 11.07 ns | 0.484x |
-| `object` | `123456789.9`(decimal) | 0.746 ns | 0.929 ns | 1.25x |
-| `object` | `ProbeColor.Green` | 2.95 ns / 24 B | 4.17 ns | 1.41x |
-| `object` | `15 CD 5B 07`(byte[]) | 5,872.13 ns / 960 B | 3.20 ns | 0.00055x |
-| `object` | `new object()` | 5,823.05 ns / 960 B | 1.91 ns | 0.00033x |
-
-**TryToDouble**
-
-| 数据类型 | 用例值 | Convert.ToDouble | SafeConvert | 比例 |
-|---|---|---:|---:|---:|
-| `string` | `123456789` | 30.01 ns | 7.01 ns | 0.234x |
-| `string` | `abc` | 1,185.75 ns / 480 B | 2.51 ns | 0.0021x |
-| `object` | `123456789`(int) | 0.736 ns | 0.926 ns | 1.26x |
-| `object` | `123456789`(long) | 0.729 ns | 1.12 ns | 1.53x |
-| `object` | `123456789`(string) | 24.83 ns | 7.70 ns | 0.310x |
-| `object` | `123456789.9`(decimal) | 1.01 ns | 1.63 ns | 1.61x |
-| `object` | `ProbeColor.Green` | 3.97 ns / 24 B | 4.27 ns | 1.07x |
-| `object` | `15 CD 5B 07`(byte[]) | 5,565.01 ns / 960 B | 2.13 ns | 0.00038x |
-| `object` | `new object()` | 5,544.76 ns / 960 B | 1.89 ns | 0.00034x |
-
-**TryToGuid**
-
-| 数据类型 | 用例值 | Guid | SafeConvert | 比例 |
-|---|---|---:|---:|---:|
-| `string` | `123456789` | 0.567 ns | 1.45 ns | 2.55x |
-| `string` | `abc` | 0.926 ns | 1.47 ns | 1.59x |
-| `object` | `123456789`(int) | 0.350 ns | 6.15 ns | 17.6x |
-| `object` | `123456789`(long) | 0.754 ns | 6.32 ns | 8.38x |
-| `object` | `123456789`(string) | 0.759 ns | 1.51 ns | 1.99x |
-| `object` | `123456789.9`(decimal) | 0.344 ns | 6.16 ns | 17.9x |
-| `object` | `ProbeColor.Green` | 0.456 ns | 5.14 ns | 11.3x |
-| `object` | `15 CD 5B 07`(byte[]) | 1,041.28 ns / 456 B | 5.65 ns | 0.0054x |
-| `object` | `new object()` | 0.352 ns | 6.16 ns | 17.5x |
-
-**TryToInt16**
-
-| 数据类型 | 用例值 | Convert.ToInt16 | SafeConvert | 比例 |
-|---|---|---:|---:|---:|
-| `string` | `123456789` | 1,021.38 ns / 320 B | 3.35 ns | 0.0033x |
-| `string` | `abc` | 912.14 ns / 376 B | 2.10 ns | 0.0023x |
-| `object` | `123456789`(int) | 950.76 ns / 320 B | 0.940 ns | 0.00099x |
-| `object` | `123456789`(long) | 950.14 ns / 320 B | 4.14 ns | 0.0044x |
-| `object` | `123456789`(string) | 1,014.69 ns / 320 B | 3.87 ns | 0.0038x |
-| `object` | `123456789.9`(decimal) | 1,322.58 ns / 488 B | 5.66 ns | 0.0043x |
-| `object` | `ProbeColor.Green` | 4.32 ns / 24 B | 13.84 ns | 3.20x |
-| `object` | `15 CD 5B 07`(byte[]) | 5,533.77 ns / 960 B | 4.44 ns | 0.00080x |
-| `object` | `new object()` | 5,539.43 ns / 960 B | 3.82 ns | 0.00069x |
-
-**TryToInt64**
-
-| 数据类型 | 用例值 | Convert.ToInt64 | SafeConvert | 比例 |
-|---|---|---:|---:|---:|
-| `string` | `123456789` | 5.05 ns | 4.97 ns | 0.984x |
-| `string` | `abc` | 1,181.69 ns / 480 B | 2.24 ns | 0.0019x |
-| `object` | `123456789`(int) | 0.497 ns | 0.945 ns | 1.90x |
-| `object` | `123456789`(long) | 0.757 ns | 0.938 ns | 1.24x |
-| `object` | `123456789`(string) | 4.57 ns | 5.30 ns | 1.16x |
-| `object` | `123456789.9`(decimal) | 4.20 ns | 6.08 ns | 1.45x |
-| `object` | `ProbeColor.Green` | 4.04 ns / 24 B | 4.01 ns | 0.991x |
-| `object` | `15 CD 5B 07`(byte[]) | 5,639.78 ns / 960 B | 2.10 ns | 0.00037x |
-| `object` | `new object()` | 5,566.12 ns / 960 B | 1.93 ns | 0.00035x |
-
-**TryToList**
-
-| 数据类型 | 用例值 | SafeConvert |
-|---|---|---:|
-| `string` | `123456789` | 10.04 ns / 64 B |
-| `string` | `abc` | 3.34 ns |
-| `string` | `1,2,3` | 14.85 ns / 72 B |
-| `string` | `1, abc, 3` | 21.03 ns / 72 B |
-| `string` | ` 1, 2, 3, 4` | 25.84 ns / 72 B |
-
-**TryToSByte**
-
-| 数据类型 | 用例值 | Convert.ToSByte | SafeConvert | 比例 |
-|---|---|---:|---:|---:|
-| `string` | `123456789` | 1,035.43 ns / 320 B | 2.72 ns | 0.0026x |
-| `string` | `abc` | 903.20 ns / 376 B | 2.16 ns | 0.0024x |
-| `object` | `123456789`(int) | 947.13 ns / 320 B | 0.942 ns | 0.00099x |
-| `object` | `123456789`(long) | 954.15 ns / 320 B | 4.03 ns | 0.0042x |
-| `object` | `123456789`(string) | 1,020.99 ns / 320 B | 3.42 ns | 0.0033x |
-| `object` | `123456789.9`(decimal) | 1,324.12 ns / 488 B | 5.77 ns | 0.0044x |
-| `object` | `ProbeColor.Green` | 4.41 ns / 24 B | 11.12 ns | 2.52x |
-| `object` | `15 CD 5B 07`(byte[]) | 5,545.54 ns / 960 B | 4.32 ns | 0.00078x |
-| `object` | `new object()` | 5,534.07 ns / 960 B | 3.71 ns | 0.00067x |
-
-**TryToSingle**
-
-| 数据类型 | 用例值 | Convert.ToSingle | SafeConvert | 比例 |
-|---|---|---:|---:|---:|
-| `string` | `123456789` | 24.50 ns | 11.79 ns | 0.481x |
-| `string` | `abc` | 915.66 ns / 376 B | 2.77 ns | 0.0030x |
-| `object` | `123456789`(int) | 0.724 ns | 0.974 ns | 1.35x |
-| `object` | `123456789`(long) | 0.723 ns | 1.11 ns | 1.53x |
-| `object` | `123456789`(string) | 31.02 ns | 11.63 ns | 0.375x |
-| `object` | `123456789.9`(decimal) | 1.14 ns | 1.74 ns | 1.52x |
-| `object` | `ProbeColor.Green` | 4.20 ns / 24 B | 3.70 ns | 0.881x |
-| `object` | `15 CD 5B 07`(byte[]) | 5,536.83 ns / 960 B | 2.35 ns | 0.00043x |
-| `object` | `new object()` | 5,487.72 ns / 960 B | 1.97 ns | 0.00036x |
-
-**TryToTimeOnly**
-
-| 数据类型 | 用例值 | TimeOnly | SafeConvert | 比例 |
-|---|---|---:|---:|---:|
-| `string` | `123456789` | 12.86 ns | 3.81 ns | 0.296x |
-| `string` | `abc` | 31.86 ns | 2.49 ns | 0.078x |
-| `object` | `123456789`(int) | 0.936 ns | 5.07 ns | 5.41x |
-| `object` | `123456789`(long) | 0.932 ns | 1.69 ns | 1.81x |
-| `object` | `123456789`(string) | 12.78 ns | 5.04 ns | 0.394x |
-| `object` | `123456789.9`(decimal) | 0.946 ns | 1.69 ns | 1.78x |
-| `object` | `ProbeColor.Green` | 0.943 ns | 1.68 ns | 1.79x |
-| `object` | `15 CD 5B 07`(byte[]) | 0.940 ns | 1.60 ns | 1.70x |
-| `object` | `new object()` | 0.940 ns | 1.67 ns | 1.77x |
-
-**TryToTimeSpan**
-
-| 数据类型 | 用例值 | TimeSpan / BitConverter | SafeConvert | 比例 |
-|---|---|---:|---:|---:|
-| `string` | `123456789` | 22.26 ns | 38.63 ns | 1.74x |
-| `string` | `abc` | 11.79 ns | 2.98 ns | 0.253x |
-| `object` | `123456789`(int) | 0.544 ns | 2.31 ns | 4.25x |
-| `object` | `123456789`(long) | 0.684 ns | 2.42 ns | 3.54x |
-| `object` | `123456789`(string) | 22.47 ns | 33.75 ns | 1.50x |
-| `object` | `123456789.9`(decimal) | 1.35 ns | 1.68 ns | 1.24x |
-| `object` | `ProbeColor.Green` | 4.82 ns / 24 B | 1.69 ns | 0.351x |
-| `object` | `15 CD 5B 07`(byte[]) | 959.11 ns / 328 B | 1.99 ns | 0.0021x |
-| `object` | `new object()` | 1.35 ns | 1.69 ns | 1.26x |
-
-**TryToUInt16**
-
-| 数据类型 | 用例值 | Convert.ToUInt16 | SafeConvert | 比例 |
-|---|---|---:|---:|---:|
-| `string` | `123456789` | 1,041.54 ns / 320 B | 3.06 ns | 0.0029x |
-| `string` | `abc` | 937.93 ns / 376 B | 1.89 ns | 0.0020x |
-| `object` | `123456789`(int) | 953.38 ns / 320 B | 0.927 ns | 0.00097x |
-| `object` | `123456789`(long) | 948.48 ns / 320 B | 3.58 ns | 0.0038x |
-| `object` | `123456789`(string) | 1,045.20 ns / 320 B | 3.66 ns | 0.0035x |
-| `object` | `123456789.9`(decimal) | 1,418.51 ns / 488 B | 6.23 ns | 0.0044x |
-| `object` | `ProbeColor.Green` | 4.06 ns / 24 B | 10.81 ns | 2.66x |
-| `object` | `15 CD 5B 07`(byte[]) | 5,545.23 ns / 960 B | 5.13 ns | 0.00093x |
-| `object` | `new object()` | 5,501.59 ns / 960 B | 3.56 ns | 0.00065x |
-
-**TryToUInt32**
-
-| 数据类型 | 用例值 | Convert.ToUInt32 | SafeConvert | 比例 |
-|---|---|---:|---:|---:|
-| `string` | `123456789` | 3.86 ns | 4.36 ns | 1.13x |
-| `string` | `abc` | 933.17 ns / 376 B | 2.24 ns | 0.0024x |
-| `object` | `123456789`(int) | 0.864 ns | 0.931 ns | 1.08x |
-| `object` | `123456789`(long) | 0.465 ns | 1.65 ns | 3.54x |
-| `object` | `123456789`(string) | 4.51 ns | 4.49 ns | 0.996x |
-| `object` | `123456789.9`(decimal) | 5.05 ns | 5.43 ns | 1.07x |
-| `object` | `ProbeColor.Green` | 3.95 ns / 24 B | 4.32 ns | 1.09x |
-| `object` | `15 CD 5B 07`(byte[]) | 5,570.37 ns / 960 B | 2.18 ns | 0.00039x |
-| `object` | `new object()` | 5,506.95 ns / 960 B | 1.81 ns | 0.00033x |
-
-**TryToUInt64**
-
-| 数据类型 | 用例值 | Convert.ToUInt64 | SafeConvert | 比例 |
-|---|---|---:|---:|---:|
-| `string` | `123456789` | 4.86 ns | 3.95 ns | 0.812x |
-| `string` | `abc` | 925.37 ns / 376 B | 2.04 ns | 0.0022x |
-| `object` | `123456789`(int) | 0.497 ns | 0.914 ns | 1.84x |
-| `object` | `123456789`(long) | 0.403 ns | 1.73 ns | 4.29x |
-| `object` | `123456789`(string) | 4.55 ns | 4.83 ns | 1.06x |
-| `object` | `123456789.9`(decimal) | 4.64 ns | 6.68 ns | 1.44x |
-| `object` | `ProbeColor.Green` | 4.37 ns / 24 B | 4.24 ns | 0.971x |
-| `object` | `15 CD 5B 07`(byte[]) | 5,588.01 ns / 960 B | 2.19 ns | 0.00039x |
-| `object` | `new object()` | 5,537.63 ns / 960 B | 1.85 ns | 0.00033x |
-
-### 枚举类型转换
-
-<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
-
-- 枚举类型转换使用 Enum 转换操作与本库 EnumParser 进行性能比较。
-- 被测枚举包含 20 个成员。
-- 全部成员带 `[Description]`。
-- `首`/`末`指声明顺序第 1 个成员 `New` 与第 20 个成员 `Closed`。
-
-| 用例 | Enum 转换 | Enum 耗时 | EnumParser 转换 | EnumParser 耗时 |
-|---|---|---:|---|---:|
-| `"New"`(首成员) | `Enum.Parse<T>(span,true)` | 7.46 ns | `TryParse(ReadOnlySpan<char>)` | 1.89 ns |
-| `"Closed"`(末成员) | `Enum.Parse<T>(span,true)` | 34.25 ns | `TryParse(ReadOnlySpan<char>)` | 3.13 ns |
-| `"1"`(首成员数值) | `Enum.Parse<T>(span,true)` | 3.87 ns | `TryParse(ReadOnlySpan<char>)` | 3.42 ns |
-| `"20"`(末成员数值) | `Enum.Parse<T>(span,true)` | 2.81 ns | `TryParse(ReadOnlySpan<char>)` | 3.70 ns |
-| `"New"`(装箱) | `Enum.Parse(Type,string,true)` | 8.18 ns / 24 B | `TryParseFromObject` | 2.42 ns |
-| `"Closed"`(装箱) | `Enum.Parse(Type,string,true)` | 21.24 ns / 24 B | `TryParseFromObject` | 3.54 ns |
-| `1`(首成员) | `Enum.IsDefined<T>` | 0.93 ns | `IsDefined(int)` | 0.26 ns |
-| `"New"`(首成员) | `Enum.IsDefined(Type,object)` | 3.17 ns | `IsDefined(ReadOnlySpan<char>)` | 1.88 ns |
-| `"New"`(名称→int) | `Enum.TryParse<T>` + cast | 7.57 ns | `TryGetValue(string)` | 2.08 ns |
-| 全部 20 项 | `Enum.GetValues<T>` | 9.49 ns / 104 B | `GetItems<TEnum>()` | 0.36 ns |
-| 全部 20 项 | `Enum.GetNames<T>` | 12.02 ns / 184 B | `GetItems<TEnum>()` | 0.36 ns |
-| `"New"`(首成员 UTF‑8) |  |  | `TryParse(ReadOnlySpan<byte>)` | 2.41 ns |
-| `"Closed"`(末成员 UTF‑8) |  |  | `TryParse(ReadOnlySpan<byte>)` | 4.22 ns |
-| `"1"`(首成员数值 UTF‑8) |  |  | `TryParse(ReadOnlySpan<byte>)` | 2.42 ns |
-| `"20"`(末成员数值 UTF‑8) |  |  | `TryParse(ReadOnlySpan<byte>)` | 2.63 ns |
-| `1`(首成员) |  |  | `TryParse(int)` | 0.61 ns |
-| `20`(末成员) |  |  | `TryParse(int)` | 0.61 ns |
-| `ProbeTwenty.New` |  |  | `TryGetNumericValue(instance)` | 0.06 ns |
-| `ProbeTwenty.Closed` |  |  | `TryGetNumericValue(instance)` | 0.07 ns |
-| `ProbeTwenty.New` |  |  | `TryGetDescription(instance)` | 0.95 ns |
-| `ProbeTwenty.Closed` |  |  | `TryGetDescription(instance)` | 1.11 ns |
-
 ## 入门
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
-三步上手: 安装包 → 选择入口 → 检查返回值。
-
-**字符串转数值与时间**
+**目标类型确定时调用具体转换方法**
 
 ```csharp
 using SafeConverter;
 
-SafeConvert.TryToInt32( "1,234.56", out int count );        // true, 1234
-SafeConvert.TryToInt32( "0x10", out int port );             // true, 16
-SafeConvert.TryToDecimal( "0.0000", out decimal amount );   // true, 0.0000(保留 4 位 scale)
-SafeConvert.TryToTimeSpan( "1h30m", out TimeSpan timeout ); // true, 01:30:00
+SafeConvert.TryToInt32( 1.9, out int fromDouble );
+SafeConvert.TryToInt32( " 42 ", out int cleaned );
 ```
 
-```text
-count   = 1234
-port    = 16
-amount  = 0.0000
-timeout = 01:30:00
-```
-
-- 整数入口会截断单个小数点后的部分,`1,234.56` 得到 `1234`。
-- `0x` 前缀按十六进制解析,只支持无符号前缀形式。
-- decimal 保留输入的小数位数,`0.0000` 的 scale 为 4。
-- Duration 支持 `d/h/m/s/ms` 组合,`1h30m` 是 90 分钟。
-
-**装箱对象转目标类型**
+**目标类型不确定时调用通用转换方法**
 
 ```csharp
-object value = "0x1F";
-if( SafeConvert.TryTo<int>( value, out int result ) )
-    Console.WriteLine( result ); // 31
-```
-
-- `TryTo<int>` 的目标类型已知,内部直接走 `TryToInt32`。
-- 输入可以是字符串、装箱数值、枚举、`byte[]` 或目标类型的实例。
-- 失败时 `result` 为 `0`,返回 `false`。
-
-**枚举解析**
-
-```csharp
-using System.ComponentModel;
-using SafeConverter;
-using SafeConverter.Enums;
-
-public enum OrderStatus {
-    [Description( "新建" )] New = 1,
-    [Description( "已关闭" )] Closed = 20
+static T GetEnv<T>( string name ) {
+    string raw = Environment.GetEnvironmentVariable( name );
+    if( SafeConvert.TryTo<T>( raw, out T value ) )
+        return value;
+    return default;
 }
 
-EnumParser.TryParse<OrderStatus>( "closed", out OrderStatus status ); // true, Closed
-EnumParser.TryGetDescription( status, out string text );               // true, "已关闭"
-
-foreach( EnumItem item in EnumParser.GetItems<OrderStatus>() )
-    Console.WriteLine( $"{item.Name}={item.Value}({item.Description})" );
+int port = GetEnv<int>( "PORT" );   // 环境变量 "8080" → 8080
 ```
-
-```text
-New=1(新建)
-Closed=20(已关闭)
-```
-
-- 名称解析忽略大小写。
-- 描述来自 `[Description]`,未声明时回退成员名。
-- `GetItems<TEnum>()` 返回生成器共享的静态数组,不分配。
-
-**UTF‑8 与二进制**
 
 ```csharp
-ReadOnlySpan<byte> utf8 = "1,234"u8;
-ByteSpanParser.TryParse<int>( utf8, out int number ); // true, 1234
+static List<TResult> Map<TInput, TResult>( TInput[] values ) {
+    List<TResult> result = new();
+    foreach( TInput item in values )
+        if( SafeConvert.TryTo<TInput, TResult>( item, out TResult value ) )
+            result.Add( value );
+    return result;
+}
 
-byte[] buffer = BufferConvert.ToBytes( 123 );          // 7B 00 00 00
-int value = BufferConvert.ReadInt32( buffer );         // 123
+List<int> ports = Map<string, int>( new[] { "42", "abc", "80" } ); // [42, 80]
 ```
-
-- `ByteSpanParser` 把输入按 UTF‑8 文本解析,不分配字符串。
-- `BufferConvert` 按固定二进制布局读写,默认小端序。
 
 ## 最佳实践
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
-- 已知目标类型时优先使用 `SafeConvert.TryToInt32<T>` / `TryToInt32(string)` 等具体入口,避免 `TryTo<T>` 的额外分派。
-- 已知输入是 `object` 时,先判断实际类型再选择入口,比让 API 推断更可控。
-- 热路径优先使用 `CharSpanParser` / `ByteSpanParser`,避免 `Substring`、`ToLower`、`Trim` 等中间字符串分配。
-- 输入已经是 UTF‑8 字节时使用 `ByteSpanParser`,不要先解码成 `string` 再解析。
-- 二进制数据使用 `BufferConvert.ReadXxxOrNull` 判断长度,使用 `TryWrite<T>` 写入调用方缓冲区以避免结果数组。
-- 枚举解析使用 `EnumParser`,不要回退 `Enum.Parse`;`GetItems` 返回静态数组,可直接缓存遍历。
-- 日期时间在启动阶段确定 `TimeConvert.IsUseUtc`,不要在多线程中反复切换。
-- `SafeConvert.TryToDouble("NaN")` 与 `TryToDouble("Infinity")` 返回 `false`;需要保留非有限值语义时直接使用 `CharSpanParser.TryParse<double>`。
-- `TryToList<T>` 是宽松的逗号分隔解析,不处理 CSV 引号与转义;需要 CSV 语义时请使用专用库。
-- `BufferConvert.ToBytes(string)` 始终按 UTF‑8 文本编码;十六进制文本请显式使用 `ToBytesFromHex` / `TryToBytesFromHex` / `ToBytesAuto`。
-- 始终检查 `TryXxx` 返回值,不要依赖 `out` 参数的默认值表达失败。
+- 目标类型确定时优先使用 `SafeConvert.TryToInt32<T>`等具体转换方法,避免通用转换方法的额外开销。
 
 ## 开发指南
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
-SafeConverter 的公开 API 分为五组:
+SafeConverter 包含以下转换操作类:
 
-- `SafeConvert`:统一类型转换入口,覆盖目标类型已知、输入已装箱与跨类型数值转换。
-- `CharSpanParser` / `ByteSpanParser`:文本 Span 解析,目标类型由泛型参数指定。
-- `BufferConvert`:二进制缓冲区读写、十六进制转换与泛型写入。
-- `EnumParser` / `EnumResolverCatalog`:枚举解析、描述与元数据。
-- `TimeConvert`:时间归一化与 Unix 时间戳转换。
-
-下面的示例覆盖常见业务场景: 配置读取、数据导入、枚举映射、二进制协议与时间归一化。
+- `SafeConvert` 是类型转换统一入口, 对于ReadOnlySpan,枚举和日期类型的参数,在内部委托给其它转换类完成。
+- `CharSpanParser` 用于解析 `ReadOnlySpan<char>` 类型参数,并转换为指定类型。
+- `ByteSpanParser` 用于解析 `ReadOnlySpan<byte>` 类型参数,并转换为指定类型。
+- `EnumParser` 用于解析枚举类型。
+- `TimeConvert` 用于日期类型转换,并统一处理UTC问题。
 
 ### 类型转换
 
@@ -1773,6 +1285,438 @@ GenericTypeConverter.To<DateTime, long>( new DateTime( 2023, 1, 15 ) ); // ticks
 - 外部枚举未生成: 在调用点使用 `SafeConvert.TryTo<ExternalEnum>` / `EnumParser.TryParse<ExternalEnum>`,或给自定义泛型入口标注 `[EnumParse]`。
 - 枚举被忽略: 检查程序集级 `[IgnoreEnumResolver]` 规则是否命中。
 - 生成器未运行: 确认包引用正常,`obj` 下能看到 `SafeConverter.Internal.Generated` 产物;设置 `EmitCompilerGeneratedFiles` 可输出到磁盘查看。
+
+## 性能测试
+
+### 测试环境
+- BenchmarkDotNet 0.15.8。
+- Windows 11 (10.0.26300),Intel Core Ultra 7 270K Plus 3.70GHz,.NET 10.0.15 RyuJIT x86‑64‑v3,SDK 11.0.100。
+
+### 文本类型转换
+
+- 文本类型转换使用 BCL `xx.TryParse`、`Convert.ToXXX` 与本库 `ByteSpanParser`、`CharSpanParser` 进行性能比较
+
+| 目标 | 用例 | xx.TryParse | Convert.ToXXX | CharSpanParser | ByteSpanParser |
+|---|---|---:|---:|---:|---|
+| `int` | `123456789` | 7.45 ns | 7.48 ns | 7.18 ns | 7.63 ns |
+| `int` | `-123456789` | 8.35 ns | 7.70 ns | 7.02 ns | 8.14 ns |
+| `int` | ` 123456789 ` | 7.93 ns | 7.99 ns | 8.20 ns | 7.87 ns |
+| `int` | `2147483648` | 8.13 ns | 1,149.29 ns / 320 B | 7.34 ns | 7.53 ns |
+| `int` | `abc` | 3.04 ns | 1,262.63 ns / 480 B | 2.92 ns | 3.11 ns |
+| `long` | `1234567890123` | 7.82 ns | 10.43 ns | 7.48 ns | 7.53 ns |
+| `long` | `9223372036854775807` | 10.29 ns | 10.36 ns | 10.79 ns | 10.94 ns |
+| `long` | `-9223372036854775808` | 10.38 ns | 10.47 ns | 10.81 ns | 11.09 ns |
+| `long` | `9223372036854775808` | 10.25 ns | 1,006.83 ns / 320 B | 9.74 ns | 9.86 ns |
+| `short` | `1234` | 3.07 ns | 3.21 ns | 3.18 ns | 3.34 ns |
+| `ushort` | `1234` | 2.88 ns | 3.04 ns | 3.11 ns | 2.98 ns |
+| `uint` | `123456` | 3.02 ns | 3.24 ns | 3.50 ns | 3.56 ns |
+| `ulong` | `1234567890` | 5.04 ns | 5.09 ns | 4.80 ns | 5.79 ns |
+| `byte` | `123` | 2.70 ns | 2.79 ns | 2.69 ns | 4.77 ns |
+| `sbyte` | `123` | 3.15 ns | 3.24 ns | 2.71 ns | 2.96 ns |
+| `float` | `123456` | 26.53 ns | 30.88 ns | 9.39 ns | 10.27 ns |
+| `float` | `123.456` | 29.48 ns | 20.03 ns | 10.21 ns | 10.36 ns |
+| `float` | `1.2345678E+10` | 31.21 ns | 35.13 ns | 41.64 ns | 46.43 ns |
+| `double` | `123456789` | 23.91 ns | 30.71 ns | 9.70 ns | 10.50 ns |
+| `double` | `12345.678` | 31.51 ns | 33.23 ns | 9.93 ns | 10.66 ns |
+| `double` | `1.2345678E+10` | 30.19 ns | 33.75 ns | 37.38 ns | 38.96 ns |
+| `double` | `abc` | 9.37 ns | 1,220.71 ns / 480 B | 2.24 ns | 2.13 ns |
+| `decimal` | `12345` | 22.35 ns | 25.36 ns | 9.87 ns | 11.19 ns |
+| `decimal` | `79228162514264337593543950335` | 75.23 ns | 85.00 ns | 37.18 ns | 36.30 ns |
+| `decimal` | `79228162514264337593543950336` | 57.21 ns | 1,481.82 ns / 488 B | 23.89 ns | 23.89 ns |
+| `decimal` | `0.1234567890123456789012345678` | 56.27 ns | 75.95 ns | 33.42 ns | 33.55 ns |
+| `bool` | `true` | 0.57 ns | 0.40 ns | 1.64 ns | 1.52 ns |
+| `bool` | `false` | 0.74 ns | 0.55 ns | 1.64 ns | 1.68 ns |
+| `bool` | `abc` | 1.69 ns | 1,063.84 ns / 480 B | 1.52 ns | 1.30 ns |
+| `char` | `A` | 0.52 ns | 0.26 ns | 1.82 ns | 2.11 ns |
+| `DateTime` | `2023-01-15 12:34:56` | 71.10 ns | 70.33 ns | 11.54 ns | 11.88 ns |
+| `DateTime` | `2023-01-15` | 41.60 ns | 41.05 ns | 11.73 ns | 11.78 ns |
+| `DateTime` | `20230115123456` | 20.01 ns | 827.02 ns / 424 B | 11.64 ns | 12.14 ns |
+| `DateTime` | `1673757296` | 13.65 ns | 815.79 ns / 408 B | 5.97 ns | 6.41 ns |
+| `DateTime` | `2023-99-99` | 36.70 ns | 857.83 ns / 408 B | 9.01 ns | 9.45 ns |
+| `DateTimeOffset` | `2023-01-15 12:34:56` | 74.87 ns | — | 9.61 ns | 10.10 ns |
+| `DateTimeOffset` | `2023-01-15T12:34:56+08:00` | 70.61 ns | — | 9.26 ns | 9.27 ns |
+| `DateTimeOffset` | `2023-01-15T12:34:56Z` | 54.47 ns | — | 8.08 ns | 9.35 ns |
+| `DateTimeOffset` | `1673757296` | 14.24 ns | — | 8.90 ns | 8.44 ns |
+| `DateTimeOffset` | `2023-99-99` | 37.28 ns | — | 8.61 ns | 7.58 ns |
+| `DateOnly` | `2023-01-15` | 55.68 ns | — | 6.46 ns | 7.96 ns |
+| `DateOnly` | `20230115` | 17.92 ns | — | 7.55 ns | 8.51 ns |
+| `DateOnly` | `2023-99-99` | 35.76 ns | — | 6.39 ns | 6.29 ns |
+| `DateOnly` | `Jan 15, 2023` | 96.50 ns | — | 97.95 ns | 110.47 ns |
+| `TimeOnly` | `12:34:56` | 55.82 ns | — | 3.04 ns | 4.20 ns |
+| `TimeOnly` | `12:34` | 45.77 ns | — | 3.58 ns | 4.80 ns |
+| `TimeOnly` | `2023-01-15T12:34:56` | 50.28 ns | — | 6.19 ns | 6.98 ns |
+| `TimeOnly` | `12:34:56 PM` | 73.26 ns | — | 81.24 ns | 81.19 ns |
+| `TimeOnly` | `24:00:00` | 51.22 ns | — | 2.89 ns | 6.61 ns |
+| `TimeSpan` | `1h30m` | 113.69 ns / 424 B | — | 9.72 ns | 9.76 ns |
+| `TimeSpan` | `10s` | 133.02 ns / 424 B | — | 8.37 ns | 8.52 ns |
+| `TimeSpan` | `01:30:00` | 52.53 ns | — | 14.16 ns | 13.99 ns |
+| `TimeSpan` | `not-a-duration` | 11.03 ns | — | 3.67 ns | 3.80 ns |
+| `Guid` | `0f8fad5b-d9cb-469f-a165-70867728950e` | 20.66 ns | — | 13.15 ns | 13.82 ns |
+| `Guid` | `0f8fad5bd9cb469fa16570867728950e` | 18.85 ns | — | 13.31 ns | 14.12 ns |
+| `Guid` | `0x0f8fad5bd9cb469fa16570867728950e` | 1.49 ns | — | 12.99 ns | 14.09 ns |
+| `Guid` | `{0x0f8fad5b,0xd9cb,0x469f,{0xa1,0x65,0x70,0x86,0x77,0x28,0x95,0x0e}}` | 97.16 ns | — | 103.97 ns | 113.16 ns |
+
+**类型推断**
+
+- `CharSpanParser.TryParse<object>` 与 `ByteSpanParser.TryParse<object>` 按固定顺序推断文本类型。
+
+| 用例 | CharSpanParser | ByteSpanParser | 推断结果 |
+|---|---:|---:|---|
+| `true` | 4.99 ns | 5.13 ns | `bool` |
+| `123456` | 7.01 ns | 7.02 ns | `int` |
+| `9223372036854775807` | 18.45 ns | 18.48 ns | `long` |
+| `18446744073709551615` | 31.38 ns | 31.71 ns | `ulong` |
+| `12345.678` | 32.55 ns | 29.81 ns | `double` |
+| `d3b07384-d9a0-4c9e-8a2b-9f9f6a1e2b3c` | 15.41 ns | 16.13 ns | `Guid` |
+| `2023-01-15` | 24.70 ns | 25.04 ns | `DateTime` |
+| `1h30m` | 24.87 ns | 28.17 ns | `TimeSpan` |
+| `hello` | 8.05 ns | 10.26 ns | `string` |
+| `xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` | 28.21 ns | 32.18 ns | `string` |
+| `123abc` | 203.69 ns / 40 B | 229.95 ns / 40 B | `string` |
+
+### 基础类型转换
+
+- 基础类型转换使用 BCL 对应转换操作与本库 `SafeConvert` 进行性能比较
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**TryTo**
+
+| 数据类型 | 用例值 | Convert / Guid / TimeSpan | SafeConvert | 比例 |
+|---|---|---:|---:|---:|
+| `int` | `123456789`(int) | 0.716 ns | 0.749 ns | 1.05x |
+| `int` | `123456789` | 4.34 ns | 5.26 ns | 1.21x |
+| `int` | `1.5`(double) | 1.06 ns | 2.08 ns | 1.96x |
+| `bool` | `true` | 0.576 ns | 2.68 ns | 4.66x |
+| `long` | `123456789` | 4.37 ns | 6.63 ns | 1.52x |
+| `double` | `1.5` | 12.26 ns | 5.91 ns | 0.482x |
+| `decimal` | `1.5` | 12.41 ns | 8.17 ns | 0.658x |
+| `DateTime` | `2020-01-01 00:00:00` | 70.87 ns | 9.08 ns | 0.128x |
+| `Guid` | `3F2504E0-4F89-11D3-9A0C-0305E82C3300` | 9.09 ns | 17.70 ns | 1.95x |
+| `TimeSpan` | `00:00:01` | 40.53 ns | 10.53 ns | 0.260x |
+| `string` | `123456789`(int) | 4.44 ns / 40 B | 12.28 ns / 40 B | 2.77x |
+| `string` | `1.5`(double) | 29.26 ns / 32 B | 38.11 ns / 32 B | 1.30x |
+
+**TryToInt32**
+
+| 数据类型 | 用例值 | Convert.ToInt32 | SafeConvert | 比例 |
+|---|---|---:|---:|---:|
+| `string` | `123456789` | 4.43 ns | 5.22 ns | 1.18x |
+| `string` | `abc` | 1,196.16 ns / 480 B | 1.66 ns | 0.0014x |
+| `object` | `123456789`(int) | 0.494 ns | 0.462 ns | 0.934x |
+| `object` | `123456789`(long) | 0.760 ns | 0.738 ns | 0.972x |
+| `object` | `123456789`(string) | 4.63 ns | 6.24 ns | 1.35x |
+| `object` | `123456789.9`(decimal) | 4.76 ns | 4.73 ns | 0.992x |
+| `object` | `ProbeColor.Green` | 3.99 ns / 24 B | 6.49 ns | 1.63x |
+| `object` | `15 CD 5B 07`(byte[]) | 5,482.96 ns / 960 B | 2.13 ns | 0.00039x |
+| `object` | `new object()` | 5,512.15 ns / 960 B | 1.71 ns | 0.00031x |
+
+**TryToBytes**
+
+| 数据类型 | 用例值 | BitConverter / Encoding / decimal / Guid | SafeConvert | 比例 |
+|---|---|---:|---:|---:|
+| `byte[]` | `00 01 02 03` | 1.99 ns | 0.726 ns | 0.364x |
+| `int` | `123456789` | 1.97 ns / 32 B | 2.13 ns / 32 B | 1.08x |
+| `long` | `123456789` | 1.95 ns / 32 B | 1.96 ns / 32 B | 1.00x |
+| `bool` | `false` | 1.96 ns / 32 B | 1.96 ns / 32 B | 0.998x |
+| `string` | `sample0` | 5.08 ns / 32 B | 5.99 ns / 32 B | 1.18x |
+| `decimal` | `123456789.9` | 2.22 ns / 40 B | 2.84 ns / 40 B | 1.28x |
+| `Guid` | `3F2504E0-4F89-11D3-9A0C-0305E82C3300` | 2.09 ns / 40 B | 2.18 ns / 40 B | 1.04x |
+
+**TryToBool**
+
+| 数据类型 | 用例值 | Convert.ToBoolean | SafeConvert | 比例 |
+|---|---|---:|---:|---:|
+| `string` | `123456789` | 1,079.19 ns / 496 B | 1.29 ns | 0.0012x |
+| `string` | `abc` | 1,074.81 ns / 480 B | 1.35 ns | 0.0013x |
+| `object` | `123456789`(int) | 0.572 ns | 1.30 ns | 2.27x |
+| `object` | `123456789`(long) | 0.570 ns | 1.47 ns | 2.58x |
+| `object` | `123456789`(string) | 1,067.80 ns / 496 B | 1.87 ns | 0.0018x |
+| `object` | `123456789.9`(decimal) | 2.04 ns | 2.41 ns | 1.18x |
+| `object` | `ProbeColor.Green` | 3.96 ns / 24 B | 3.30 ns | 0.833x |
+| `object` | `15 CD 5B 07`(byte[]) | 5,534.91 ns / 960 B | 1.29 ns | 0.00023x |
+| `object` | `new object()` | 5,528.69 ns / 960 B | 3.10 ns | 0.00056x |
+
+**TryToByte**
+
+| 数据类型 | 用例值 | Convert.ToByte | SafeConvert | 比例 |
+|---|---|---:|---:|---:|
+| `string` | `123456789` | 1,109.69 ns / 320 B | 2.64 ns | 0.0024x |
+| `string` | `abc` | 897.32 ns / 376 B | 1.92 ns | 0.0021x |
+| `object` | `123456789`(int) | 931.30 ns / 320 B | 1.29 ns | 0.0014x |
+| `object` | `123456789`(long) | 945.73 ns / 320 B | 1.48 ns | 0.0016x |
+| `object` | `123456789`(string) | 1,011.42 ns / 320 B | 2.84 ns | 0.0028x |
+| `object` | `123456789.9`(decimal) | 1,323.66 ns / 488 B | 3.20 ns | 0.0024x |
+| `object` | `ProbeColor.Green` | 3.88 ns / 24 B | 7.11 ns | 1.83x |
+| `object` | `15 CD 5B 07`(byte[]) | 5,585.39 ns / 960 B | 1.48 ns | 0.00026x |
+| `object` | `new object()` | 5,521.27 ns / 960 B | 2.85 ns | 0.00052x |
+
+**TryToChar**
+
+| 数据类型 | 用例值 | Convert.ToChar | SafeConvert | 比例 |
+|---|---|---:|---:|---:|
+| `string` | `123456789` | 684.40 ns / 216 B | 1.19 ns | 0.0017x |
+| `string` | `abc` | 681.90 ns / 216 B | 1.20 ns | 0.0018x |
+| `object` | `123456789`(int) | 939.23 ns / 320 B | 0.565 ns | 0.00060x |
+| `object` | `123456789`(long) | 943.56 ns / 320 B | 0.548 ns | 0.00058x |
+| `object` | `123456789`(string) | 686.07 ns / 216 B | 1.49 ns | 0.0022x |
+| `object` | `123456789.9`(decimal) | 1,162.28 ns / 424 B | 0.546 ns | 0.00047x |
+| `object` | `ProbeColor.Green` | 4.01 ns / 24 B | 0.555 ns | 0.138x |
+| `object` | `15 CD 5B 07`(byte[]) | 5,594.61 ns / 960 B | 0.748 ns | 0.00013x |
+| `object` | `new object()` | 5,551.13 ns / 960 B | 0.550 ns | 0.000099x |
+
+**TryToDateOnly**
+
+| 数据类型 | 用例值 | DateOnly | SafeConvert | 比例 |
+|---|---|---:|---:|---:|
+| `string` | `123456789` | 13.08 ns | 4.88 ns | 0.373x |
+| `string` | `abc` | 31.72 ns | 2.20 ns | 0.069x |
+| `object` | `123456789`(int) | 0.739 ns | 1.50 ns | 2.03x |
+| `object` | `123456789`(long) | 4.66 ns | 1.49 ns | 0.319x |
+| `object` | `123456789`(string) | 13.07 ns | 7.55 ns | 0.578x |
+| `object` | `123456789.9`(decimal) | 0.735 ns | 1.47 ns | 2.00x |
+| `object` | `ProbeColor.Green` | 0.732 ns | 1.49 ns | 2.04x |
+| `object` | `15 CD 5B 07`(byte[]) | 0.746 ns | 1.51 ns | 2.02x |
+| `object` | `new object()` | 0.735 ns | 1.49 ns | 2.02x |
+
+**TryToDateTime**
+
+| 数据类型 | 用例值 | Convert.ToDateTime | SafeConvert | 比例 |
+|---|---|---:|---:|---:|
+| `string` | `123456789` | 821.87 ns / 400 B | 3.19 ns | 0.0039x |
+| `string` | `abc` | 873.67 ns / 504 B | 2.43 ns | 0.0028x |
+| `object` | `123456789`(int) | 1,405.07 ns / 592 B | 2.21 ns | 0.0016x |
+| `object` | `123456789`(long) | 1,416.21 ns / 592 B | 2.09 ns | 0.0015x |
+| `object` | `123456789`(string) | 1,093.70 ns / 504 B | 4.23 ns | 0.0039x |
+| `object` | `123456789.9`(decimal) | 1,427.75 ns / 600 B | 1.65 ns | 0.0012x |
+| `object` | `ProbeColor.Green` | 1,398.85 ns / 592 B | 5.13 ns | 0.0037x |
+| `object` | `15 CD 5B 07`(byte[]) | 5,723.56 ns / 960 B | 2.02 ns | 0.00035x |
+| `object` | `new object()` | 5,719.21 ns / 960 B | 1.33 ns | 0.00023x |
+
+**TryToDateTimeOffset**
+
+| 数据类型 | 用例值 | DateTimeOffset | SafeConvert | 比例 |
+|---|---|---:|---:|---:|
+| `string` | `123456789` | 13.52 ns | 4.12 ns | 0.304x |
+| `string` | `abc` | 33.09 ns | 3.02 ns | 0.091x |
+| `object` | `123456789`(int) | 0.452 ns | 0.746 ns | 1.65x |
+| `object` | `123456789`(long) | 0.643 ns | 0.744 ns | 1.16x |
+| `object` | `123456789`(string) | 13.33 ns | 4.26 ns | 0.320x |
+| `object` | `123456789.9`(decimal) | 0.673 ns | 0.750 ns | 1.11x |
+| `object` | `ProbeColor.Green` | 0.453 ns | 0.735 ns | 1.62x |
+| `object` | `15 CD 5B 07`(byte[]) | 0.438 ns | 0.754 ns | 1.72x |
+| `object` | `new object()` | 0.442 ns | 0.766 ns | 1.73x |
+
+**TryToDecimal**
+
+| 数据类型 | 用例值 | Convert.ToDecimal | SafeConvert | 比例 |
+|---|---|---:|---:|---:|
+| `string` | `123456789` | 23.14 ns | 8.66 ns | 0.374x |
+| `string` | `abc` | 1,275.57 ns / 480 B | 2.74 ns | 0.0021x |
+| `object` | `123456789`(int) | 0.819 ns | 1.81 ns | 2.21x |
+| `object` | `123456789`(long) | 0.790 ns | 1.82 ns | 2.31x |
+| `object` | `123456789`(string) | 22.85 ns | 11.07 ns | 0.484x |
+| `object` | `123456789.9`(decimal) | 0.746 ns | 0.929 ns | 1.25x |
+| `object` | `ProbeColor.Green` | 2.95 ns / 24 B | 4.17 ns | 1.41x |
+| `object` | `15 CD 5B 07`(byte[]) | 5,872.13 ns / 960 B | 3.20 ns | 0.00055x |
+| `object` | `new object()` | 5,823.05 ns / 960 B | 1.91 ns | 0.00033x |
+
+**TryToDouble**
+
+| 数据类型 | 用例值 | Convert.ToDouble | SafeConvert | 比例 |
+|---|---|---:|---:|---:|
+| `string` | `123456789` | 30.01 ns | 7.01 ns | 0.234x |
+| `string` | `abc` | 1,185.75 ns / 480 B | 2.51 ns | 0.0021x |
+| `object` | `123456789`(int) | 0.736 ns | 0.926 ns | 1.26x |
+| `object` | `123456789`(long) | 0.729 ns | 1.12 ns | 1.53x |
+| `object` | `123456789`(string) | 24.83 ns | 7.70 ns | 0.310x |
+| `object` | `123456789.9`(decimal) | 1.01 ns | 1.63 ns | 1.61x |
+| `object` | `ProbeColor.Green` | 3.97 ns / 24 B | 4.27 ns | 1.07x |
+| `object` | `15 CD 5B 07`(byte[]) | 5,565.01 ns / 960 B | 2.13 ns | 0.00038x |
+| `object` | `new object()` | 5,544.76 ns / 960 B | 1.89 ns | 0.00034x |
+
+**TryToGuid**
+
+| 数据类型 | 用例值 | Guid | SafeConvert | 比例 |
+|---|---|---:|---:|---:|
+| `string` | `123456789` | 0.567 ns | 1.45 ns | 2.55x |
+| `string` | `abc` | 0.926 ns | 1.47 ns | 1.59x |
+| `object` | `123456789`(int) | 0.350 ns | 6.15 ns | 17.6x |
+| `object` | `123456789`(long) | 0.754 ns | 6.32 ns | 8.38x |
+| `object` | `123456789`(string) | 0.759 ns | 1.51 ns | 1.99x |
+| `object` | `123456789.9`(decimal) | 0.344 ns | 6.16 ns | 17.9x |
+| `object` | `ProbeColor.Green` | 0.456 ns | 5.14 ns | 11.3x |
+| `object` | `15 CD 5B 07`(byte[]) | 1,041.28 ns / 456 B | 5.65 ns | 0.0054x |
+| `object` | `new object()` | 0.352 ns | 6.16 ns | 17.5x |
+
+**TryToInt16**
+
+| 数据类型 | 用例值 | Convert.ToInt16 | SafeConvert | 比例 |
+|---|---|---:|---:|---:|
+| `string` | `123456789` | 1,021.38 ns / 320 B | 3.35 ns | 0.0033x |
+| `string` | `abc` | 912.14 ns / 376 B | 2.10 ns | 0.0023x |
+| `object` | `123456789`(int) | 950.76 ns / 320 B | 0.940 ns | 0.00099x |
+| `object` | `123456789`(long) | 950.14 ns / 320 B | 4.14 ns | 0.0044x |
+| `object` | `123456789`(string) | 1,014.69 ns / 320 B | 3.87 ns | 0.0038x |
+| `object` | `123456789.9`(decimal) | 1,322.58 ns / 488 B | 5.66 ns | 0.0043x |
+| `object` | `ProbeColor.Green` | 4.32 ns / 24 B | 13.84 ns | 3.20x |
+| `object` | `15 CD 5B 07`(byte[]) | 5,533.77 ns / 960 B | 4.44 ns | 0.00080x |
+| `object` | `new object()` | 5,539.43 ns / 960 B | 3.82 ns | 0.00069x |
+
+**TryToInt64**
+
+| 数据类型 | 用例值 | Convert.ToInt64 | SafeConvert | 比例 |
+|---|---|---:|---:|---:|
+| `string` | `123456789` | 5.05 ns | 4.97 ns | 0.984x |
+| `string` | `abc` | 1,181.69 ns / 480 B | 2.24 ns | 0.0019x |
+| `object` | `123456789`(int) | 0.497 ns | 0.945 ns | 1.90x |
+| `object` | `123456789`(long) | 0.757 ns | 0.938 ns | 1.24x |
+| `object` | `123456789`(string) | 4.57 ns | 5.30 ns | 1.16x |
+| `object` | `123456789.9`(decimal) | 4.20 ns | 6.08 ns | 1.45x |
+| `object` | `ProbeColor.Green` | 4.04 ns / 24 B | 4.01 ns | 0.991x |
+| `object` | `15 CD 5B 07`(byte[]) | 5,639.78 ns / 960 B | 2.10 ns | 0.00037x |
+| `object` | `new object()` | 5,566.12 ns / 960 B | 1.93 ns | 0.00035x |
+
+**TryToList**
+
+| 数据类型 | 用例值 | SafeConvert |
+|---|---|---:|
+| `string` | `123456789` | 10.04 ns / 64 B |
+| `string` | `abc` | 3.34 ns |
+| `string` | `1,2,3` | 14.85 ns / 72 B |
+| `string` | `1, abc, 3` | 21.03 ns / 72 B |
+| `string` | ` 1, 2, 3, 4` | 25.84 ns / 72 B |
+
+**TryToSByte**
+
+| 数据类型 | 用例值 | Convert.ToSByte | SafeConvert | 比例 |
+|---|---|---:|---:|---:|
+| `string` | `123456789` | 1,035.43 ns / 320 B | 2.72 ns | 0.0026x |
+| `string` | `abc` | 903.20 ns / 376 B | 2.16 ns | 0.0024x |
+| `object` | `123456789`(int) | 947.13 ns / 320 B | 0.942 ns | 0.00099x |
+| `object` | `123456789`(long) | 954.15 ns / 320 B | 4.03 ns | 0.0042x |
+| `object` | `123456789`(string) | 1,020.99 ns / 320 B | 3.42 ns | 0.0033x |
+| `object` | `123456789.9`(decimal) | 1,324.12 ns / 488 B | 5.77 ns | 0.0044x |
+| `object` | `ProbeColor.Green` | 4.41 ns / 24 B | 11.12 ns | 2.52x |
+| `object` | `15 CD 5B 07`(byte[]) | 5,545.54 ns / 960 B | 4.32 ns | 0.00078x |
+| `object` | `new object()` | 5,534.07 ns / 960 B | 3.71 ns | 0.00067x |
+
+**TryToSingle**
+
+| 数据类型 | 用例值 | Convert.ToSingle | SafeConvert | 比例 |
+|---|---|---:|---:|---:|
+| `string` | `123456789` | 24.50 ns | 11.79 ns | 0.481x |
+| `string` | `abc` | 915.66 ns / 376 B | 2.77 ns | 0.0030x |
+| `object` | `123456789`(int) | 0.724 ns | 0.974 ns | 1.35x |
+| `object` | `123456789`(long) | 0.723 ns | 1.11 ns | 1.53x |
+| `object` | `123456789`(string) | 31.02 ns | 11.63 ns | 0.375x |
+| `object` | `123456789.9`(decimal) | 1.14 ns | 1.74 ns | 1.52x |
+| `object` | `ProbeColor.Green` | 4.20 ns / 24 B | 3.70 ns | 0.881x |
+| `object` | `15 CD 5B 07`(byte[]) | 5,536.83 ns / 960 B | 2.35 ns | 0.00043x |
+| `object` | `new object()` | 5,487.72 ns / 960 B | 1.97 ns | 0.00036x |
+
+**TryToTimeOnly**
+
+| 数据类型 | 用例值 | TimeOnly | SafeConvert | 比例 |
+|---|---|---:|---:|---:|
+| `string` | `123456789` | 12.86 ns | 3.81 ns | 0.296x |
+| `string` | `abc` | 31.86 ns | 2.49 ns | 0.078x |
+| `object` | `123456789`(int) | 0.936 ns | 5.07 ns | 5.41x |
+| `object` | `123456789`(long) | 0.932 ns | 1.69 ns | 1.81x |
+| `object` | `123456789`(string) | 12.78 ns | 5.04 ns | 0.394x |
+| `object` | `123456789.9`(decimal) | 0.946 ns | 1.69 ns | 1.78x |
+| `object` | `ProbeColor.Green` | 0.943 ns | 1.68 ns | 1.79x |
+| `object` | `15 CD 5B 07`(byte[]) | 0.940 ns | 1.60 ns | 1.70x |
+| `object` | `new object()` | 0.940 ns | 1.67 ns | 1.77x |
+
+**TryToTimeSpan**
+
+| 数据类型 | 用例值 | TimeSpan / BitConverter | SafeConvert | 比例 |
+|---|---|---:|---:|---:|
+| `string` | `123456789` | 22.26 ns | 38.63 ns | 1.74x |
+| `string` | `abc` | 11.79 ns | 2.98 ns | 0.253x |
+| `object` | `123456789`(int) | 0.544 ns | 2.31 ns | 4.25x |
+| `object` | `123456789`(long) | 0.684 ns | 2.42 ns | 3.54x |
+| `object` | `123456789`(string) | 22.47 ns | 33.75 ns | 1.50x |
+| `object` | `123456789.9`(decimal) | 1.35 ns | 1.68 ns | 1.24x |
+| `object` | `ProbeColor.Green` | 4.82 ns / 24 B | 1.69 ns | 0.351x |
+| `object` | `15 CD 5B 07`(byte[]) | 959.11 ns / 328 B | 1.99 ns | 0.0021x |
+| `object` | `new object()` | 1.35 ns | 1.69 ns | 1.26x |
+
+**TryToUInt16**
+
+| 数据类型 | 用例值 | Convert.ToUInt16 | SafeConvert | 比例 |
+|---|---|---:|---:|---:|
+| `string` | `123456789` | 1,041.54 ns / 320 B | 3.06 ns | 0.0029x |
+| `string` | `abc` | 937.93 ns / 376 B | 1.89 ns | 0.0020x |
+| `object` | `123456789`(int) | 953.38 ns / 320 B | 0.927 ns | 0.00097x |
+| `object` | `123456789`(long) | 948.48 ns / 320 B | 3.58 ns | 0.0038x |
+| `object` | `123456789`(string) | 1,045.20 ns / 320 B | 3.66 ns | 0.0035x |
+| `object` | `123456789.9`(decimal) | 1,418.51 ns / 488 B | 6.23 ns | 0.0044x |
+| `object` | `ProbeColor.Green` | 4.06 ns / 24 B | 10.81 ns | 2.66x |
+| `object` | `15 CD 5B 07`(byte[]) | 5,545.23 ns / 960 B | 5.13 ns | 0.00093x |
+| `object` | `new object()` | 5,501.59 ns / 960 B | 3.56 ns | 0.00065x |
+
+**TryToUInt32**
+
+| 数据类型 | 用例值 | Convert.ToUInt32 | SafeConvert | 比例 |
+|---|---|---:|---:|---:|
+| `string` | `123456789` | 3.86 ns | 4.36 ns | 1.13x |
+| `string` | `abc` | 933.17 ns / 376 B | 2.24 ns | 0.0024x |
+| `object` | `123456789`(int) | 0.864 ns | 0.931 ns | 1.08x |
+| `object` | `123456789`(long) | 0.465 ns | 1.65 ns | 3.54x |
+| `object` | `123456789`(string) | 4.51 ns | 4.49 ns | 0.996x |
+| `object` | `123456789.9`(decimal) | 5.05 ns | 5.43 ns | 1.07x |
+| `object` | `ProbeColor.Green` | 3.95 ns / 24 B | 4.32 ns | 1.09x |
+| `object` | `15 CD 5B 07`(byte[]) | 5,570.37 ns / 960 B | 2.18 ns | 0.00039x |
+| `object` | `new object()` | 5,506.95 ns / 960 B | 1.81 ns | 0.00033x |
+
+**TryToUInt64**
+
+| 数据类型 | 用例值 | Convert.ToUInt64 | SafeConvert | 比例 |
+|---|---|---:|---:|---:|
+| `string` | `123456789` | 4.86 ns | 3.95 ns | 0.812x |
+| `string` | `abc` | 925.37 ns / 376 B | 2.04 ns | 0.0022x |
+| `object` | `123456789`(int) | 0.497 ns | 0.914 ns | 1.84x |
+| `object` | `123456789`(long) | 0.403 ns | 1.73 ns | 4.29x |
+| `object` | `123456789`(string) | 4.55 ns | 4.83 ns | 1.06x |
+| `object` | `123456789.9`(decimal) | 4.64 ns | 6.68 ns | 1.44x |
+| `object` | `ProbeColor.Green` | 4.37 ns / 24 B | 4.24 ns | 0.971x |
+| `object` | `15 CD 5B 07`(byte[]) | 5,588.01 ns / 960 B | 2.19 ns | 0.00039x |
+| `object` | `new object()` | 5,537.63 ns / 960 B | 1.85 ns | 0.00033x |
+
+### 枚举类型转换
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+- 枚举类型转换使用 Enum 转换操作与本库 EnumParser 进行性能比较。
+- 被测枚举包含 20 个成员。
+- 全部成员带 `[Description]`。
+- `首`/`末`指声明顺序第 1 个成员 `New` 与第 20 个成员 `Closed`。
+
+| 用例 | Enum 转换 | Enum 耗时 | EnumParser 转换 | EnumParser 耗时 |
+|---|---|---:|---|---:|
+| `"New"`(首成员) | `Enum.Parse<T>(span,true)` | 7.46 ns | `TryParse(ReadOnlySpan<char>)` | 1.89 ns |
+| `"Closed"`(末成员) | `Enum.Parse<T>(span,true)` | 34.25 ns | `TryParse(ReadOnlySpan<char>)` | 3.13 ns |
+| `"1"`(首成员数值) | `Enum.Parse<T>(span,true)` | 3.87 ns | `TryParse(ReadOnlySpan<char>)` | 3.42 ns |
+| `"20"`(末成员数值) | `Enum.Parse<T>(span,true)` | 2.81 ns | `TryParse(ReadOnlySpan<char>)` | 3.70 ns |
+| `"New"`(装箱) | `Enum.Parse(Type,string,true)` | 8.18 ns / 24 B | `TryParseFromObject` | 2.42 ns |
+| `"Closed"`(装箱) | `Enum.Parse(Type,string,true)` | 21.24 ns / 24 B | `TryParseFromObject` | 3.54 ns |
+| `1`(首成员) | `Enum.IsDefined<T>` | 0.93 ns | `IsDefined(int)` | 0.26 ns |
+| `"New"`(首成员) | `Enum.IsDefined(Type,object)` | 3.17 ns | `IsDefined(ReadOnlySpan<char>)` | 1.88 ns |
+| `"New"`(名称→int) | `Enum.TryParse<T>` + cast | 7.57 ns | `TryGetValue(string)` | 2.08 ns |
+| 全部 20 项 | `Enum.GetValues<T>` | 9.49 ns / 104 B | `GetItems<TEnum>()` | 0.36 ns |
+| 全部 20 项 | `Enum.GetNames<T>` | 12.02 ns / 184 B | `GetItems<TEnum>()` | 0.36 ns |
+| `"New"`(首成员 UTF‑8) |  |  | `TryParse(ReadOnlySpan<byte>)` | 2.41 ns |
+| `"Closed"`(末成员 UTF‑8) |  |  | `TryParse(ReadOnlySpan<byte>)` | 4.22 ns |
+| `"1"`(首成员数值 UTF‑8) |  |  | `TryParse(ReadOnlySpan<byte>)` | 2.42 ns |
+| `"20"`(末成员数值 UTF‑8) |  |  | `TryParse(ReadOnlySpan<byte>)` | 2.63 ns |
+| `1`(首成员) |  |  | `TryParse(int)` | 0.61 ns |
+| `20`(末成员) |  |  | `TryParse(int)` | 0.61 ns |
+| `ProbeTwenty.New` |  |  | `TryGetNumericValue(instance)` | 0.06 ns |
+| `ProbeTwenty.Closed` |  |  | `TryGetNumericValue(instance)` | 0.07 ns |
+| `ProbeTwenty.New` |  |  | `TryGetDescription(instance)` | 0.95 ns |
+| `ProbeTwenty.Closed` |  |  | `TryGetDescription(instance)` | 1.11 ns |
 
 ## 说明
 
