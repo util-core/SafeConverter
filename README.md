@@ -19,7 +19,6 @@ SafeConverter 是一个 .Net 高性能类型转换库。
   - [文本类型转换](#文本类型转换)
   - [基础类型转换](#基础类型转换)
   - [枚举](#枚举)
-  - [分配](#分配)
 - [环境要求](#环境要求)
 - [安装与配置](#安装与配置)
   - [安装 NuGet 包](#安装-nuget-包)
@@ -259,7 +258,7 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `1h30m` | 24.87 ns | 28.17 ns | `TimeSpan` |
 | `hello` | 8.05 ns | 10.26 ns | `string` |
 | 64 × `x` | 28.21 ns | 32.18 ns | `string` |
-| `123abc` | 203.69 ns | 229.95 ns | `string`(40 B) |
+| `123abc` | 203.69 ns / 40 B | 229.95 ns / 40 B | `string` |
 
 ### 基础类型转换
 
@@ -285,7 +284,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `TimeSpan` | `00:00:01` | 40.53 ns | 10.53 ns | 0.260x |
 | `string` | `123456789`(int) | 4.44 ns / 40 B | 12.28 ns / 40 B | 2.77x |
 | `string` | `1.5`(double) | 29.26 ns / 32 B | 38.11 ns / 32 B | 1.30x |
-| 全部路径 | — | — | 0 B(除 string 结果) | — |
 
 **TryToInt32**
 
@@ -301,7 +299,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `object` | `15 CD 5B 07`(byte[]) | 5,482.96 ns / 960 B | 2.13 ns | 0.00039x |
 | `object` | `null` | 0.746 ns | 0.757 ns | 1.01x |
 | `object` | `new object()` | 5,512.15 ns / 960 B | 1.71 ns | 0.00031x |
-| 全部路径 | — | — | 0 B 分配 | — |
 
 **TryToBytes**
 
@@ -314,7 +311,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `string` | `sample0` | 5.08 ns / 32 B | 5.99 ns / 32 B | 1.18x |
 | `decimal` | `123456789.9` | 2.22 ns / 40 B | 2.84 ns / 40 B | 1.28x |
 | `Guid` | `3F2504E0-4F89-11D3-9A0C-0305E82C3300` | 2.09 ns / 40 B | 2.18 ns / 40 B | 1.04x |
-| 全部路径 | — | — | 仅结果数组 | — |
 
 **TryToBool**
 
@@ -330,7 +326,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `object` | `15 CD 5B 07`(byte[]) | 5,534.91 ns / 960 B | 1.29 ns | 0.00023x |
 | `object` | `null` | 0.519 ns | 0.748 ns | 1.44x |
 | `object` | `new object()` | 5,528.69 ns / 960 B | 3.10 ns | 0.00056x |
-| 全部路径 | — | — | 0 B 分配 | — |
 
 **TryToByte**
 
@@ -346,7 +341,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `object` | `15 CD 5B 07`(byte[]) | 5,585.39 ns / 960 B | 1.48 ns | 0.00026x |
 | `object` | `null` | 0.939 ns | 0.726 ns | 0.773x |
 | `object` | `new object()` | 5,521.27 ns / 960 B | 2.85 ns | 0.00052x |
-| 全部路径 | — | — | 0 B 分配 | — |
 
 **TryToChar**
 
@@ -362,7 +356,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `object` | `15 CD 5B 07`(byte[]) | 5,594.61 ns / 960 B | 0.748 ns | 0.00013x |
 | `object` | `null` | 0.951 ns | 0.350 ns | 0.368x |
 | `object` | `new object()` | 5,551.13 ns / 960 B | 0.550 ns | 0.000099x |
-| 全部路径 | — | — | 0 B 分配 | — |
 
 **TryToDateOnly**
 
@@ -378,7 +371,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `object` | `15 CD 5B 07`(byte[]) | 0.746 ns | 1.51 ns | 2.02x |
 | `object` | `null` | 0.536 ns | 0.747 ns | 1.39x |
 | `object` | `new object()` | 0.735 ns | 1.49 ns | 2.02x |
-| 全部路径 | — | — | 0 B 分配 | — |
 
 **TryToDateTime**
 
@@ -394,7 +386,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `object` | `15 CD 5B 07`(byte[]) | 5,723.56 ns / 960 B | 2.02 ns | 0.00035x |
 | `object` | `null` | 0.750 ns | 0.543 ns | 0.725x |
 | `object` | `new object()` | 5,719.21 ns / 960 B | 1.33 ns | 0.00023x |
-| 全部路径 | — | — | 0 B 分配 | — |
 
 **TryToDateTimeOffset**
 
@@ -410,7 +401,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `object` | `15 CD 5B 07`(byte[]) | 0.438 ns | 0.754 ns | 1.72x |
 | `object` | `null` | 1.01 ns | 0.345 ns | 0.340x |
 | `object` | `new object()` | 0.442 ns | 0.766 ns | 1.73x |
-| 全部路径 | — | — | 0 B 分配 | — |
 
 **TryToDecimal**
 
@@ -426,7 +416,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `object` | `15 CD 5B 07`(byte[]) | 5,872.13 ns / 960 B | 3.20 ns | 0.00055x |
 | `object` | `null` | 0.775 ns | 0.536 ns | 0.692x |
 | `object` | `new object()` | 5,823.05 ns / 960 B | 1.91 ns | 0.00033x |
-| 全部路径 | — | — | 0 B 分配 | — |
 
 **TryToDouble**
 
@@ -442,7 +431,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `object` | `15 CD 5B 07`(byte[]) | 5,565.01 ns / 960 B | 2.13 ns | 0.00038x |
 | `object` | `null` | 0.613 ns | 0.548 ns | 0.894x |
 | `object` | `new object()` | 5,544.76 ns / 960 B | 1.89 ns | 0.00034x |
-| 全部路径 | — | — | 0 B 分配 | — |
 
 **TryToGuid**
 
@@ -458,7 +446,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `object` | `15 CD 5B 07`(byte[]) | 1,041.28 ns / 456 B | 5.65 ns | 0.0054x |
 | `object` | `null` | 1.11 ns | 0.725 ns | 0.654x |
 | `object` | `new object()` | 0.352 ns | 6.16 ns | 17.5x |
-| 全部路径 | — | — | 0 B 分配 | — |
 
 **TryToInt16**
 
@@ -474,7 +461,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `object` | `15 CD 5B 07`(byte[]) | 5,533.77 ns / 960 B | 4.44 ns | 0.00080x |
 | `object` | `null` | 0.715 ns | 0.734 ns | 1.03x |
 | `object` | `new object()` | 5,539.43 ns / 960 B | 3.82 ns | 0.00069x |
-| 全部路径 | — | — | 0 B 分配 | — |
 
 **TryToInt64**
 
@@ -490,7 +476,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `object` | `15 CD 5B 07`(byte[]) | 5,639.78 ns / 960 B | 2.10 ns | 0.00037x |
 | `object` | `null` | 0.949 ns | 0.724 ns | 0.763x |
 | `object` | `new object()` | 5,566.12 ns / 960 B | 1.93 ns | 0.00035x |
-| 全部路径 | — | — | 0 B 分配 | — |
 
 **TryToList**
 
@@ -501,7 +486,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `string` | `1,2,3` | 51.11 ns / 196 B | 14.85 ns / 72 B | 0.291x |
 | `string` | `1, abc, 3` | 49.23 ns / 208 B | 21.03 ns / 72 B | 0.427x |
 | `string` | ` 1, 2, 3, 4` | 66.43 ns / 256 B | 25.84 ns / 72 B | 0.389x |
-| 全部路径 | — | — | 列表与内部数组 | — |
 
 - `TryToList<T>` 仅接受 `ReadOnlySpan<char>`;BCL 基线为 `string.Split(',')` 后逐项 `int.TryParse` 并写入 `List<int>`。
 
@@ -519,7 +503,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `object` | `15 CD 5B 07`(byte[]) | 5,545.54 ns / 960 B | 4.32 ns | 0.00078x |
 | `object` | `null` | 0.194 ns | 0.734 ns | 3.79x |
 | `object` | `new object()` | 5,534.07 ns / 960 B | 3.71 ns | 0.00067x |
-| 全部路径 | — | — | 0 B 分配 | — |
 
 **TryToSingle**
 
@@ -535,7 +518,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `object` | `15 CD 5B 07`(byte[]) | 5,536.83 ns / 960 B | 2.35 ns | 0.00043x |
 | `object` | `null` | 0.627 ns | 0.718 ns | 1.14x |
 | `object` | `new object()` | 5,487.72 ns / 960 B | 1.97 ns | 0.00036x |
-| 全部路径 | — | — | 0 B 分配 | — |
 
 **TryToTimeOnly**
 
@@ -551,7 +533,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `object` | `15 CD 5B 07`(byte[]) | 0.940 ns | 1.60 ns | 1.70x |
 | `object` | `null` | 0.548 ns | 0.730 ns | 1.33x |
 | `object` | `new object()` | 0.940 ns | 1.67 ns | 1.77x |
-| 全部路径 | — | — | 0 B 分配 | — |
 
 **TryToTimeSpan**
 
@@ -567,7 +548,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `object` | `15 CD 5B 07`(byte[]) | 959.11 ns / 328 B | 1.99 ns | 0.0021x |
 | `object` | `null` | 1.86 ns | 1.47 ns | 0.791x |
 | `object` | `new object()` | 1.35 ns | 1.69 ns | 1.26x |
-| 全部路径 | — | — | 0 B 分配 | — |
 
 **TryToUInt16**
 
@@ -583,7 +563,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `object` | `15 CD 5B 07`(byte[]) | 5,545.23 ns / 960 B | 5.13 ns | 0.00093x |
 | `object` | `null` | 0.951 ns | 0.734 ns | 0.772x |
 | `object` | `new object()` | 5,501.59 ns / 960 B | 3.56 ns | 0.00065x |
-| 全部路径 | — | — | 0 B 分配 | — |
 
 **TryToUInt32**
 
@@ -599,7 +578,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `object` | `15 CD 5B 07`(byte[]) | 5,570.37 ns / 960 B | 2.18 ns | 0.00039x |
 | `object` | `null` | 0.531 ns | 0.360 ns | 0.678x |
 | `object` | `new object()` | 5,506.95 ns / 960 B | 1.81 ns | 0.00033x |
-| 全部路径 | — | — | 0 B 分配 | — |
 
 **TryToUInt64**
 
@@ -615,7 +593,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 | `object` | `15 CD 5B 07`(byte[]) | 5,588.01 ns / 960 B | 2.19 ns | 0.00039x |
 | `object` | `null` | 0.937 ns | 0.354 ns | 0.378x |
 | `object` | `new object()` | 5,537.63 ns / 960 B | 1.85 ns | 0.00033x |
-| 全部路径 | — | — | 0 B 分配 | — |
 
 ### 枚举
 
@@ -623,29 +600,29 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 
 被测枚举为 20 成员订单状态枚举,全部成员带 `[Description]`;第一列为 3 轮独立运行的逐基准中位数。
 
-| 入口 | 输入 | 位置 | 本库 | BCL 基线 | BCL | 对比 | 分配(本/BCL) |
-|---|---|---|---:|---|---:|---|---|
-| `TryParse(char span)` | 名称 | 首 | 1.89 ns | `Enum.Parse<T>(span,true)` | 7.46 ns | 快 3.9x | 0 B / 0 B |
-| `TryParse(char span)` | 名称 | 末 | 3.13 ns | `Enum.Parse<T>(span,true)` | 34.25 ns | 快 10.9x | 0 B / 0 B |
-| `TryParse(char span)` | 数值文本 | 首 | 3.42 ns | `Enum.Parse<T>(span,true)` | 3.87 ns | 快 1.1x | 0 B / 0 B |
-| `TryParse(char span)` | 数值文本 | 末 | 3.70 ns | `Enum.Parse<T>(span,true)` | 2.81 ns | 慢 1.3x | 0 B / 0 B |
-| `TryParseFromObject` | 装箱名称 | 首 | 2.42 ns | `Enum.Parse(Type,string,true)` | 8.18 ns | 快 3.4x | 0 B / 24 B |
-| `TryParseFromObject` | 装箱名称 | 末 | 3.54 ns | `Enum.Parse(Type,string,true)` | 21.24 ns | 快 6.0x | 0 B / 24 B |
-| `IsDefined(int)` | 整数值 | 首 | 0.26 ns | `Enum.IsDefined<T>` | 0.93 ns | 快 3.6x | 0 B / 0 B |
-| `IsDefined(char span)` | 名称 | 首 | 1.88 ns | `Enum.IsDefined(Type,object)` | 3.17 ns | 快 1.7x | 0 B / 0 B |
-| `TryGetValue(string)` | 名称→int | 首 | 2.08 ns | `Enum.TryParse<T>` + cast | 7.57 ns | 快 3.6x | 0 B / 0 B |
-| `GetItems<TEnum>()` | — | — | 0.36 ns | `Enum.GetValues<T>` | 9.49 ns | 快 26.4x | 0 B / 104 B |
-| `GetItems<TEnum>()` | — | — | 0.36 ns | `Enum.GetNames<T>` | 12.02 ns | 快 33.4x | 0 B / 184 B |
+| 入口 | 输入 | 位置 | 本库 | BCL 基线 | BCL | 对比 |
+|---|---|---|---:|---|---:|---|
+| `TryParse(char span)` | 名称 | 首 | 1.89 ns | `Enum.Parse<T>(span,true)` | 7.46 ns | 快 3.9x |
+| `TryParse(char span)` | 名称 | 末 | 3.13 ns | `Enum.Parse<T>(span,true)` | 34.25 ns | 快 10.9x |
+| `TryParse(char span)` | 数值文本 | 首 | 3.42 ns | `Enum.Parse<T>(span,true)` | 3.87 ns | 快 1.1x |
+| `TryParse(char span)` | 数值文本 | 末 | 3.70 ns | `Enum.Parse<T>(span,true)` | 2.81 ns | 慢 1.3x |
+| `TryParseFromObject` | 装箱名称 | 首 | 2.42 ns | `Enum.Parse(Type,string,true)` | 8.18 ns / 24 B | 快 3.4x |
+| `TryParseFromObject` | 装箱名称 | 末 | 3.54 ns | `Enum.Parse(Type,string,true)` | 21.24 ns / 24 B | 快 6.0x |
+| `IsDefined(int)` | 整数值 | 首 | 0.26 ns | `Enum.IsDefined<T>` | 0.93 ns | 快 3.6x |
+| `IsDefined(char span)` | 名称 | 首 | 1.88 ns | `Enum.IsDefined(Type,object)` | 3.17 ns | 快 1.7x |
+| `TryGetValue(string)` | 名称→int | 首 | 2.08 ns | `Enum.TryParse<T>` + cast | 7.57 ns | 快 3.6x |
+| `GetItems<TEnum>()` | — | — | 0.36 ns | `Enum.GetValues<T>` | 9.49 ns / 104 B | 快 26.4x |
+| `GetItems<TEnum>()` | — | — | 0.36 ns | `Enum.GetNames<T>` | 12.02 ns / 184 B | 快 33.4x |
 
 无 BCL 对应入口的参考读数:
 
-| 入口 | 输入 | 首成员 | 末成员 | 分配 |
-|---|---|---:|---:|---:|
-| `TryParse(byte span)` | 名称 UTF‑8 | 2.41 ns | 4.22 ns | 0 B |
-| `TryParse(byte span)` | 数值 UTF‑8 | 2.42 ns | 2.63 ns | 0 B |
-| `TryParse(int)` | 整数值 | 0.61 ns | 0.61 ns | 0 B |
-| `TryGetNumericValue(instance)` | 枚举实例 | 0.06 ns | 0.07 ns | 0 B |
-| `TryGetDescription(instance)` | 枚举实例 | 0.95 ns | 1.11 ns | 0 B |
+| 入口 | 输入 | 首成员 | 末成员 |
+|---|---:|---:|---:|
+| `TryParse(byte span)` | 名称 UTF‑8 | 2.41 ns | 4.22 ns |
+| `TryParse(byte span)` | 数值 UTF‑8 | 2.42 ns | 2.63 ns |
+| `TryParse(int)` | 整数值 | 0.61 ns | 0.61 ns |
+| `TryGetNumericValue(instance)` | 枚举实例 | 0.06 ns | 0.07 ns |
+| `TryGetDescription(instance)` | 枚举实例 | 0.95 ns | 1.11 ns |
 
 **结论**
 
@@ -654,16 +631,6 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 - 数值/实例入口进入亚纳秒级:`TryParse(int)` 0.61 ns,`TryGetNumericValue(instance)` 0.06 ns。
 - `GetItems` 是最大收益点:比 `Enum.GetValues` 快 26.4x、比 `Enum.GetNames` 快 33.4x,且从每次分配 104/184 B 变为绝对零分配。
 - `EnumParser` 全部 51 个自有 API 基准每次调用 `0 B`;每个枚举首次使用有一次性的静态表/字符串初始化分配,预热期吸收。
-
-### 分配
-
-<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
-
-- 标量、时间、Guid、枚举的文本解析、装箱分派与二进制读取均为 `0 B`,成功与失败路径一致。
-- `string` 目标只分配结果字符串;`byte[]` 目标只分配结果数组;`List<T>` 目标只分配列表与内部数组。
-- `TryWrite<T>` 写入调用方缓冲区为 `0 B`;`ToBytes<T>` 只分配返回数组。
-- 枚举解析器在首次使用时初始化静态表与名称字符串,属于一次性分配,不按调用计费。
-- `TryTo<T>` 的装箱输入要求调用方已经完成装箱;API 自身不新增装箱。
 
 ## 环境要求
 
