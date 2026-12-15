@@ -1369,6 +1369,7 @@ public static class BufferConvert {
     /// <summary>
     /// 十六进制字符串转换为字节数组
     /// </summary>
+    /// <remarks>调用方必须先通过 Validation.IsHexString 校验</remarks>
     private static byte[] HexToBytes( string hex ) {
         ReadOnlySpan<char> span = hex.AsSpan();
         if ( Validation.IsHexPrefix( span ) )
@@ -1388,8 +1389,6 @@ public static class BufferConvert {
             if ( c == '-' || c == ':' || c == ' ' )
                 continue;
             int nibble = GetHexNibble( c );
-            if ( nibble < 0 )
-                return Array.Empty<byte>();
             if ( high < 0 ) {
                 high = nibble;
                 continue;

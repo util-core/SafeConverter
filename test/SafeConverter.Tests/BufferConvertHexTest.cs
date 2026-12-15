@@ -69,6 +69,21 @@ public class BufferConvertHexTest {
     }
 
     /// <summary>
+    /// 测试显式十六进制转换 - 预校验允许的字节边界分隔符与混合大小写正确解码,非法形状在预校验拒绝
+    /// </summary>
+    [Fact]
+    public void TestToBytesFromHex_PreValidatedShapes() {
+        Assert.Equal( new byte[] { 0xDE, 0xAD }, BufferConvert.ToBytesFromHex( "0xDE--AD" ) );
+        Assert.Equal( new byte[] { 0xDE, 0xAD }, BufferConvert.ToBytesFromHex( ":-DE:AD-:" ) );
+        Assert.Equal( new byte[] { 0xAB, 0xCD }, BufferConvert.ToBytesFromHex( "0xAbCd" ) );
+
+        Assert.False( BufferConvert.TryToBytesFromHex( "0xDE-GG", out byte[] invalidChar ) );
+        Assert.Empty( invalidChar );
+        Assert.False( BufferConvert.TryToBytesFromHex( "0xDE:A", out _ ) );
+        Assert.False( BufferConvert.TryToBytesFromHex( "DE AD E", out _ ) );
+    }
+
+    /// <summary>
     /// 测试显式十六进制转换 - 无中间字符串分配
     /// </summary>
     [Fact]
@@ -124,6 +139,16 @@ public class BufferConvertHexTest {
         Assert.Equal( Encoding.UTF8.GetBytes( "hello" ), BufferConvert.ToBytesAuto( "hello" ) );
         Assert.Equal( Encoding.Unicode.GetBytes( "hi" ), BufferConvert.ToBytesAuto( "hi", Encoding.Unicode ) );
         Assert.Empty( BufferConvert.ToBytesAuto( string.Empty ) );
+    }
+
+    /// <summary>
+    /// 测试自动识别入口 - 非法十六进制形状按文本编码回退
+    /// </summary>
+    [Fact]
+    public void TestToBytesAuto_InvalidHexShapesFallBackToText() {
+        Assert.Equal( Encoding.UTF8.GetBytes( "123" ), BufferConvert.ToBytesAuto( "123" ) );
+        Assert.Equal( Encoding.UTF8.GetBytes( "F-F" ), BufferConvert.ToBytesAuto( "F-F" ) );
+        Assert.Equal( Encoding.UTF8.GetBytes( "0xZZ" ), BufferConvert.ToBytesAuto( "0xZZ" ) );
     }
 
     #endregion
