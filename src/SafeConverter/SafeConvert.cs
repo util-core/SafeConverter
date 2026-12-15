@@ -4096,15 +4096,24 @@ public static partial class SafeConvert {
         if( input == null )
             return false;
         Type type = input.GetType();
-        if( type == typeof( Guid ) )
-            return TryAssignValue( (Guid?)((Guid)input), out result );
+        if( type == typeof( Guid ) ) {
+            result = (Guid)input;
+            return true;
+        }
         if( type == typeof( string ) )
-            return TryAssignValue( (Guid?)(ParseOrDefault<Guid?>( (string)input )), out result );
+            return TryToGuid( (string)input, out result );
         if( type.IsEnum ) {
             Int128? value = EnumParser.GetNumericValueFromObject( input );
-            return TryAssignValue( (Guid?)(value.HasValue ? new Guid( unchecked( (uint)value.Value ), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 ) : null), out result );
+            if( value.HasValue == false )
+                return false;
+            result = new Guid( unchecked( (uint)value.Value ), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 );
+            return true;
         }
-        return TryAssignValue( (Guid?)(ToGuidOrNullFromObjectRest( type, input )), out result );
+        Guid? rest = ToGuidOrNullFromObjectRest( type, input );
+        if( rest.HasValue == false )
+            return false;
+        result = rest.Value;
+        return true;
     }
 
     /// <summary>
@@ -4116,7 +4125,7 @@ public static partial class SafeConvert {
         result = default;
         if( input == null )
             return false;
-        return TryAssignValue( (Guid?)(CharSpanParser.ParseGuidOrNull( input )), out result );
+        return CharSpanParser.TryParseGuid( input, out result );
     }
 
     /// <summary>
@@ -4585,6 +4594,14 @@ public static partial class SafeConvert {
         if( typeof( T ) == typeof( string ) ) {
             result = BufferConvert.ToBytes( GenericTypeConverter.ToString( input ) );
             return result != null;
+        }
+        if( typeof( T ) == typeof( decimal ) ) {
+            result = BufferConvert.ToBytes( GenericTypeConverter.ToDecimal( input ), isLittleEndian );
+            return true;
+        }
+        if( typeof( T ) == typeof( Guid ) ) {
+            result = BufferConvert.ToBytes( GenericTypeConverter.ToGuid( input ), isLittleEndian );
+            return true;
         }
         result = ToBytesCore( input, isLittleEndian );
         return result != null;

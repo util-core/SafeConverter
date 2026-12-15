@@ -2558,8 +2558,18 @@ public class BasicTryToGuidBenchmarks {
     private object SampleUnsupported() => BasicConvertInputs.Unsupported[_cursor++ & 15];
 
     [Benchmark]
+    public bool Convert_String() {
+        return BasicBclBaselines.TryGuid( SampleString() );
+    }
+
+    [Benchmark]
     public Guid SafeConvert_String() {
         return SafeConvert.TryToGuid( SampleString(), out Guid value ) ? value : default;
+    }
+
+    [Benchmark]
+    public bool Convert_String_Invalid() {
+        return BasicBclBaselines.TryGuid( SampleInvalidString() );
     }
 
     [Benchmark]
@@ -2568,8 +2578,18 @@ public class BasicTryToGuidBenchmarks {
     }
 
     [Benchmark]
+    public bool Convert_Object_Int() {
+        return BasicBclBaselines.TryGuid( SampleBoxedInt() );
+    }
+
+    [Benchmark]
     public Guid SafeConvert_Object_Int() {
         return SafeConvert.TryToGuid( SampleBoxedInt(), out Guid value ) ? value : default;
+    }
+
+    [Benchmark]
+    public bool Convert_Object_Long() {
+        return BasicBclBaselines.TryGuid( SampleBoxedLong() );
     }
 
     [Benchmark]
@@ -2578,8 +2598,18 @@ public class BasicTryToGuidBenchmarks {
     }
 
     [Benchmark]
+    public bool Convert_Object_String() {
+        return BasicBclBaselines.TryGuid( SampleBoxedString() );
+    }
+
+    [Benchmark]
     public Guid SafeConvert_Object_String() {
         return SafeConvert.TryToGuid( SampleBoxedString(), out Guid value ) ? value : default;
+    }
+
+    [Benchmark]
+    public bool Convert_Object_Decimal() {
+        return BasicBclBaselines.TryGuid( SampleBoxedDecimal() );
     }
 
     [Benchmark]
@@ -2588,8 +2618,18 @@ public class BasicTryToGuidBenchmarks {
     }
 
     [Benchmark]
+    public bool Convert_Object_Enum() {
+        return BasicBclBaselines.TryGuid( SampleBoxedEnum() );
+    }
+
+    [Benchmark]
     public Guid SafeConvert_Object_Enum() {
         return SafeConvert.TryToGuid( SampleBoxedEnum(), out Guid value ) ? value : default;
+    }
+
+    [Benchmark]
+    public bool Convert_Object_Bytes() {
+        return BasicBclBaselines.TryGuid( SampleBoxedBytes() );
     }
 
     [Benchmark]
@@ -2598,8 +2638,18 @@ public class BasicTryToGuidBenchmarks {
     }
 
     [Benchmark]
+    public bool Convert_Object_Null() {
+        return BasicBclBaselines.TryGuid( SampleBoxedNull() );
+    }
+
+    [Benchmark]
     public Guid SafeConvert_Object_Null() {
         return SafeConvert.TryToGuid( SampleBoxedNull(), out Guid value ) ? value : default;
+    }
+
+    [Benchmark]
+    public bool Convert_Object_Unsupported() {
+        return BasicBclBaselines.TryGuid( SampleUnsupported() );
     }
 
     [Benchmark]
@@ -2638,8 +2688,18 @@ public class BasicTryToDateOnlyBenchmarks {
     private object SampleUnsupported() => BasicConvertInputs.Unsupported[_cursor++ & 15];
 
     [Benchmark]
+    public bool Convert_String() {
+        return BasicBclBaselines.TryDateOnly( SampleString() );
+    }
+
+    [Benchmark]
     public DateOnly SafeConvert_String() {
         return SafeConvert.TryToDateOnly( SampleString(), out DateOnly value ) ? value : default;
+    }
+
+    [Benchmark]
+    public bool Convert_String_Invalid() {
+        return BasicBclBaselines.TryDateOnly( SampleInvalidString() );
     }
 
     [Benchmark]
@@ -2648,8 +2708,18 @@ public class BasicTryToDateOnlyBenchmarks {
     }
 
     [Benchmark]
+    public bool Convert_Object_Int() {
+        return BasicBclBaselines.TryDateOnly( SampleBoxedInt() );
+    }
+
+    [Benchmark]
     public DateOnly SafeConvert_Object_Int() {
         return SafeConvert.TryToDateOnly( SampleBoxedInt(), out DateOnly value ) ? value : default;
+    }
+
+    [Benchmark]
+    public bool Convert_Object_Long() {
+        return BasicBclBaselines.TryDateOnly( SampleBoxedLong() );
     }
 
     [Benchmark]
@@ -2658,8 +2728,18 @@ public class BasicTryToDateOnlyBenchmarks {
     }
 
     [Benchmark]
+    public bool Convert_Object_String() {
+        return BasicBclBaselines.TryDateOnly( SampleBoxedString() );
+    }
+
+    [Benchmark]
     public DateOnly SafeConvert_Object_String() {
         return SafeConvert.TryToDateOnly( SampleBoxedString(), out DateOnly value ) ? value : default;
+    }
+
+    [Benchmark]
+    public bool Convert_Object_Decimal() {
+        return BasicBclBaselines.TryDateOnly( SampleBoxedDecimal() );
     }
 
     [Benchmark]
@@ -2668,8 +2748,18 @@ public class BasicTryToDateOnlyBenchmarks {
     }
 
     [Benchmark]
+    public bool Convert_Object_Enum() {
+        return BasicBclBaselines.TryDateOnly( SampleBoxedEnum() );
+    }
+
+    [Benchmark]
     public DateOnly SafeConvert_Object_Enum() {
         return SafeConvert.TryToDateOnly( SampleBoxedEnum(), out DateOnly value ) ? value : default;
+    }
+
+    [Benchmark]
+    public bool Convert_Object_Bytes() {
+        return BasicBclBaselines.TryDateOnly( SampleBoxedBytes() );
     }
 
     [Benchmark]
@@ -2678,8 +2768,18 @@ public class BasicTryToDateOnlyBenchmarks {
     }
 
     [Benchmark]
+    public bool Convert_Object_Null() {
+        return BasicBclBaselines.TryDateOnly( SampleBoxedNull() );
+    }
+
+    [Benchmark]
     public DateOnly SafeConvert_Object_Null() {
         return SafeConvert.TryToDateOnly( SampleBoxedNull(), out DateOnly value ) ? value : default;
+    }
+
+    [Benchmark]
+    public bool Convert_Object_Unsupported() {
+        return BasicBclBaselines.TryDateOnly( SampleUnsupported() );
     }
 
     [Benchmark]
@@ -2718,8 +2818,18 @@ public class BasicTryToTimeOnlyBenchmarks {
     private object SampleUnsupported() => BasicConvertInputs.Unsupported[_cursor++ & 15];
 
     [Benchmark]
+    public bool Convert_String() {
+        return BasicBclBaselines.TryTimeOnly( SampleString() );
+    }
+
+    [Benchmark]
     public TimeOnly SafeConvert_String() {
         return SafeConvert.TryToTimeOnly( SampleString(), out TimeOnly value ) ? value : default;
+    }
+
+    [Benchmark]
+    public bool Convert_String_Invalid() {
+        return BasicBclBaselines.TryTimeOnly( SampleInvalidString() );
     }
 
     [Benchmark]
@@ -2728,8 +2838,18 @@ public class BasicTryToTimeOnlyBenchmarks {
     }
 
     [Benchmark]
+    public bool Convert_Object_Int() {
+        return BasicBclBaselines.TryTimeOnly( SampleBoxedInt() );
+    }
+
+    [Benchmark]
     public TimeOnly SafeConvert_Object_Int() {
         return SafeConvert.TryToTimeOnly( SampleBoxedInt(), out TimeOnly value ) ? value : default;
+    }
+
+    [Benchmark]
+    public bool Convert_Object_Long() {
+        return BasicBclBaselines.TryTimeOnly( SampleBoxedLong() );
     }
 
     [Benchmark]
@@ -2738,8 +2858,18 @@ public class BasicTryToTimeOnlyBenchmarks {
     }
 
     [Benchmark]
+    public bool Convert_Object_String() {
+        return BasicBclBaselines.TryTimeOnly( SampleBoxedString() );
+    }
+
+    [Benchmark]
     public TimeOnly SafeConvert_Object_String() {
         return SafeConvert.TryToTimeOnly( SampleBoxedString(), out TimeOnly value ) ? value : default;
+    }
+
+    [Benchmark]
+    public bool Convert_Object_Decimal() {
+        return BasicBclBaselines.TryTimeOnly( SampleBoxedDecimal() );
     }
 
     [Benchmark]
@@ -2748,8 +2878,18 @@ public class BasicTryToTimeOnlyBenchmarks {
     }
 
     [Benchmark]
+    public bool Convert_Object_Enum() {
+        return BasicBclBaselines.TryTimeOnly( SampleBoxedEnum() );
+    }
+
+    [Benchmark]
     public TimeOnly SafeConvert_Object_Enum() {
         return SafeConvert.TryToTimeOnly( SampleBoxedEnum(), out TimeOnly value ) ? value : default;
+    }
+
+    [Benchmark]
+    public bool Convert_Object_Bytes() {
+        return BasicBclBaselines.TryTimeOnly( SampleBoxedBytes() );
     }
 
     [Benchmark]
@@ -2758,8 +2898,18 @@ public class BasicTryToTimeOnlyBenchmarks {
     }
 
     [Benchmark]
+    public bool Convert_Object_Null() {
+        return BasicBclBaselines.TryTimeOnly( SampleBoxedNull() );
+    }
+
+    [Benchmark]
     public TimeOnly SafeConvert_Object_Null() {
         return SafeConvert.TryToTimeOnly( SampleBoxedNull(), out TimeOnly value ) ? value : default;
+    }
+
+    [Benchmark]
+    public bool Convert_Object_Unsupported() {
+        return BasicBclBaselines.TryTimeOnly( SampleUnsupported() );
     }
 
     [Benchmark]
@@ -2798,8 +2948,18 @@ public class BasicTryToTimeSpanBenchmarks {
     private object SampleUnsupported() => BasicConvertInputs.Unsupported[_cursor++ & 15];
 
     [Benchmark]
+    public bool Convert_String() {
+        return BasicBclBaselines.TryTimeSpan( SampleString() );
+    }
+
+    [Benchmark]
     public TimeSpan SafeConvert_String() {
         return SafeConvert.TryToTimeSpan( SampleString(), out TimeSpan value ) ? value : default;
+    }
+
+    [Benchmark]
+    public bool Convert_String_Invalid() {
+        return BasicBclBaselines.TryTimeSpan( SampleInvalidString() );
     }
 
     [Benchmark]
@@ -2808,8 +2968,18 @@ public class BasicTryToTimeSpanBenchmarks {
     }
 
     [Benchmark]
+    public bool Convert_Object_Int() {
+        return BasicBclBaselines.TryTimeSpan( SampleBoxedInt() );
+    }
+
+    [Benchmark]
     public TimeSpan SafeConvert_Object_Int() {
         return SafeConvert.TryToTimeSpan( SampleBoxedInt(), out TimeSpan value ) ? value : default;
+    }
+
+    [Benchmark]
+    public bool Convert_Object_Long() {
+        return BasicBclBaselines.TryTimeSpan( SampleBoxedLong() );
     }
 
     [Benchmark]
@@ -2818,8 +2988,18 @@ public class BasicTryToTimeSpanBenchmarks {
     }
 
     [Benchmark]
+    public bool Convert_Object_String() {
+        return BasicBclBaselines.TryTimeSpan( SampleBoxedString() );
+    }
+
+    [Benchmark]
     public TimeSpan SafeConvert_Object_String() {
         return SafeConvert.TryToTimeSpan( SampleBoxedString(), out TimeSpan value ) ? value : default;
+    }
+
+    [Benchmark]
+    public bool Convert_Object_Decimal() {
+        return BasicBclBaselines.TryTimeSpan( SampleBoxedDecimal() );
     }
 
     [Benchmark]
@@ -2828,8 +3008,18 @@ public class BasicTryToTimeSpanBenchmarks {
     }
 
     [Benchmark]
+    public bool Convert_Object_Enum() {
+        return BasicBclBaselines.TryTimeSpan( SampleBoxedEnum() );
+    }
+
+    [Benchmark]
     public TimeSpan SafeConvert_Object_Enum() {
         return SafeConvert.TryToTimeSpan( SampleBoxedEnum(), out TimeSpan value ) ? value : default;
+    }
+
+    [Benchmark]
+    public bool Convert_Object_Bytes() {
+        return BasicBclBaselines.TryTimeSpan( SampleBoxedBytes() );
     }
 
     [Benchmark]
@@ -2838,8 +3028,18 @@ public class BasicTryToTimeSpanBenchmarks {
     }
 
     [Benchmark]
+    public bool Convert_Object_Null() {
+        return BasicBclBaselines.TryTimeSpan( SampleBoxedNull() );
+    }
+
+    [Benchmark]
     public TimeSpan SafeConvert_Object_Null() {
         return SafeConvert.TryToTimeSpan( SampleBoxedNull(), out TimeSpan value ) ? value : default;
+    }
+
+    [Benchmark]
+    public bool Convert_Object_Unsupported() {
+        return BasicBclBaselines.TryTimeSpan( SampleUnsupported() );
     }
 
     [Benchmark]
@@ -2878,8 +3078,18 @@ public class BasicTryToDateTimeOffsetBenchmarks {
     private object SampleUnsupported() => BasicConvertInputs.Unsupported[_cursor++ & 15];
 
     [Benchmark]
+    public bool Convert_String() {
+        return BasicBclBaselines.TryDateTimeOffset( SampleString() );
+    }
+
+    [Benchmark]
     public DateTimeOffset SafeConvert_String() {
         return SafeConvert.TryToDateTimeOffset( SampleString(), out DateTimeOffset value ) ? value : default;
+    }
+
+    [Benchmark]
+    public bool Convert_String_Invalid() {
+        return BasicBclBaselines.TryDateTimeOffset( SampleInvalidString() );
     }
 
     [Benchmark]
@@ -2888,8 +3098,18 @@ public class BasicTryToDateTimeOffsetBenchmarks {
     }
 
     [Benchmark]
+    public bool Convert_Object_Int() {
+        return BasicBclBaselines.TryDateTimeOffset( SampleBoxedInt() );
+    }
+
+    [Benchmark]
     public DateTimeOffset SafeConvert_Object_Int() {
         return SafeConvert.TryToDateTimeOffset( SampleBoxedInt(), out DateTimeOffset value ) ? value : default;
+    }
+
+    [Benchmark]
+    public bool Convert_Object_Long() {
+        return BasicBclBaselines.TryDateTimeOffset( SampleBoxedLong() );
     }
 
     [Benchmark]
@@ -2898,8 +3118,18 @@ public class BasicTryToDateTimeOffsetBenchmarks {
     }
 
     [Benchmark]
+    public bool Convert_Object_String() {
+        return BasicBclBaselines.TryDateTimeOffset( SampleBoxedString() );
+    }
+
+    [Benchmark]
     public DateTimeOffset SafeConvert_Object_String() {
         return SafeConvert.TryToDateTimeOffset( SampleBoxedString(), out DateTimeOffset value ) ? value : default;
+    }
+
+    [Benchmark]
+    public bool Convert_Object_Decimal() {
+        return BasicBclBaselines.TryDateTimeOffset( SampleBoxedDecimal() );
     }
 
     [Benchmark]
@@ -2908,8 +3138,18 @@ public class BasicTryToDateTimeOffsetBenchmarks {
     }
 
     [Benchmark]
+    public bool Convert_Object_Enum() {
+        return BasicBclBaselines.TryDateTimeOffset( SampleBoxedEnum() );
+    }
+
+    [Benchmark]
     public DateTimeOffset SafeConvert_Object_Enum() {
         return SafeConvert.TryToDateTimeOffset( SampleBoxedEnum(), out DateTimeOffset value ) ? value : default;
+    }
+
+    [Benchmark]
+    public bool Convert_Object_Bytes() {
+        return BasicBclBaselines.TryDateTimeOffset( SampleBoxedBytes() );
     }
 
     [Benchmark]
@@ -2918,8 +3158,18 @@ public class BasicTryToDateTimeOffsetBenchmarks {
     }
 
     [Benchmark]
+    public bool Convert_Object_Null() {
+        return BasicBclBaselines.TryDateTimeOffset( SampleBoxedNull() );
+    }
+
+    [Benchmark]
     public DateTimeOffset SafeConvert_Object_Null() {
         return SafeConvert.TryToDateTimeOffset( SampleBoxedNull(), out DateTimeOffset value ) ? value : default;
+    }
+
+    [Benchmark]
+    public bool Convert_Object_Unsupported() {
+        return BasicBclBaselines.TryDateTimeOffset( SampleUnsupported() );
     }
 
     [Benchmark]
