@@ -2983,7 +2983,56 @@ public static partial class SafeConvert {
     /// <param name="input">输入值</param>
     /// <param name="result">转换结果</param>
     public static bool TryToSingle( object input, out float result ) {
-        return TryToSingle( input, null, out result );
+        result = default;
+        if( input == null )
+            return false;
+        Type type = input.GetType();
+        if( type == typeof( float ) ) {
+            float value = (float)input;
+            if( float.IsNaN( value ) || float.IsInfinity( value ) )
+                return false;
+            result = value;
+            return true;
+        }
+        if( type == typeof( string ) )
+            return TryToSingle( (string)input, out result );
+        if( type == typeof( double ) ) {
+            float? value = ConvertToFloat( (double)input );
+            if( value.HasValue == false )
+                return false;
+            result = value.Value;
+            return true;
+        }
+        if( type == typeof( int ) ) {
+            result = (int)input;
+            return true;
+        }
+        if( type == typeof( long ) ) {
+            result = (long)input;
+            return true;
+        }
+        if( type == typeof( decimal ) ) {
+            result = (float)(decimal)input;
+            return true;
+        }
+        if( type.IsEnum ) {
+            Int128? value = EnumParser.GetNumericValueFromObject( input );
+            if( value.HasValue == false )
+                return false;
+            float converted = (float)value.Value;
+            if( float.IsNaN( converted ) || float.IsInfinity( converted ) )
+                return false;
+            result = converted;
+            return true;
+        }
+        float? rest = ToFloatOrNullFromObjectRest( type, input );
+        if( rest.HasValue == false )
+            return false;
+        float restValue = rest.Value;
+        if( float.IsNaN( restValue ) || float.IsInfinity( restValue ) )
+            return false;
+        result = restValue;
+        return true;
     }
 
     /// <summary>
@@ -3246,7 +3295,56 @@ public static partial class SafeConvert {
     /// <param name="input">输入值</param>
     /// <param name="result">转换结果</param>
     public static bool TryToDouble( object input, out double result ) {
-        return TryToDouble( input, null, out result );
+        result = default;
+        if( input == null )
+            return false;
+        Type type = input.GetType();
+        if( type == typeof( double ) ) {
+            double value = (double)input;
+            if( double.IsNaN( value ) || double.IsInfinity( value ) )
+                return false;
+            result = value;
+            return true;
+        }
+        if( type == typeof( string ) )
+            return TryToDouble( (string)input, out result );
+        if( type == typeof( int ) ) {
+            result = (int)input;
+            return true;
+        }
+        if( type == typeof( long ) ) {
+            result = (long)input;
+            return true;
+        }
+        if( type == typeof( float ) ) {
+            float value = (float)input;
+            if( float.IsNaN( value ) || float.IsInfinity( value ) )
+                return false;
+            result = value;
+            return true;
+        }
+        if( type == typeof( decimal ) ) {
+            result = (double)(decimal)input;
+            return true;
+        }
+        if( type.IsEnum ) {
+            Int128? value = EnumParser.GetNumericValueFromObject( input );
+            if( value.HasValue == false )
+                return false;
+            double converted = (double)value.Value;
+            if( double.IsNaN( converted ) || double.IsInfinity( converted ) )
+                return false;
+            result = converted;
+            return true;
+        }
+        double? rest = ToDoubleOrNullFromObjectRest( type, input );
+        if( rest.HasValue == false )
+            return false;
+        double restValue = rest.Value;
+        if( double.IsNaN( restValue ) || double.IsInfinity( restValue ) )
+            return false;
+        result = restValue;
+        return true;
     }
 
     /// <summary>
@@ -3501,7 +3599,50 @@ public static partial class SafeConvert {
     /// <param name="input">输入值</param>
     /// <param name="result">转换结果</param>
     public static bool TryToDecimal( object input, out decimal result ) {
-        return TryToDecimal( input, null, out result );
+        result = default;
+        if( input == null )
+            return false;
+        Type type = input.GetType();
+        if( type == typeof( decimal ) ) {
+            result = (decimal)input;
+            return true;
+        }
+        if( type == typeof( string ) )
+            return TryToDecimal( (string)input, out result );
+        if( type == typeof( int ) ) {
+            result = (int)input;
+            return true;
+        }
+        if( type == typeof( long ) ) {
+            result = (long)input;
+            return true;
+        }
+        if( type == typeof( float ) ) {
+            decimal? value = ConvertToDecimal( (float)input );
+            if( value.HasValue == false )
+                return false;
+            result = value.Value;
+            return true;
+        }
+        if( type == typeof( double ) ) {
+            decimal? value = ConvertToDecimal( (double)input );
+            if( value.HasValue == false )
+                return false;
+            result = value.Value;
+            return true;
+        }
+        if( type.IsEnum ) {
+            Int128? value = EnumParser.GetNumericValueFromObject( input );
+            if( value.HasValue == false )
+                return false;
+            result = (decimal)value.Value;
+            return true;
+        }
+        decimal? rest = ToDecimalOrNullFromObjectRest( type, input );
+        if( rest.HasValue == false )
+            return false;
+        result = rest.Value;
+        return true;
     }
 
     /// <summary>
@@ -4584,20 +4725,22 @@ public static partial class SafeConvert {
             result = new List<T>();
             return true;
         }
-        var values = new List<T>( input.Count( ',' ) + 1 );
+        List<T> values = null;
         int startIndex = 0;
         while( startIndex <= input.Length ) {
             ReadOnlySpan<char> remaining = input.Slice( startIndex );
             int commaIndex = remaining.IndexOf( ',' );
             ReadOnlySpan<char> segment = commaIndex < 0 ? remaining : remaining.Slice( 0, commaIndex );
             ReadOnlySpan<char> cleaned = SpanCleaner.Clean( segment );
-            if( cleaned.IsEmpty == false && CharSpanParser.TryParse<T>( cleaned, false, out var value ) )
+            if( cleaned.IsEmpty == false && CharSpanParser.TryParse<T>( cleaned, false, out var value ) ) {
+                values ??= new List<T>( input.Count( ',' ) + 1 );
                 values.Add( value );
+            }
             if( commaIndex < 0 )
                 break;
             startIndex += commaIndex + 1;
         }
-        if( values.Count == 0 ) {
+        if( values == null ) {
             result = default;
             return false;
         }

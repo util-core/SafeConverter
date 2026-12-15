@@ -379,8 +379,13 @@ public static class ByteSpanParser {
     private static bool TryParseFloat<T>( ReadOnlySpan<byte> value, out T result ) {
         result = default;
         float resultValue;
-        if ( AsciiNumberParser.TryParseFloatSimple( value, out resultValue )
-            || float.TryParse( value, FloatStyle, InvariantCulture, out resultValue ) ) {
+        if ( AsciiNumberParser.TryParseFloatSimple( value, out resultValue ) ) {
+            result = GenericTypeConverter.FromFloat<T>( resultValue );
+            return true;
+        }
+        if ( NumberTextParser.CanUseFloatFallback( value ) == false )
+            return false;
+        if ( float.TryParse( value, FloatStyle, InvariantCulture, out resultValue ) ) {
             result = GenericTypeConverter.FromFloat<T>( resultValue );
             return true;
         }

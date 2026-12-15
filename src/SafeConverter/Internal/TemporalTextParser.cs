@@ -69,9 +69,11 @@ internal static class TemporalTextParser {
     /// </summary>
     private static bool TryParseDateTimeFallback<TElement>( ReadOnlySpan<TElement> value, bool isCompact, out DateTime result )
         where TElement : unmanaged, INumber<TElement> {
+        result = default;
+        if( CanUseTemporalFallback( value, true ) == false )
+            return false;
         if( typeof( TElement ) == typeof( char ) )
             return TryParseDateTimeChars( MemoryMarshal.Cast<TElement, char>( value ), isCompact, out result );
-        result = default;
         if( value.Length > Utf8StackAllocThreshold )
             return false;
         Span<char> charBuffer = stackalloc char[value.Length];
@@ -171,9 +173,11 @@ internal static class TemporalTextParser {
     /// </summary>
     private static bool TryParseDateTimeOffsetFallback<TElement>( ReadOnlySpan<TElement> value, out DateTimeOffset result )
         where TElement : unmanaged, INumber<TElement> {
+        result = default;
+        if( CanUseTemporalFallback( value, true ) == false )
+            return false;
         if( typeof( TElement ) == typeof( char ) )
             return TryParseDateTimeOffsetChars( MemoryMarshal.Cast<TElement, char>( value ), out result );
-        result = default;
         if( value.Length > Utf8StackAllocThreshold )
             return false;
         Span<char> charBuffer = stackalloc char[value.Length];
@@ -239,9 +243,11 @@ internal static class TemporalTextParser {
     /// </summary>
     private static bool TryParseDateOnlyFallback<TElement>( ReadOnlySpan<TElement> value, out DateOnly result )
         where TElement : unmanaged, INumber<TElement> {
+        result = default;
+        if( CanUseTemporalFallback( value, true ) == false )
+            return false;
         if( typeof( TElement ) == typeof( char ) )
             return TryParseDateOnlyChars( MemoryMarshal.Cast<TElement, char>( value ), out result );
-        result = default;
         if( value.Length > Utf8StackAllocThreshold )
             return false;
         Span<char> charBuffer = stackalloc char[value.Length];
@@ -308,9 +314,11 @@ internal static class TemporalTextParser {
     /// </summary>
     private static bool TryParseTimeOnlyFallback<TElement>( ReadOnlySpan<TElement> value, out TimeOnly result )
         where TElement : unmanaged, INumber<TElement> {
+        result = default;
+        if( CanUseTemporalFallback( value, true ) == false )
+            return false;
         if( typeof( TElement ) == typeof( char ) )
             return TryParseTimeOnlyChars( MemoryMarshal.Cast<TElement, char>( value ), out result );
-        result = default;
         if( value.Length > Utf8StackAllocThreshold )
             return false;
         Span<char> charBuffer = stackalloc char[value.Length];
@@ -328,6 +336,27 @@ internal static class TemporalTextParser {
             return true;
         }
         return false;
+    }
+
+    /// <summary>
+    /// 判断文本是否值得进入区域文化回退解析
+    /// </summary>
+    private static bool CanUseTemporalFallback<TElement>( ReadOnlySpan<TElement> value, bool requireCompactLength )
+        where TElement : unmanaged, INumber<TElement> {
+        bool hasDigit = false;
+        bool hasNonDigit = false;
+        for( int i = 0; i < value.Length; i++ ) {
+            uint digit = uint.CreateChecked( value[i] ) - Zero;
+            if( digit <= 9 )
+                hasDigit = true;
+            else
+                hasNonDigit = true;
+        }
+        if( hasDigit == false )
+            return false;
+        if( requireCompactLength && hasNonDigit == false && value.Length != 8 && value.Length != 14 )
+            return false;
+        return true;
     }
 
     /// <summary>

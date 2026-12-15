@@ -178,12 +178,43 @@ internal static class NumberTextParser {
         where TElement : unmanaged, INumber<TElement> {
         if( typeof( TElement ) == typeof( char ) ) {
             ReadOnlySpan<char> chars = MemoryMarshal.Cast<TElement, char>( value );
-            return AsciiNumberParser.TryParseDoubleSimple( chars, out result )
-                || double.TryParse( chars, FloatStyle, InvariantCulture, out result );
+            if( AsciiNumberParser.TryParseDoubleSimple( chars, out result ) )
+                return true;
+            if( CanUseFloatFallback( chars ) == false ) {
+                result = 0;
+                return false;
+            }
+            return double.TryParse( chars, FloatStyle, InvariantCulture, out result );
         }
         ReadOnlySpan<byte> bytes = MemoryMarshal.Cast<TElement, byte>( value );
-        return AsciiNumberParser.TryParseDoubleSimple( bytes, out result )
-            || double.TryParse( bytes, FloatStyle, InvariantCulture, out result );
+        if( AsciiNumberParser.TryParseDoubleSimple( bytes, out result ) )
+            return true;
+        if( CanUseFloatFallback( bytes ) == false ) {
+            result = 0;
+            return false;
+        }
+        return double.TryParse( bytes, FloatStyle, InvariantCulture, out result );
+    }
+
+    /// <summary>
+    /// 判断文本是否可能被浮点回退解析接受
+    /// </summary>
+    public static bool CanUseFloatFallback<TElement>( ReadOnlySpan<TElement> value )
+        where TElement : unmanaged, INumber<TElement> {
+        for( int i = 0; i < value.Length; i++ ) {
+            uint code = uint.CreateChecked( value[i] );
+            if( code == 0x20 || code == 0x09 || code == 0x0D || code == 0x0A )
+                continue;
+            if( code > 0x7F )
+                return true;
+            uint digit = code - Zero;
+            if( digit <= 9 )
+                return true;
+            uint lower = code | 0x20;
+            return lower == (uint)'n' || lower == (uint)'i'
+                || code == Dot || code == (uint)'+' || code == (uint)'-' || code == (uint)',';
+        }
+        return false;
     }
 
     /// <summary>

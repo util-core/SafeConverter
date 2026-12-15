@@ -388,8 +388,13 @@ public static class CharSpanParser {
     /// </summary>
     private static bool TryParseFloat<T>( ReadOnlySpan<char> value, out T result ) {
         result = default;
-        if ( AsciiNumberParser.TryParseFloatSimple( value, out float resultValue )
-            || float.TryParse( value, FloatStyle, InvariantCulture, out resultValue ) ) {
+        if ( AsciiNumberParser.TryParseFloatSimple( value, out float resultValue ) ) {
+            result = GenericTypeConverter.FromFloat<T>( resultValue );
+            return true;
+        }
+        if ( NumberTextParser.CanUseFloatFallback( value ) == false )
+            return false;
+        if ( float.TryParse( value, FloatStyle, InvariantCulture, out resultValue ) ) {
             result = GenericTypeConverter.FromFloat<T>( resultValue );
             return true;
         }

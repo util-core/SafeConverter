@@ -20,7 +20,7 @@ internal static class GuidTextParser {
     /// <param name="result">解析结果</param>
     public static bool TryParse( ReadOnlySpan<char> value, out Guid result ) {
         result = default;
-        if ( value.IsEmpty )
+        if ( value.Length < HexLength )
             return false;
         if ( value.Length == HexPrefixedLength && Validation.IsHexPrefix( value ) )
             return Guid.TryParse( value.Slice( 2 ), out result );
@@ -34,7 +34,7 @@ internal static class GuidTextParser {
     /// <param name="result">解析结果</param>
     public static bool TryParse( ReadOnlySpan<byte> value, out Guid result ) {
         result = default;
-        if ( value.IsEmpty )
+        if ( value.Length < HexLength )
             return false;
         if ( value.Length == HexPrefixedLength && Validation.IsHexPrefix( value ) )
             return TryParseHexPayload( value.Slice( 2 ), out result );
