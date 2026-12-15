@@ -279,6 +279,22 @@ public class Caller {
     }
 
     /// <summary>
+    /// 测试 TryToBytes 泛型入口调用点不收集外部枚举
+    /// </summary>
+    [Fact]
+    public void TestTryToBytesEntryCall_DoesNotCollectExternalEnum() {
+        const string source = @"
+using System;
+using SafeConverter;
+public class Caller {
+    public void Run() { SafeConvert.TryToBytes<DayOfWeek>( DayOfWeek.Monday, true, out byte[] bytes ); }
+}";
+        var (generated, errors) = Run( source );
+        Assert.Empty( errors );
+        Assert.DoesNotContain( "DayOfWeekEnumResolver", generated );
+    }
+
+    /// <summary>
     /// file 局部枚举必须跳过,避免产物跨文件引用导致编译失败
     /// </summary>
     [Fact]

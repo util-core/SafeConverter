@@ -4417,7 +4417,6 @@ public static partial class SafeConvert {
     /// <param name="input">输入值</param>
     /// <param name="isLittleEndian">是否小端序</param>
     /// <param name="result">转换结果</param>
-    [EnumParse]
     public static bool TryToBytes<T>( T input, bool isLittleEndian, out byte[] result ) {
         result = null;
         if( default( T ) is null && input is null )
