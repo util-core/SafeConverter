@@ -5,6 +5,8 @@ global using System.Buffers;
 global using System.Buffers.Binary;
 global using System.Buffers.Text;
 global using System.Globalization;
+global using System.Runtime.InteropServices;
+global using System.Numerics;
 global using System.Runtime.CompilerServices;
 global using System.Text;
 global using System.Text.Unicode;

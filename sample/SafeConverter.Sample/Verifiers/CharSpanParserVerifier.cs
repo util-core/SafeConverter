@@ -15,8 +15,8 @@ public static class CharSpanParserVerifier {
         Require( CharSpanParser.TryParse<int>( "\"42\"".AsSpan(), false, out _ ) == false, "TryParse<int> isClean:false 保留引号" );
         Require( CharSpanParser.TryParse<int>( "42".AsSpan(), false, out int raw ) && raw == 42, "TryParse<int> isClean:false 干净输入" );
         Require( CharSpanParser.TryParse<SampleColor>( " green ".AsSpan(), out SampleColor color ) && color == SampleColor.Green, "TryParse 枚举目标" );
-        Require( CharSpanParser.TryParseObject<object>( "42".AsSpan(), out object number ) && number is int value && value == 42, "TryParseObject 数值" );
-        Require( CharSpanParser.TryParseObject<object>( "hello".AsSpan(), out object text ) && text is string and "hello", "TryParseObject 文本" );
+        Require( CharSpanParser.TryParseObject( "42".AsSpan(), out object number ) && number is int value && value == 42, "TryParseObject 数值" );
+        Require( CharSpanParser.TryParseObject( "hello".AsSpan(), out object text ) && text is string and "hello", "TryParseObject 文本" );
     }
 
     #endregion

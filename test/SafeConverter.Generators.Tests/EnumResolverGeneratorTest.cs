@@ -287,7 +287,7 @@ public class Caller {
 using System;
 using SafeConverter;
 public class Caller {
-    public void Run() { SafeConvert.TryToBytes<DayOfWeek>( DayOfWeek.Monday, true, out byte[] bytes ); }
+    public void Run() { SafeConvert.TryToBytes<DayOfWeek>( DayOfWeek.Monday, out byte[] bytes ); }
 }";
         var (generated, errors) = Run( source );
         Assert.Empty( errors );

@@ -30,6 +30,7 @@
 		<InternalsVisibleTo Include="SafeConverter.Generators.Tests" />
 		<InternalsVisibleTo Include="SafeConverter.Benchmarks" />
 		<InternalsVisibleTo Include="SafeConverter.Benchmarks.Aot" />
+		<InternalsVisibleTo Include="SafeConverter.Sample" />
 	</ItemGroup>
 
 </Project>

@@ -1513,8 +1513,6 @@ dotnet run -c Release --project benchmarks/SafeConverter.Benchmarks -- \
 | 非法字符串 | 1.50 ns | BCL 的 0.078x |
 | 全部路径 | — | `0 B` 分配 |
 
-同轮 A/B(`TryToInt32FastPathBenchmarks`,Current=生产拆分版 vs Fast=实验入口)在 int/int?/string/long/double/decimal/object 上全部持平或更快,确认生产实现即实验验证的实现。
-
 ### TryToBytes(入口内联高频分支)
 
 | 路径 | 全量基线 | 同轮 ShortRun A/B(优化前 → 内联入口) |

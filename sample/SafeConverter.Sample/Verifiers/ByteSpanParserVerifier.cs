@@ -81,8 +81,8 @@ public static class ByteSpanParserVerifier {
         Guid expected = Guid.Parse( "0f8fad5b-d9cb-469f-a165-70867728950e" );
         Require( ByteSpanParser.TryParseGuid<Guid>( "0f8fad5b-d9cb-469f-a165-70867728950e"u8, out Guid guid ) && guid == expected, "TryParseGuid" );
         Require( ByteSpanParser.TryParseString<string>( "hello"u8, out string text ) && text == "hello", "TryParseString" );
-        Require( ByteSpanParser.TryParseObject<object>( "42"u8, out object number ) && number is int value && value == 42, "TryParseObject 数值" );
-        Require( ByteSpanParser.TryParseObject<object>( "hello"u8, out object word ) && word is string and "hello", "TryParseObject 文本" );
+        Require( ByteSpanParser.TryParseObject( "42"u8, out object number ) && number is int value && value == 42, "TryParseObject 数值" );
+        Require( ByteSpanParser.TryParseObject( "hello"u8, out object word ) && word is string and "hello", "TryParseObject 文本" );
     }
 
     #endregion

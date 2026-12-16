@@ -574,7 +574,9 @@ public static partial class SafeConvert {
     /// <summary>
     /// 转换为 32 位有符号整数
     /// </summary>
-    private static bool TryToInt32( object input, out int result ) {
+    /// <param name="input">输入值</param>
+    /// <param name="result">转换结果</param>
+    public static bool TryToInt32( object input, out int result ) {
         result = default;
         if( input == null )
             return false;
@@ -634,16 +636,11 @@ public static partial class SafeConvert {
     }
 
     /// <summary>
-    /// 尝试将装箱对象转换为 32 位有符号整数(实验入口,供基准直接调用)
-    /// </summary>
-    internal static bool TryToInt32ObjectDirect( object input, out int result ) {
-        return TryToInt32( input, out result );
-    }
-
-    /// <summary>
     /// 尝试将字符串转换为 32 位有符号整数
     /// </summary>
-    private static bool TryToInt32( string input, out int result ) {
+    /// <param name="input">输入值</param>
+    /// <param name="result">转换结果</param>
+    public static bool TryToInt32( string input, out int result ) {
         if( input == null ) {
             result = default;
             return false;
@@ -3268,7 +3265,7 @@ public static partial class SafeConvert {
     /// <param name="isLittleEndian">是否小端序</param>
     /// <param name="digits">保留的小数位数,值为 null 时保持原值</param>
     /// <param name="result">转换结果</param>
-    public static bool TryToSingle( ReadOnlySpan<byte> input, bool isLittleEndian, int? digits, out float result ) {
+    internal static bool TryToSingle( ReadOnlySpan<byte> input, bool isLittleEndian, int? digits, out float result ) {
         result = default;
         float? parsedValue = BufferConvert.ReadSingleOrNull( input, isLittleEndian );
         return TryAssignValue( (float?)(Rounding( parsedValue, digits )), out result );
@@ -3573,7 +3570,7 @@ public static partial class SafeConvert {
     /// <param name="isLittleEndian">是否小端序</param>
     /// <param name="digits">保留的小数位数,值为 null 时保持原值</param>
     /// <param name="result">转换结果</param>
-    public static bool TryToDouble( ReadOnlySpan<byte> input, bool isLittleEndian, int? digits, out double result ) {
+    internal static bool TryToDouble( ReadOnlySpan<byte> input, bool isLittleEndian, int? digits, out double result ) {
         result = default;
         double? parsedValue = BufferConvert.ReadDoubleOrNull( input, isLittleEndian );
         return TryAssignValue( (double?)(Rounding( parsedValue, digits )), out result );
@@ -3901,7 +3898,7 @@ public static partial class SafeConvert {
     /// <param name="isLittleEndian">是否小端序</param>
     /// <param name="digits">保留的小数位数,值为 null 时保持原值</param>
     /// <param name="result">转换结果</param>
-    public static bool TryToDecimal( ReadOnlySpan<byte> input, bool isLittleEndian, int? digits, out decimal result ) {
+    internal static bool TryToDecimal( ReadOnlySpan<byte> input, bool isLittleEndian, int? digits, out decimal result ) {
         result = default;
         decimal? parsedValue = BufferConvert.ReadDecimalOrNull( input, isLittleEndian );
         return TryAssignValue( (decimal?)(Rounding( parsedValue, digits )), out result );
@@ -4567,7 +4564,7 @@ public static partial class SafeConvert {
     /// <param name="input">输入值</param>
     /// <param name="isLittleEndian">是否小端序</param>
     /// <param name="result">转换结果</param>
-    public static bool TryToBytes<T>( T input, bool isLittleEndian, out byte[] result ) {
+    internal static bool TryToBytes<T>( T input, bool isLittleEndian, out byte[] result ) {
         result = null;
         if( default( T ) is null && input is null )
             return false;

@@ -21,18 +21,31 @@ SafeConverter 是一个 .Net 高性能类型转换库。
 - [入门](#入门)
 - [最佳实践](#最佳实践)
 - [开发指南](#开发指南)
-  - [类型转换](#类型转换)
+  - [SafeConvert](#safeconvert)
     - [TryTo&lt;T&gt;](#tryto-t)
     - [TryTo&lt;TInput,TResult&gt;](#tryto-tinput-tresult)
-    - [TryToXxx](#trytoxxx)
-    - [可空目标](#可空目标)
-    - [舍入参数](#舍入参数)
-    - [TryToBytes](#trytobytes)
     - [TryToList](#trytolist)
-    - [支持矩阵](#支持矩阵)
-  - [文本解析](#文本解析)
-    - [CharSpanParser](#charspanparser)
-    - [ByteSpanParser](#bytespanparser)
+    - [TryToInt32](#trytoint32)
+    - [TryToBool](#trytobool)
+    - [TryToByte](#trytobyte)
+    - [TryToSByte](#trytosbyte)
+    - [TryToInt16](#trytoint16)
+    - [TryToUInt16](#trytouint16)
+    - [TryToUInt32](#trytouint32)
+    - [TryToInt64](#trytoint64)
+    - [TryToUInt64](#trytouint64)
+    - [TryToSingle](#trytosingle)
+    - [TryToDouble](#trytodouble)
+    - [TryToDecimal](#trytodecimal)
+    - [TryToDateTime](#trytodatetime)
+    - [TryToGuid](#trytoguid)
+    - [TryToTimeSpan](#trytotimespan)
+    - [TryToDateTimeOffset](#trytodatetimeoffset)
+    - [TryToDateOnly](#trytodateonly)
+    - [TryToTimeOnly](#trytotimeonly)
+    - [TryToChar](#trytochar)
+    - [TryToBytes](#trytobytes)
+  - [CharSpanParser](#charspanparser)
     - [清洗规则](#清洗规则)
     - [数字文本](#数字文本)
     - [布尔文本](#布尔文本)
@@ -42,19 +55,16 @@ SafeConverter 是一个 .Net 高性能类型转换库。
     - [Guid 文本](#guid-文本)
     - [char 文本](#char-文本)
     - [string、byte\[\] 与 object](#stringbyte-与-object)
-  - [枚举解析](#枚举解析)
+  - [ByteSpanParser](#bytespanparser)
+  - [EnumParser](#enumparser)
     - [源生成器](#源生成器)
-    - [EnumParser](#enumparser)
     - [描述与元数据](#描述与元数据)
     - [Flags](#flags)
     - [自定义解析器](#自定义解析器)
     - [忽略枚举](#忽略枚举)
-  - [时间转换](#时间转换)
+  - [TimeConvert](#timeconvert)
     - [归一化](#归一化)
     - [Unix 时间戳](#unix-时间戳)
-  - [低级类型桥接](#低级类型桥接)
-  - [AOT 与裁剪](#aot-与裁剪)
-  - [诊断](#诊断)
 - [性能测试](#性能测试)
   - [测试环境](#测试环境)
   - [文本类型转换](#文本类型转换)
@@ -66,6 +76,9 @@ SafeConverter 是一个 .Net 高性能类型转换库。
 - [待整理](#待整理)
   - [时间归一化配置( 可选 )](#时间归一化配置-可选-)
   - [枚举解析器配置( 可选 )](#枚举解析器配置-可选-)
+  - [低级类型桥接](#低级类型桥接)
+  - [AOT 与裁剪](#aot-与裁剪)
+  - [诊断](#诊断)
 
 ## 背景
 
@@ -238,38 +251,90 @@ List<int> ports = Map<string, int>( new[] { "42", "abc", "80" } ); // [42, 80]
 
 SafeConverter 包含以下转换操作类:
 
-- `SafeConvert` 是类型转换统一入口, 对于ReadOnlySpan,枚举和日期类型的参数,在内部委托给其它转换类完成。
+- `SafeConvert` 是类型转换统一入口。
 - `CharSpanParser` 用于解析 `ReadOnlySpan<char>` 类型参数,并转换为指定类型。
 - `ByteSpanParser` 用于解析 `ReadOnlySpan<byte>` 类型参数,并转换为指定类型。
 - `EnumParser` 用于解析枚举类型。
 - `TimeConvert` 用于日期类型转换,并统一处理UTC问题。
 
-### 类型转换
+### SafeConvert
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+功能: 类型转换统一入口。
+
+  - 对于ReadOnlySpan,枚举和日期类型的参数,在内部委托给其它转换类完成。
+
+**API**
+
+| 方法 | 说明 |
+|---|---|
+| `TryTo<T>( object input, out T result )` | 通用转换,装箱对象转目标类型 |
+| `TryTo<TInput, TResult>( TInput input, out TResult result )` | 通用转换,双类型参数,不装箱 |
+| `TryToInt32<T>( T input, out int result )` | 转 int |
+| `TryToBool<T>( T input, out bool result )` | 转 bool |
+| `TryToByte<T>( T input, out byte result )` | 转 byte |
+| `TryToSByte<T>( T input, out sbyte result )` | 转 sbyte |
+| `TryToInt16<T>( T input, out short result )` | 转 short |
+| `TryToUInt16<T>( T input, out ushort result )` | 转 ushort |
+| `TryToUInt32<T>( T input, out uint result )` | 转 uint |
+| `TryToInt64<T>( T input, out long result )` | 转 long |
+| `TryToUInt64<T>( T input, out ulong result )` | 转 ulong |
+| `TryToSingle<T>( T input, out float result )` | 转 float |
+| `TryToDouble<T>( T input, out double result )` | 转 double |
+| `TryToDecimal<T>( T input, out decimal result )` | 转 decimal |
+| `TryToDateTime<T>( T input, out DateTime result )` | 转 DateTime |
+| `TryToGuid<T>( T input, out Guid result )` | 转 Guid |
+| `TryToTimeSpan<T>( T input, out TimeSpan result )` | 转 TimeSpan |
+| `TryToDateTimeOffset<T>( T input, out DateTimeOffset result )` | 转 DateTimeOffset |
+| `TryToDateOnly<T>( T input, out DateOnly result )` | 转 DateOnly |
+| `TryToTimeOnly<T>( T input, out TimeOnly result )` | 转 TimeOnly |
+| `TryToChar<T>( T input, out char result )` | 转 char |
+| `TryToBytes<T>( T input, out byte[] result )` | 写为 byte[] |
+| `TryToList<T>( ReadOnlySpan<char> input, out List<T> result )` | 解析逗号分隔列表 |
+
+**示例**
+
+```csharp
+object raw = "42";
+SafeConvert.TryTo<int>( raw, out int a );                                              // true, 42
+SafeConvert.TryTo<long, int>( 42L, out int b );                                        // true, 42
+
+SafeConvert.TryToInt32( 1.9, out int c );                                              // true, 1
+SafeConvert.TryToBool( 1, out bool d );                                                // true, true
+SafeConvert.TryToByte( 7, out byte e );                                                // true, 7
+SafeConvert.TryToSByte( -7, out sbyte f );                                             // true, -7
+SafeConvert.TryToInt16( 42L, out short g );                                            // true, 42
+SafeConvert.TryToUInt16( 42, out ushort h );                                           // true, 42
+SafeConvert.TryToUInt32( 42L, out uint i );                                            // true, 42
+SafeConvert.TryToInt64( 42, out long j );                                              // true, 42
+SafeConvert.TryToUInt64( 42, out ulong k );                                            // true, 42
+SafeConvert.TryToSingle( 1.25, out float l );                                          // true, 1.25
+SafeConvert.TryToDouble( 1.25m, out double m );                                        // true, 1.25
+SafeConvert.TryToDecimal( 1.25, out decimal n );                                       // true, 1.25
+SafeConvert.TryToDateTime( 1673757296L, out DateTime o );                             // true,Unix 秒
+Guid seed = Guid.Parse( "0f8fad5b-d9cb-469f-a165-70867728950e" );
+SafeConvert.TryToGuid( seed, out Guid p );                                              // true,种子 Guid
+SafeConvert.TryToTimeSpan( 54000000000L, out TimeSpan q );                            // true, 01:30:00
+SafeConvert.TryToDateTimeOffset( new DateTimeOffset( 2023, 1, 15, 12, 0, 0, TimeSpan.Zero ), out DateTimeOffset r ); // true
+SafeConvert.TryToDateOnly( new DateTime( 2023, 1, 15 ), out DateOnly s );              // true
+SafeConvert.TryToTimeOnly( new DateTime( 2023, 1, 15, 12, 30, 0 ), out TimeOnly t );   // true, 12:30
+SafeConvert.TryToChar( 'A', out char u );                                              // true, 'A'
+SafeConvert.TryToBytes( 123, out byte[] v );                                           // true, 7B 00 00 00
+SafeConvert.TryToList<int>( "1,2,3", out List<int> w );                                // true, [1, 2, 3]
+```
 
 #### <a id="tryto-t"></a>TryTo&lt;T&gt;
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
-**功能**: 目标类型已知、输入为装箱对象时使用。
+**使用场景**: 将 object 实例转换为目标类型。
 
 **方法签名**
 
 ```csharp
 public static bool TryTo<T>( object input, out T result )
 ```
-
-**行为**
-
-- `input == null` 返回 `false`。
-- 输入已经是 `T` 时直接返回,不装箱。
-- 目标是 `object` 时,返回装箱输入本身(引用类型)或装箱值。
-- 目标是 `string` 时,用 `InvariantCulture` 格式化;格式化异常返回空字符串,但方法仍返回 `true`。
-- 目标是 `byte[]` 且输入是 `string` 时,按 UTF‑8 文本编码。
-- 目标是枚举时,走枚举解析器;未注册解析器返回 `false`。
-- 目标是基元类型或其可空类型时,按[支持矩阵](#支持矩阵)选择文本、装箱数值或二进制路径。
-- 其余不支持的目标返回 `false`。
 
 **示例**
 
@@ -283,17 +348,12 @@ Console.WriteLine( SafeConvert.TryTo<bool>( flag, out bool enabled ) ); // True
 Console.WriteLine( enabled ); // False
 ```
 
-**说明**
-
-- `TryTo<T>` 不做对象图映射,也不递归转换属性。
-- 目标为 `string` 时任何非 `null` 输入都返回 `true`,`ToString` 失败只是得到空字符串;需要判断“是否有意义”时请自行检查结果。
-- 目标为 `byte[]` 的 object 重载只接受 `string` 输入;其他源类型请使用 `TryToBytes<T>` 或 `TryTo<TInput,TResult>`。
 
 #### <a id="tryto-tinput-tresult"></a>TryTo&lt;TInput,TResult&gt;
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
-**功能**: 输入类型与目标类型都已知时使用,避免装箱分派。
+**使用场景**: 输入类型与目标类型都为泛型时使用。
 
 **方法签名**
 
@@ -301,183 +361,34 @@ Console.WriteLine( enabled ); // False
 public static bool TryTo<TInput, TResult>( TInput input, out TResult result )
 ```
 
-**行为**
-
-- 两个类型都是引用类型且输入已经是 `TResult` 时,直接返回同一引用。
-- `TInput == object` 时转调 `TryTo<TResult>( object )`。
-- 目标是 `string` 时按 `InvariantCulture` 格式化;输入是 `null` 引用时返回 `false`。
-- 目标是 `object` 时直接装箱/引用转换。
-- 目标是 `byte[]` 时转调 `TryToBytes<TInput>`,默认小端序。
-- 目标是基元/时间/Guid/枚举时,选择对应 `TryToXxx`。
-- 输入是引用类型且目标不是已知类型时,回退到 `TryTo<TResult>( object )`。
-- 输入是值类型且目标不支持时返回 `false`。
-
 **示例**
 
 ```csharp
-SafeConvert.TryTo<long, int>( 42L, out int value );         // true, 42
-SafeConvert.TryTo<double, decimal>( 1.25, out decimal d );  // true, 1.25
-SafeConvert.TryTo<string, int>( "42", out int number );     // true, 42
+static List<TResult> Map<TInput, TResult>( TInput[] values ) {
+    List<TResult> result = new();
+    foreach( TInput item in values )
+        if( SafeConvert.TryTo<TInput, TResult>( item, out TResult value ) )
+            result.Add( value );
+    return result;
+}
+
+List<int> ports = Map<string, int>( new[] { "42", "abc", "80" } ); // [42, 80]
 ```
 
-**说明**
-
-- `TryTo<long,int>` 会做范围检查,溢出返回 `false`,不是截断。
-- `TryTo<double,decimal>` 走数值转换,不是位重解释。
-- 需要位级重解释时使用[低级类型桥接](#低级类型桥接)中的 `GenericTypeConverter`,但请只在明确知道位布局时使用。
-
-#### TryToXxx
-
-<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
-
-**功能**: 每个目标类型提供三组重载,分别面向泛型输入、装箱输入与字符串输入。
-
-以 `int` 为例:
-
-```csharp
-public static bool TryToInt32<T>( T input, out int result )
-public static bool TryToInt32( object input, out int result )
-public static bool TryToInt32( string input, out int result )
-```
-
-**泛型入口**
-
-- 按 `typeof(T)` 为每个实例化生成独立分支,JIT 可常量折叠。
-- 按目标类型提供同类型、对应可空值类型、窄化数值、文本、二进制或枚举路径。
-- 输入是引用类型但不在已知列表时,回退到 object 分派。
-- 输入是未知值类型时返回 `false`。
-
-**装箱入口**
-
-- 按运行时类型判断;各目标类型的 object 重载按[支持矩阵](#支持矩阵)处理对应输入。
-- 数值转换会做范围检查;`float`/`double` 向零截断,`decimal` 先截断再检查范围。
-- 装箱枚举需要该枚举已注册解析器。
-
-**字符串入口**
-
-- 直接进入文本解析内核,等价于 `CharSpanParser.TryParse<T>( input, out result )`。
-- `null` 或空输入返回 `false`。
-- 清洗、快路径与回退规则见[文本解析](#文本解析)。
-
-**示例**
-
-```csharp
-SafeConvert.TryToInt32( 1.9, out int truncated );          // true, 1
-SafeConvert.TryToInt32( (object)1.9, out int boxed );      // true, 1
-SafeConvert.TryToInt32( "-12.9", out int text );           // true, -12
-SafeConvert.TryToInt32( "1,234.56", out int grouped );     // true, 1234
-SafeConvert.TryToInt32( "0x10", out int hex );             // true, 16
-```
-
-```text
-truncated = 1
-boxed     = 1
-text      = -12
-grouped   = 1234
-hex       = 16
-```
-
-**说明**
-
-- 窄化转换溢出返回 `false`,不抛 `OverflowException`。
-- `float.NaN`、`float.PositiveInfinity`、`double.NaN` 等非有限值在 `TryToInt32` 中返回 `false`。
-- `TryToInt32( char )` 返回字符的 UTF‑16 码点,`'A'` 得到 65。
-- `TryToInt32( bool )` 返回 1/0。
-- `TryToInt32( byte[] )` 读取 4 字节二进制 Int32,不是文本。
-
-#### 可空目标
-
-<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
-
-**功能**: 目标类型为 `T?` 时,成功写入值,失败写入 `null`。
-
-```csharp
-SafeConvert.TryTo<int?>( "42", out int? number );   // true, 42
-SafeConvert.TryTo<int?>( "abc", out int? failed );  // false, null
-SafeConvert.TryTo<DateTime?>( "2023-01-15", out DateTime? date ); // true
-```
-
-**说明**
-
-- 可空目标在 `TryTo<T>` 中受支持;`TryToXxx<T>` 的泛型输入同样支持对应可空值类型,空值返回 `false` 并写入 `default`。
-- 输入为 `null` 时返回 `false`,结果写入 `default`(可空类型即为 `null`)。
-- 可空枚举需要枚举解析器已注册。
-
-#### 舍入参数
-
-<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
-
-**功能**: `float`、`double`、`decimal` 提供带 `digits` 参数的重载,在转换后按指定小数位四舍五入。
-
-```csharp
-public static bool TryToDouble<T>( T input, int? digits, out double result )
-public static bool TryToDecimal<T>( T input, int? digits, out decimal result )
-public static bool TryToSingle<T>( T input, int? digits, out float result )
-```
-
-**规则**
-
-- `digits == null` 或 `digits < 0` 时保持原值。
-- 舍入模式为 `MidpointRounding.AwayFromZero`。
-- 上限:`float` 最多 6 位,`double` 最多 15 位,`decimal` 最多 28 位;超过上限按上限处理。
-- `float`/`double` 的 `NaN` 与 `Infinity` 在舍入入口返回 `false`。
-- 浮点与 decimal 还提供 `ReadOnlySpan<char>` / `ReadOnlySpan<byte>` 的 `digits` 重载;字节版本按二进制读取后再舍入。
-
-**示例**
-
-```csharp
-SafeConvert.TryToDecimal( "1.23456", 2, out decimal money ); // true, 1.23
-SafeConvert.TryToDouble( 1.25, 1, out double rounded );      // true, 1.3
-```
-
-#### TryToBytes
-
-<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
-
-**功能**: 把输入按二进制布局写为 `byte[]`。
-
-```csharp
-public static bool TryToBytes<T>( T input, out byte[] result )
-public static bool TryToBytes<T>( T input, bool isLittleEndian, out byte[] result )
-```
-
-**行为**
-
-- 标量、可空标量、`char`、`DateTime`、`TimeSpan`、`Guid`、`decimal` 按二进制写出。
-- `string` 按 UTF‑8 文本编码;空串返回 `Array.Empty<byte>()`。
-- `byte[]` 直接返回原引用,不复制。
-- 多字节类型默认小端序,`isLittleEndian` 控制端序。
-- 不支持 `DateTimeOffset`、`DateOnly`、`TimeOnly`、枚举与 `object`。
-- 失败时 `result` 保持 `null`。
-
-```csharp
-SafeConvert.TryToBytes( 123, out byte[] little );              // 7B 00 00 00
-SafeConvert.TryToBytes( 123, false, out byte[] big );          // 00 00 00 7B
-SafeConvert.TryToBytes( "abc", out byte[] text );              // 61 62 63
-```
-
-**说明**
-
-- 返回数组只分配结果本身,`TryToBytes( byte[] )` 零分配。
-- 需要写入调用方缓冲区时使用 `BufferConvert.TryWrite<T>`,见[写入](#写入)。
 
 #### TryToList
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
-**功能**: 把逗号分隔的文本解析为列表。
+**使用场景**: 需要把逗号分隔的文本解析为列表时使用。
+
+**方法签名**
 
 ```csharp
 public static bool TryToList<T>( ReadOnlySpan<char> input, out List<T> result )
 ```
 
-**行为**
-
-- 按逗号分段,每段先清洗再调用 `CharSpanParser.TryParse<T>`。
-- 无法解析的段会被跳过,只要有一个分段解析成功就返回 `true`。
-- 非空输入没有任何分段解析成功时返回 `false`,`result` 为 `null`。
-- 空输入返回空列表并返回 `true`。
-- 不做 CSV 引号、转义与嵌套逗号处理。
+**示例**
 
 ```csharp
 SafeConvert.TryToList<int>( "1,2,abc,3", out List<int> values ); // true, [1, 2, 3]
@@ -485,98 +396,484 @@ SafeConvert.TryToList<int>( "a,b,c", out List<int> failed );     // false, null
 SafeConvert.TryToList<int>( "", out List<int> empty );           // true, []
 ```
 
-**说明**
-
-- 需要严格校验每一段时,请自行拆分并检查 `TryParse` 结果。
-- 需要 CSV 语义时请使用专用库。
-
-#### 支持矩阵
+#### TryToInt32
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
-**输入形态支持**
-
-| 目标类型 | 文本入口 | 装箱对象 | 二进制 `byte[]` | 可空目标 |
-|---|:---:|:---:|:---:|:---:|
-| `bool` | ✓ | ✓ | ✓ | ✓ |
-| `byte` / `sbyte` | ✓ | ✓ | ✓ | ✓ |
-| `short` / `ushort` | ✓ | ✓ | ✓ | ✓ |
-| `int` / `uint` | ✓ | ✓ | ✓ | ✓ |
-| `long` / `ulong` | ✓ | ✓ | ✓ | ✓ |
-| `float` / `double` / `decimal` | ✓ | ✓ | ✓ | ✓ |
-| `char` | ✓ | ✓ | ✓ | ✓ |
-| `DateTime` | ✓ | ✓ | ✓ | ✓ |
-| `TimeSpan` | ✓ | ✓ | ✓ | ✓ |
-| `Guid` | ✓ | ✓ | ✓ | ✓ |
-| `DateTimeOffset` | ✓ | ✓ | ✗ | ✓ |
-| `DateOnly` | ✓ | ✓ | ✗ | ✓ |
-| `TimeOnly` | ✓ | ✓ | ✗ | ✓ |
-| `string` | ✓ | 格式化 | ✗ | — |
-| `byte[]` | UTF‑8 编码 | 部分 | 原样 | — |
-| 枚举 | ✓ | ✓ | ✗ | ✓ |
-
-- “文本入口”包括 `CharSpanParser`、`ByteSpanParser` 与 `SafeConvert.TryToXxx(string)`。
-- “装箱对象”包括 `SafeConvert.TryToXxx(object)` 与 `TryTo<T>(object)`。
-- 二进制列为 `SafeConvert.TryToXxx(byte[])` 与 `BufferConvert` 的读取能力;`DateTimeOffset`、`DateOnly`、`TimeOnly` 没有二进制布局。
-- `string` 的装箱对象列表示 `TryTo<string>` 使用 `ToString` 格式化,不是从字节解码。
-- `byte[]` 的文本入口是 UTF‑8 编码,不是十六进制解码。
-
-**文本目标类型**
-
-`CharSpanParser.TryParse<T>` 与 `ByteSpanParser.TryParse<T>` 支持:
-
-`bool`、`byte`、`sbyte`、`short`、`ushort`、`int`、`uint`、`long`、`ulong`、`float`、`double`、`decimal`、`char`、`DateTime`、`DateTimeOffset`、`DateOnly`、`TimeOnly`、`TimeSpan`、`Guid`、`string`、`object`、`byte[]`、枚举,以及它们的可空类型。
-
-### 文本解析
-
-<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
-
-#### CharSpanParser
-
-<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
-
-**功能**: 解析 `ReadOnlySpan<char>` 文本。
+**使用场景**: 目标类型确定为 `int` 时使用。
 
 **方法签名**
 
 ```csharp
-public static bool TryParse<T>( ReadOnlySpan<char> input, out T result )
-public static bool TryParse<T>( ReadOnlySpan<char> input, bool isClean, out T result )
+public static bool TryToInt32<T>( T input, out int result )
+public static bool TryToInt32( object input, out int result )
+public static bool TryToInt32( string input, out int result )
 ```
-
-- 默认 `isClean = true`,先执行 `SpanCleaner.Clean`。
-- `isClean = false` 跳过清洗,但空输入仍返回 `false`。
-- 目标类型由泛型参数决定,支持可空类型。
 
 **示例**
 
 ```csharp
-ReadOnlySpan<char> text = "  \"1,234\"  ";
-CharSpanParser.TryParse<int>( text, out int value ); // true, 1234
+SafeConvert.TryToInt32( 1.9, out int truncated );          // true, 1
+SafeConvert.TryToInt32( "-12.9", out int text );           // true, -12
+SafeConvert.TryToInt32( "0x10", out int hex );             // true, 16
 ```
 
-#### ByteSpanParser
+#### TryToBool
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
-**功能**: 解析 UTF‑8 字节片段,不分配中间字符串。
+**使用场景**: 目标类型确定为 `bool` 时使用。
 
 **方法签名**
 
 ```csharp
-public static bool TryParse<T>( ReadOnlySpan<byte> input, out T result )
-public static bool TryParse<T>( ReadOnlySpan<byte> input, bool isClean, out T result )
+public static bool TryToBool<T>( T input, out bool result )
+public static bool TryToBool( object input, out bool result )
+public static bool TryToBool( string input, out bool result )
 ```
-
-- 输入按 UTF‑8 文本解释;唯一例外是目标 `byte[]`,直接复制原始字节。
-- 默认清洗规则与字符入口一致。
-- 部分 BCL 回退路径有长度上限,见各类型说明。
 
 **示例**
 
 ```csharp
-ReadOnlySpan<byte> utf8 = "1,234"u8;
-ByteSpanParser.TryParse<int>( utf8, out int value ); // true, 1234
+SafeConvert.TryToBool( 1, out bool enabled );  // true, true
+```
+
+#### TryToByte
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**使用场景**: 目标类型确定为 `byte` 时使用。
+
+**方法签名**
+
+```csharp
+public static bool TryToByte<T>( T input, out byte result )
+public static bool TryToByte( object input, out byte result )
+public static bool TryToByte( string input, out byte result )
+```
+
+**示例**
+
+```csharp
+SafeConvert.TryToByte( 7, out byte value );  // true, 7
+```
+
+#### TryToSByte
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**使用场景**: 目标类型确定为 `sbyte` 时使用。
+
+**方法签名**
+
+```csharp
+public static bool TryToSByte<T>( T input, out sbyte result )
+public static bool TryToSByte( object input, out sbyte result )
+public static bool TryToSByte( string input, out sbyte result )
+```
+
+**示例**
+
+```csharp
+SafeConvert.TryToSByte( -7, out sbyte value );  // true, -7
+```
+
+#### TryToInt16
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**使用场景**: 目标类型确定为 `short` 时使用。
+
+**方法签名**
+
+```csharp
+public static bool TryToInt16<T>( T input, out short result )
+public static bool TryToInt16( object input, out short result )
+public static bool TryToInt16( string input, out short result )
+```
+
+**示例**
+
+```csharp
+SafeConvert.TryToInt16( 42L, out short value );  // true, 42
+```
+
+#### TryToUInt16
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**使用场景**: 目标类型确定为 `ushort` 时使用。
+
+**方法签名**
+
+```csharp
+public static bool TryToUInt16<T>( T input, out ushort result )
+public static bool TryToUInt16( object input, out ushort result )
+public static bool TryToUInt16( string input, out ushort result )
+```
+
+**示例**
+
+```csharp
+SafeConvert.TryToUInt16( 42, out ushort value );  // true, 42
+```
+
+#### TryToUInt32
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**使用场景**: 目标类型确定为 `uint` 时使用。
+
+**方法签名**
+
+```csharp
+public static bool TryToUInt32<T>( T input, out uint result )
+public static bool TryToUInt32( object input, out uint result )
+public static bool TryToUInt32( string input, out uint result )
+```
+
+**示例**
+
+```csharp
+SafeConvert.TryToUInt32( 42L, out uint value );  // true, 42
+```
+
+#### TryToInt64
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**使用场景**: 目标类型确定为 `long` 时使用。
+
+**方法签名**
+
+```csharp
+public static bool TryToInt64<T>( T input, out long result )
+public static bool TryToInt64( object input, out long result )
+public static bool TryToInt64( string input, out long result )
+```
+
+**示例**
+
+```csharp
+SafeConvert.TryToInt64( 42, out long value );  // true, 42
+```
+
+#### TryToUInt64
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**使用场景**: 目标类型确定为 `ulong` 时使用。
+
+**方法签名**
+
+```csharp
+public static bool TryToUInt64<T>( T input, out ulong result )
+public static bool TryToUInt64( object input, out ulong result )
+public static bool TryToUInt64( string input, out ulong result )
+```
+
+**示例**
+
+```csharp
+SafeConvert.TryToUInt64( 42, out ulong value );  // true, 42
+```
+
+#### TryToSingle
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**使用场景**: 目标类型确定为 `float` 时使用。
+
+**方法签名**
+
+```csharp
+public static bool TryToSingle<T>( T input, out float result )
+public static bool TryToSingle( object input, out float result )
+public static bool TryToSingle( string input, out float result )
+public static bool TryToSingle<T>( T input, int? digits, out float result )
+public static bool TryToSingle( object input, int? digits, out float result )
+public static bool TryToSingle( string input, int? digits, out float result )
+public static bool TryToSingle( ReadOnlySpan<char> input, int? digits, out float result )
+```
+
+**示例**
+
+```csharp
+SafeConvert.TryToSingle( 1.25, out float value );        // true, 1.25
+SafeConvert.TryToSingle( "1.23456", 2, out float money ); // true, 1.23
+```
+
+**参数说明**
+
+- `digits`
+  - 转换后按此小数位四舍五入,`null` 或负数保持原值。
+  - 最多支持 6 位小数,超出按 6 处理。
+  - 舍入模式为 `MidpointRounding.AwayFromZero`,待舍部分>=5则进位。
+- 非有限值输入
+  - 输入是 `float.NaN`、`float.PositiveInfinity` 或 `float.NegativeInfinity` 时转换失败,返回 `false`。
+
+#### TryToDouble
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**使用场景**: 目标类型确定为 `double` 时使用。
+
+**方法签名**
+
+```csharp
+public static bool TryToDouble<T>( T input, out double result )
+public static bool TryToDouble( object input, out double result )
+public static bool TryToDouble( string input, out double result )
+public static bool TryToDouble<T>( T input, int? digits, out double result )
+public static bool TryToDouble( object input, int? digits, out double result )
+public static bool TryToDouble( string input, int? digits, out double result )
+public static bool TryToDouble( ReadOnlySpan<char> input, int? digits, out double result )
+```
+
+**示例**
+
+```csharp
+SafeConvert.TryToDouble( 1.25m, out double value );     // true, 1.25
+SafeConvert.TryToDouble( 1.25, 1, out double rounded ); // true, 1.3
+```
+
+**参数说明**
+
+- `digits`
+  - 转换后按此小数位四舍五入,`null` 或负数保持原值。
+  - 最多支持 15 位小数,超出按 15 处理。
+  - 舍入模式为 `MidpointRounding.AwayFromZero`,待舍部分>=5则进位。
+- 非有限值输入
+  - 输入是 `double.NaN`、`double.PositiveInfinity` 或 `double.NegativeInfinity` 时转换失败,返回 `false`。
+
+#### TryToDecimal
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**使用场景**: 目标类型确定为 `decimal` 时使用。
+
+**方法签名**
+
+```csharp
+public static bool TryToDecimal<T>( T input, out decimal result )
+public static bool TryToDecimal( object input, out decimal result )
+public static bool TryToDecimal( string input, out decimal result )
+public static bool TryToDecimal<T>( T input, int? digits, out decimal result )
+public static bool TryToDecimal( object input, int? digits, out decimal result )
+public static bool TryToDecimal( string input, int? digits, out decimal result )
+public static bool TryToDecimal( ReadOnlySpan<char> input, int? digits, out decimal result )
+```
+
+**示例**
+
+```csharp
+SafeConvert.TryToDecimal( 1.25, out decimal value );            // true, 1.25
+SafeConvert.TryToDecimal( "1.23456", 2, out decimal money );    // true, 1.23
+```
+
+**参数说明**
+
+- `digits`
+  - 转换后按此小数位四舍五入,`null` 或负数保持原值。
+  - 最多支持 28 位小数,超出按 28 处理。
+  - 舍入模式为 `MidpointRounding.AwayFromZero`,待舍部分>=5则进位。
+
+#### TryToDateTime
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**使用场景**: 目标类型确定为 `DateTime` 时使用。
+
+**方法签名**
+
+```csharp
+public static bool TryToDateTime<T>( T input, out DateTime result )
+public static bool TryToDateTime( object input, out DateTime result )
+public static bool TryToDateTime( string input, out DateTime result )
+```
+
+**示例**
+
+```csharp
+SafeConvert.TryToDateTime( 1673757296L, out DateTime a );           // true, Unix 秒 → 2023-01-15 12:34:56
+SafeConvert.TryToDateTime( 1673757296000L, out DateTime b );        // true, Unix 毫秒 → 同一时刻
+SafeConvert.TryToDateTime( 638093376000000000L, out DateTime c );   // true, ticks → 2023-01-15
+SafeConvert.TryToDateTime( "2023-01-15 12:34:56", out DateTime d ); // true, ISO 文本
+SafeConvert.TryToDateTime( "20230115123456", out DateTime e );      // true, 紧凑格式
+```
+
+#### TryToGuid
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**使用场景**: 目标类型确定为 `Guid` 时使用。
+
+**方法签名**
+
+```csharp
+public static bool TryToGuid<T>( T input, out Guid result )
+public static bool TryToGuid( object input, out Guid result )
+public static bool TryToGuid( string input, out Guid result )
+```
+
+**示例**
+
+```csharp
+Guid seed = Guid.Parse( "0f8fad5b-d9cb-469f-a165-70867728950e" );
+SafeConvert.TryToGuid( seed, out Guid a );                                    // true, Guid 原值
+SafeConvert.TryToGuid( "0f8fad5b-d9cb-469f-a165-70867728950e", out Guid b );  // true, D 格式文本
+```
+
+#### TryToTimeSpan
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**使用场景**: 目标类型确定为 `TimeSpan` 时使用。
+
+**方法签名**
+
+```csharp
+public static bool TryToTimeSpan<T>( T input, out TimeSpan result )
+public static bool TryToTimeSpan( object input, out TimeSpan result )
+public static bool TryToTimeSpan( string input, out TimeSpan result )
+```
+
+**示例**
+
+```csharp
+SafeConvert.TryToTimeSpan( 54000000000L, out TimeSpan a );  // true, ticks → 01:30:00
+SafeConvert.TryToTimeSpan( "1h30m", out TimeSpan b );       // true, Duration 语法 → 01:30:00
+SafeConvert.TryToTimeSpan( "01:30:00", out TimeSpan c );    // true, BCL 标准格式
+```
+
+#### TryToDateTimeOffset
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**使用场景**: 目标类型确定为 `DateTimeOffset` 时使用。
+
+**方法签名**
+
+```csharp
+public static bool TryToDateTimeOffset<T>( T input, out DateTimeOffset result )
+public static bool TryToDateTimeOffset( object input, out DateTimeOffset result )
+public static bool TryToDateTimeOffset( string input, out DateTimeOffset result )
+```
+
+**示例**
+
+```csharp
+var value = new DateTimeOffset( 2023, 1, 15, 12, 0, 0, TimeSpan.Zero );
+SafeConvert.TryToDateTimeOffset( value, out DateTimeOffset a );                        // true, 原值
+SafeConvert.TryToDateTimeOffset( "2023-01-15T12:34:56+08:00", out DateTimeOffset b );  // true, 带偏移 ISO
+SafeConvert.TryToDateTimeOffset( "2023-01-15T12:34:56Z", out DateTimeOffset c );       // true, Z 后缀
+```
+
+#### TryToDateOnly
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**使用场景**: 目标类型确定为 `DateOnly` 时使用。
+
+**方法签名**
+
+```csharp
+public static bool TryToDateOnly<T>( T input, out DateOnly result )
+public static bool TryToDateOnly( object input, out DateOnly result )
+public static bool TryToDateOnly( string input, out DateOnly result )
+```
+
+**示例**
+
+```csharp
+SafeConvert.TryToDateOnly( "2023-01-15", out DateOnly a );           // true, ISO 日期
+SafeConvert.TryToDateOnly( "20230115", out DateOnly b );             // true, 紧凑格式
+SafeConvert.TryToDateOnly( new DateTime( 2023, 1, 15 ), out DateOnly c ); // true, 取日期部分
+```
+
+#### TryToTimeOnly
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**使用场景**: 目标类型确定为 `TimeOnly` 时使用。
+
+**方法签名**
+
+```csharp
+public static bool TryToTimeOnly<T>( T input, out TimeOnly result )
+public static bool TryToTimeOnly( object input, out TimeOnly result )
+public static bool TryToTimeOnly( string input, out TimeOnly result )
+```
+
+**示例**
+
+```csharp
+SafeConvert.TryToTimeOnly( "12:30", out TimeOnly a );                               // true, 文本
+SafeConvert.TryToTimeOnly( new DateTime( 2023, 1, 15, 12, 30, 0 ), out TimeOnly b ); // true, 取时间部分
+SafeConvert.TryToTimeOnly( TimeSpan.FromHours( 1 ), out TimeOnly c );               // true, 01:00
+```
+
+#### TryToChar
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**使用场景**: 目标类型确定为 `char` 时使用。
+
+**方法签名**
+
+```csharp
+public static bool TryToChar<T>( T input, out char result )
+public static bool TryToChar( object input, out char result )
+public static bool TryToChar( string input, out char result )
+```
+
+**示例**
+
+```csharp
+SafeConvert.TryToChar( 'A', out char a );  // true, 字符
+SafeConvert.TryToChar( "A", out char b );  // true, 单字符文本
+```
+
+
+#### TryToBytes
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**使用场景**: 需要把输入按二进制布局写为 `byte[]` 时使用。
+
+**方法签名**
+
+```csharp
+public static bool TryToBytes<T>( T input, out byte[] result )
+```
+
+**示例**
+
+```csharp
+SafeConvert.TryToBytes( 123, out byte[] value );              // 7B 00 00 00
+SafeConvert.TryToBytes( "abc", out byte[] text );             // 61 62 63
+```
+
+### CharSpanParser
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+功能: 解析 `ReadOnlySpan<char>` 文本并转换为指定类型。
+
+  - 字符串参数使用 `CharSpanParser` 解析。
+
+**API**
+
+| 方法 | 说明 |
+|---|---|
+| `TryParse<T>( ReadOnlySpan<char> input, out T result )` | 文本转目标类型 |
+| `TryParseObject( ReadOnlySpan<char> value, out object result )` | 推断目标类型 |
+
+**示例**
+
+```csharp
+CharSpanParser.TryParse<int>( "  \"1,234\"  ".AsSpan(), out int a );    // true, 1234
+CharSpanParser.TryParseObject( "true".AsSpan(), out object b ); // true, true(bool)
 ```
 
 #### 清洗规则
@@ -601,6 +898,7 @@ CharSpanParser.TryParse<char>( "'A'", out char c );          // true, A
 - 引号只在成对时去除;`"42'` 不会被清洗成 `42`。
 - 清洗是文本解析的默认行为;需要保留原始空白时传 `isClean: false`。
 - `ByteSpanParser` 的公开特化方法(如 `TryParseDateTime`)不自动清洗;只有泛型 `TryParse<T>` 会清洗。
+
 
 #### 数字文本
 
@@ -662,6 +960,7 @@ SafeConvert.TryToDecimal( "1.2300", out decimal b ); // 1.2300
 SafeConvert.TryToDecimal( "1e5", out decimal c );     // false
 ```
 
+
 #### 布尔文本
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
@@ -682,6 +981,7 @@ SafeConvert.TryToBool( "YES", out bool a );  // true, true
 SafeConvert.TryToBool( "2", out bool b );    // false, false
 SafeConvert.TryToBool( "'0'", out bool c );  // true, false
 ```
+
 
 #### 日期时间文本
 
@@ -734,6 +1034,7 @@ a = 2023-01-15 12:34:56 +08:00
 b = 2023-01-15 20:34:56 +08:00   // 默认本地时区为 GMT+8
 ```
 
+
 #### DateOnly 与 TimeOnly
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
@@ -768,6 +1069,7 @@ SafeConvert.TryToTimeOnly( "12:34:56.123", out TimeOnly b );
 SafeConvert.TryToTimeOnly( "2023-01-15T12:34:56", out TimeOnly c );
 ```
 
+
 #### TimeSpan 文本
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
@@ -801,6 +1103,7 @@ SafeConvert.TryToTimeSpan( "1:30", out TimeSpan d );       // 01:30:00
 SafeConvert.TryToTimeSpan( "1,5h", out TimeSpan e );       // false(逗号不是小数点)
 ```
 
+
 #### Guid 文本
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
@@ -817,6 +1120,7 @@ SafeConvert.TryToGuid( "0f8fad5b-d9cb-469f-a165-70867728950e", out Guid a );
 SafeConvert.TryToGuid( "0f8fad5bd9cb469fa16570867728950e", out Guid b );
 SafeConvert.TryToGuid( "0x0f8fad5bd9cb469fa16570867728950e", out Guid c );
 ```
+
 
 #### char 文本
 
@@ -840,6 +1144,7 @@ SafeConvert.TryToChar( "A", out char a );                    // A
 ByteSpanParser.TryParse<char>( "中"u8, out char b );          // 中
 ByteSpanParser.TryParse<char>( new byte[] { 0x80 }, out char c ); // 可能为 U+FFFD
 ```
+
 
 #### <a id="stringbyte-与-object"></a>string、byte\[\] 与 object
 
@@ -883,9 +1188,72 @@ ByteSpanParser.TryParse<char>( new byte[] { 0x80 }, out char c ); // 可能为 U
 - `"10:30"` 通常先被 `DateTime` 解析为当天时间,不是 `TimeSpan`。
 - `"0xFFFFFFFF"` 推断为 `int -1`。
 
-### 枚举解析
+
+### ByteSpanParser
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+功能: 解析 `ReadOnlySpan<byte>` UTF‑8 文本并转换为指定类型,不分配中间字符串。
+
+**API**
+
+| 方法 | 说明 |
+|---|---|
+| `TryParse<T>( ReadOnlySpan<byte> input, out T result )` | 文本转目标类型 |
+| `TryParseBool<T>( ReadOnlySpan<byte> value, out T result )` | 解析 bool |
+| `TryParseDateTime<T>( ReadOnlySpan<byte> value, out T result )` | 解析 DateTime |
+| `TryParseDateTimeOffset<T>( ReadOnlySpan<byte> value, out T result )` | 解析 DateTimeOffset |
+| `TryParseDateOnly<T>( ReadOnlySpan<byte> value, out T result )` | 解析 DateOnly |
+| `TryParseTimeOnly<T>( ReadOnlySpan<byte> value, out T result )` | 解析 TimeOnly |
+| `TryParseGuid<T>( ReadOnlySpan<byte> input, out T result )` | 解析 Guid |
+| `TryParseString<T>( ReadOnlySpan<byte> value, out T result )` | 解析 string |
+| `TryParseObject( ReadOnlySpan<byte> value, out object result )` | 推断目标类型 |
+
+**示例**
+
+```csharp
+ByteSpanParser.TryParse<int>( "1,234"u8, out int a );                                          // true, 1234
+ByteSpanParser.TryParseBool<bool>( "yes"u8, out bool b );                                      // true, true
+ByteSpanParser.TryParseDateTime<DateTime>( "2023-01-15"u8, out DateTime c );                   // true
+ByteSpanParser.TryParseDateTimeOffset<DateTimeOffset>( "2023-01-15T12:34:56+08:00"u8, out DateTimeOffset d ); // true
+ByteSpanParser.TryParseDateOnly<DateOnly>( "2023-01-15"u8, out DateOnly e );                   // true
+ByteSpanParser.TryParseTimeOnly<TimeOnly>( "12:30"u8, out TimeOnly f );                        // true
+ByteSpanParser.TryParseGuid<Guid>( "0f8fad5b-d9cb-469f-a165-70867728950e"u8, out Guid g );     // true
+ByteSpanParser.TryParseString<string>( "abc"u8, out string h );                                // true, "abc"
+ByteSpanParser.TryParseObject( "true"u8, out object i );                                       // true, true(bool)
+```
+
+### EnumParser
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+功能: 解析枚举类型,提供定义判断、数值与描述读取、元数据枚举。
+
+**API**
+
+| 方法 | 说明 |
+|---|---|
+| `TryParse<TEnum>( ReadOnlySpan<byte> input, out TEnum result )` | 文本转目标类型 |
+| `TryParseFromObject<TEnum>( object input, out TEnum result )` | 装箱对象转枚举 |
+| `IsDefined<TEnum>( int input )` | 判断值是否定义 |
+| `TryGetNumericValue<TEnum>( TEnum input, out Int128 value )` | 取 Int128 数值 |
+| `TryGetValue<TEnum>( TEnum input, out int value )` | 取 int 数值 |
+| `TryGetDescription<TEnum>( TEnum input, out string description )` | 取描述 |
+| `GetItems<TEnum>(  )` | 取成员列表 |
+
+**示例**
+
+```csharp
+public enum Color { Red = 1, Green = 2 }
+
+EnumParser.TryParse<Color>( 2, out Color a );                       // true, Green
+EnumParser.TryParseFromObject<Color>( (object)2, out Color b );     // true, Green
+EnumParser.IsDefined<Color>( 2 );                                   // true
+EnumParser.TryGetNumericValue<Color>( Color.Green, out Int128 c );  // true, 2
+EnumParser.TryGetValue( Color.Green, out int d );                   // true, 2
+EnumParser.TryGetDescription( Color.Green, out string e );          // true, "Green"
+EnumParser.GetItems<Color>();                                       // [Red, Green]
+```
 
 #### 源生成器
 
@@ -920,60 +1288,6 @@ ByteSpanParser.TryParse<char>( new byte[] { 0x80 }, out char c ); // 可能为 U
 - 未生成解析器时,枚举解析返回 `false`,不会回退到反射。
 - 生成失败会产生 `SCGEN001` 警告,不影响编译。
 
-#### EnumParser
-
-<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
-
-**解析**
-
-```csharp
-public static bool TryParse<TEnum>( ReadOnlySpan<char> value, out TEnum result )
-public static bool TryParse<TEnum>( ReadOnlySpan<byte> value, out TEnum result )
-public static bool TryParse<TEnum>( int value, out TEnum result )
-public static bool TryParse<TInput, TEnum>( TInput input, out TEnum result )
-public static bool TryParseFromObject<TEnum>( object input, out TEnum result )
-```
-
-- 名称解析忽略大小写;UTF‑8 输入先按 ASCII 忽略大小写比较,含非 ASCII 时回退字符解析。
-- UTF‑8 枚举输入上限为 64 KiB,超长直接返回 `false`。
-- 数值文本解析后必须通过 `IsDefined` 校验;未定义数值返回 `false`。
-- Flags 枚举接受“声明位的任意组合”,即使没有显式声明该组合。
-- `TryParse<TInput,TEnum>` 支持 `string`、`int`、整数族、枚举、可空与 object;输入已是目标枚举类型时同样按 `IsDefined` 校验,未定义值与无解析器的枚举返回 `false`。
-
-**判断与取值**
-
-```csharp
-public static bool IsDefined<TEnum>( int input )
-public static bool IsDefined<TEnum>( ReadOnlySpan<char> input )
-public static bool IsDefined<TEnum>( ReadOnlySpan<byte> input )
-
-public static bool TryGetNumericValue<TEnum>( TEnum input, out Int128 value )
-public static bool TryGetNumericValue<TEnum>( string input, out Int128 value )
-public static bool TryGetNumericValue<TEnum>( object input, out Int128 value )
-public static bool TryGetNumericValue( Type enumType, object input, out Int128 value )
-
-public static bool TryGetValue<TEnum>( TEnum input, out int value )
-public static bool TryGetValue<TEnum>( string input, out int value )
-public static bool TryGetValue<TEnum>( object input, out int value )
-public static bool TryGetValue( Type enumType, object input, out int value )
-```
-
-- `TryGetNumericValue` 返回 `Int128`,覆盖 `ulong` 底层类型。
-- `TryGetValue` 返回 `int`;超出 `int` 范围返回 `false`。
-- `Type` 重载通过 `EnumResolverCatalog` 查找解析器,适合不知道泛型参数的场景。
-
-**示例**
-
-```csharp
-public enum Color { Red = 1, Green = 2, Blue = 3 }
-
-EnumParser.TryParse<Color>( "green", out Color a );       // true, Green
-EnumParser.TryParse<Color>( "2", out Color b );           // true, Green
-EnumParser.TryParse<Color>( "99", out Color c );          // false, 0
-EnumParser.IsDefined<Color>( 2 );                         // true
-EnumParser.IsDefined<Color>( 99 );                        // false
-EnumParser.TryGetValue( Color.Green, out int value );     // true, 2
-```
 
 #### 描述与元数据
 
@@ -1026,6 +1340,7 @@ New:1:新建
 Closed:20:已关闭
 ```
 
+
 #### Flags
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
@@ -1048,6 +1363,7 @@ EnumParser.IsDefined<Permission>( 3 );                                // true(Re
 - 空段、末尾逗号非法。
 - 组合值必须满足掩码子集校验;未声明的位返回 `false`;全位成员(如 `All = -1`)不计入掩码,仅按精确成员匹配。
 - `0` 对 Flags 枚举通常视为已定义。
+
 
 #### 自定义解析器
 
@@ -1143,6 +1459,7 @@ EnumResolverCatalog.Add( typeof( LegacyStatus ), new LegacyStatusResolver() );
 - `TryGetInstance` 应在内部做定义校验,或依赖调用方先校验。
 - `IEnumResolver` 的字节入口自行处理 UTF‑8 解码,注意长度上限与分配。
 
+
 #### 忽略枚举
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
@@ -1158,9 +1475,28 @@ EnumResolverCatalog.Add( typeof( LegacyStatus ), new LegacyStatusResolver() );
 - 命中规则的枚举不生成解析器,解析返回 `false`。
 - 忽略只作用于当前程序集。
 
-### 时间转换
+
+### TimeConvert
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+功能: 日期类型转换,统一处理 UTC 与本地时间。
+
+**API**
+
+| 方法 | 说明 |
+|---|---|
+| `Normalize( DateTime? date )` | 归一化时间 |
+| `GetTimeFromUnixTimeMilliseconds( long milliseconds )` | Unix 毫秒转时间 |
+| `GetTimeFromUnixTimeSeconds( long seconds )` | Unix 秒转时间 |
+
+**示例**
+
+```csharp
+DateTime a = TimeConvert.Normalize( new DateTime( 2023, 1, 15, 12, 0, 0, DateTimeKind.Utc ) );
+DateTime b = TimeConvert.GetTimeFromUnixTimeSeconds( 1673757296 );
+DateTime c = TimeConvert.GetTimeFromUnixTimeMilliseconds( 1673757296000 );
+```
 
 #### 归一化
 
@@ -1207,6 +1543,7 @@ DateTime utc = TimeConvert.Normalize( new DateTime( 2023, 1, 15, 12, 0, 0, DateT
 - `Normalize` 是纯函数,不修改输入;返回新的 `DateTime`/`DateTimeOffset`。
 - 全局 `IsUseUtc` 影响文本解析与 `SafeConvert.TryToDateTime` 的结果;需要固定语义时在启动阶段设置。
 
+
 #### Unix 时间戳
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
@@ -1225,66 +1562,6 @@ public static DateTime GetTimeFromUnixTimeSeconds( long seconds )
 DateTime a = TimeConvert.GetTimeFromUnixTimeSeconds( 1673757296 );
 DateTime b = TimeConvert.GetTimeFromUnixTimeMilliseconds( 1673757296000 );
 ```
-
-### 低级类型桥接
-
-<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
-
-`GenericTypeConverter` 是库内使用的基础类型桥接,公开但**不是数值转换器**:
-
-- `FromInt<T>` 接受 `int` / `int?`,`ToInt<T>` 只接受 `int`,`ToNullableInt<T>` 只接受 `int?`;不做 `long -> int` 之类的数值转换。
-- 所有 `FromXxx` / `ToXxx` 都只处理同类型与对应可空类型。
-- `To<TSource,TTarget>` 在尺寸相同且不含引用时使用 `Unsafe.As` 做位重解释。
-- 引用类型之间按继承/实现关系转换。
-- 不支持的组合抛 `NotSupportedException`。
-
-```csharp
-GenericTypeConverter.To<int, uint>( -1 );                        // 4294967295(位重解释)
-GenericTypeConverter.To<DateTime, long>( new DateTime( 2023, 1, 15 ) ); // ticks
-// GenericTypeConverter.ToInt<long>( 1L );                       // 抛 NotSupportedException
-```
-
-**注意**
-
-- 需要数值转换时使用 `SafeConvert.TryToInt32` 等入口,不要使用 `GenericTypeConverter`。
-- 位重解释不检查范围与符号,只在明确知道二进制布局时使用。
-- 该类型主要服务于库内泛型分发与自定义扩展;普通业务代码不需要直接调用。
-
-`SpanCleaner` 位于 `SafeConverter.Internal` 命名空间,公开了 `Trim`、`TrimAll`、`Unquote`、`Clean` 等方法,供需要复用清洗规则的高级场景使用。它属于低级辅助 API,不在稳定 API 的兼容承诺内。
-
-### AOT 与裁剪
-
-<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
-
-- 枚举解析器在编译期生成,解析路径运行期无反射、无 `MakeGenericType`、无动态 IL;手工注册校验仅检查解析器实现的接口。
-- 生成器产物随包分发,消费项目无需额外引用。
-- `EnumResolverCatalog` 使用 `ConcurrentDictionary` 注册解析器,模块初始化器在程序集加载时完成注册。
-- CI 在 `linux-x64` 上发布并运行 `SafeConverter.AotSmoke`,验证:
-  - 模块初始化器注册解析器。
-  - `BufferConvert` 十六进制转换。
-  - `SafeConvert.TryTo` 基本转换。
-  - `EnumParser` 的定义判断、描述与 `GetItems`。
-- 裁剪时不需要 `DynamicDependency` 或 `rd.xml`。
-
-**限制**
-
-- `EnumParser.TryGetDescription( Type, object )` 等 `Type` 重载依赖解析器目录;未注册的枚举返回 `false`。
-- 自定义解析器需要自行保证 AOT 安全,避免在解析路径使用反射。
-
-### 诊断
-
-<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
-
-| 诊断 | 级别 | 触发场景 | 处理方式 |
-|---|---|---|---|
-| `SCGEN001` | Warning | 为某个枚举生成解析器时发生异常 | 跳过该枚举,输出异常信息,不影响其他枚举与编译 |
-
-**排查清单**
-
-- 枚举解析返回 `false`: 确认枚举在生成器收集范围内,或已通过 `EnumResolverCatalog.Add` 注册。
-- 外部枚举未生成: 在调用点使用 `SafeConvert.TryTo<ExternalEnum>` / `EnumParser.TryParse<ExternalEnum>`,或给自定义泛型入口标注 `[EnumParse]`。
-- 枚举被忽略: 检查程序集级 `[IgnoreEnumResolver]` 规则是否命中。
-- 生成器未运行: 确认包引用正常,`obj` 下能看到 `SafeConverter.Internal.Generated` 产物;设置 `EmitCompilerGeneratedFiles` 可输出到磁盘查看。
 
 ## 性能测试
 
@@ -1814,3 +2091,61 @@ public static class EnumDefaults {
 // 调用点传入的外部枚举会进入生成器的收集范围
 EnumDefaults.DefaultOf<ExternalStatus>();
 ```
+
+### 低级类型桥接
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+`GenericTypeConverter` 是库内使用的基础类型桥接,公开但**不是数值转换器**:
+
+- `FromInt<T>` 接受 `int` / `int?`,`ToInt<T>` 只接受 `int`,`ToNullableInt<T>` 只接受 `int?`;不做 `long -> int` 之类的数值转换。
+- 所有 `FromXxx` / `ToXxx` 都只处理同类型与对应可空类型。
+- `To<TSource,TTarget>` 在尺寸相同且不含引用时使用 `Unsafe.As` 做位重解释。
+- 引用类型之间按继承/实现关系转换。
+- 不支持的组合抛 `NotSupportedException`。
+
+```csharp
+GenericTypeConverter.To<int, uint>( -1 );                        // 4294967295(位重解释)
+GenericTypeConverter.To<DateTime, long>( new DateTime( 2023, 1, 15 ) ); // ticks
+// GenericTypeConverter.ToInt<long>( 1L );                       // 抛 NotSupportedException
+```
+
+**注意**
+
+- 需要数值转换时使用 `SafeConvert.TryToInt32` 等入口,不要使用 `GenericTypeConverter`。
+- 位重解释不检查范围与符号,只在明确知道二进制布局时使用。
+- 该类型主要服务于库内泛型分发与自定义扩展;普通业务代码不需要直接调用。
+
+`SpanCleaner` 位于 `SafeConverter.Internal` 命名空间,公开了 `Trim`、`TrimAll`、`Unquote`、`Clean` 等方法,供需要复用清洗规则的高级场景使用。它属于低级辅助 API,不在稳定 API 的兼容承诺内。
+### AOT 与裁剪
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+- 枚举解析器在编译期生成,解析路径运行期无反射、无 `MakeGenericType`、无动态 IL;手工注册校验仅检查解析器实现的接口。
+- 生成器产物随包分发,消费项目无需额外引用。
+- `EnumResolverCatalog` 使用 `ConcurrentDictionary` 注册解析器,模块初始化器在程序集加载时完成注册。
+- CI 在 `linux-x64` 上发布并运行 `SafeConverter.AotSmoke`,验证:
+  - 模块初始化器注册解析器。
+  - `BufferConvert` 十六进制转换。
+  - `SafeConvert.TryTo` 基本转换。
+  - `EnumParser` 的定义判断、描述与 `GetItems`。
+- 裁剪时不需要 `DynamicDependency` 或 `rd.xml`。
+
+**限制**
+
+- `EnumParser.TryGetDescription( Type, object )` 等 `Type` 重载依赖解析器目录;未注册的枚举返回 `false`。
+- 自定义解析器需要自行保证 AOT 安全,避免在解析路径使用反射。
+### 诊断
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+| 诊断 | 级别 | 触发场景 | 处理方式 |
+|---|---|---|---|
+| `SCGEN001` | Warning | 为某个枚举生成解析器时发生异常 | 跳过该枚举,输出异常信息,不影响其他枚举与编译 |
+
+**排查清单**
+
+- 枚举解析返回 `false`: 确认枚举在生成器收集范围内,或已通过 `EnumResolverCatalog.Add` 注册。
+- 外部枚举未生成: 在调用点使用 `SafeConvert.TryTo<ExternalEnum>` / `EnumParser.TryParse<ExternalEnum>`,或给自定义泛型入口标注 `[EnumParse]`。
+- 枚举被忽略: 检查程序集级 `[IgnoreEnumResolver]` 规则是否命中。
+- 生成器未运行: 确认包引用正常,`obj` 下能看到 `SafeConverter.Internal.Generated` 产物;设置 `EmitCompilerGeneratedFiles` 可输出到磁盘查看。

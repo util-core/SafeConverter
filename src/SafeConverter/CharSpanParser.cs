@@ -586,12 +586,7 @@ public static class CharSpanParser {
     /// <summary>
     /// 解析为 object 类型
     /// </summary>
-    public static bool TryParseObject<T>( ReadOnlySpan<char> value, out T result ) {
-        result = default;
-        if( typeof( T ) != typeof( object ) )
-            return false;
-        bool success = ObjectTextParser.TryParseObject( value, out object obj );
-        result = GenericTypeConverter.To<object, T>( obj );
-        return success;
+    public static bool TryParseObject( ReadOnlySpan<char> value, out object result ) {
+        return ObjectTextParser.TryParseObject( value, out result );
     }
 }

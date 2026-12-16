@@ -1,7 +1,5 @@
 namespace SafeConverter.Internal;
 
-using System.Numerics;
-
 /// <summary>
 /// 固定格式时间文本快速解析
 /// </summary>

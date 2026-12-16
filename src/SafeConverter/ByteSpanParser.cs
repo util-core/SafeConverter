@@ -578,12 +578,7 @@ public static class ByteSpanParser {
     /// <summary>
     /// 解析为 object 类型
     /// </summary>
-    public static bool TryParseObject<T>( ReadOnlySpan<byte> value, out T result ) {
-        result = default;
-        if( typeof( T ) != typeof( object ) )
-            return false;
-        bool success = ObjectTextParser.TryParseObject( value, out object obj );
-        result = GenericTypeConverter.To<object, T>( obj );
-        return success;
+    public static bool TryParseObject( ReadOnlySpan<byte> value, out object result ) {
+        return ObjectTextParser.TryParseObject( value, out result );
     }
 }

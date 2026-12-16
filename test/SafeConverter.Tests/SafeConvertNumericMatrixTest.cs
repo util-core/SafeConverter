@@ -467,7 +467,7 @@ public class SafeConvertNumericMatrixTest {
         Assert.True( SafeConvert.TryTo<DateTime>( (object)BitConverter.GetBytes( sample.Ticks ), out dateTimeValue ) );
         Assert.Equal( sample, dateTimeValue );
 
-        Assert.True( SafeConvert.TryToInt32ObjectDirect( (object)42, out int intValue ) );
+        Assert.True( SafeConvert.TryToInt32( (object)42, out int intValue ) );
         Assert.Equal( 42, intValue );
         Assert.False( SafeConvert.TryToInt32( (object)new byte[] { 1, 2 }, out intValue ) );
         Assert.False( SafeConvert.TryToInt32( new UnsupportedReference(), out intValue ) );

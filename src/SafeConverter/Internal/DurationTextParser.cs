@@ -1,8 +1,5 @@
 namespace SafeConverter.Internal;
 
-using System.Numerics;
-using System.Runtime.InteropServices;
-
 /// <summary>
 /// 时长文本快速解析,支持简易时长格式,如 10s、50ms、1h30m、1.5d
 /// </summary>

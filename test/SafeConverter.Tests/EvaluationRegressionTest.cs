@@ -128,7 +128,6 @@ public class EvaluationRegressionTest {
     public void P1_ByteSpanParser_WrongGenericArgument_ReturnsFalse() {
         ReadOnlySpan<byte> input = "1"u8;
         Assert.False( ByteSpanParser.TryParseBool<int>( input, out _ ) );
-        Assert.False( ByteSpanParser.TryParseObject<int>( input, out _ ) );
         Assert.False( ByteSpanParser.TryParseString<int>( input, out _ ) );
         Assert.False( ByteSpanParser.TryParseDateTime<int>( input, out _ ) );
         Assert.False( ByteSpanParser.TryParseGuid<int>( input, out _ ) );

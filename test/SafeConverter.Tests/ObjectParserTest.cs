@@ -175,21 +175,12 @@ public class ObjectParserTest {
     }
 
     /// <summary>
-    /// 测试 TryParseObject 错误泛型参数返回 false
-    /// </summary>
-    [Fact]
-    public void TestTryParseObject_WrongGenericArgument() {
-        Assert.False( CharSpanParser.TryParseObject<int>( "1".AsSpan(), out _ ) );
-        Assert.False( ByteSpanParser.TryParseObject<int>( "1"u8, out _ ) );
-    }
-
-    /// <summary>
     /// 测试 TryParseObject 空输入与顶层入口一致返回空字符串
     /// </summary>
     [Fact]
     public void TestTryParseObject_EmptySpan() {
-        Assert.True( CharSpanParser.TryParseObject<object>( ReadOnlySpan<char>.Empty, out object charValue ) );
-        Assert.True( ByteSpanParser.TryParseObject<object>( ReadOnlySpan<byte>.Empty, out object byteValue ) );
+        Assert.True( CharSpanParser.TryParseObject( ReadOnlySpan<char>.Empty, out object charValue ) );
+        Assert.True( ByteSpanParser.TryParseObject( ReadOnlySpan<byte>.Empty, out object byteValue ) );
         Assert.Equal( string.Empty, charValue );
         Assert.Equal( string.Empty, byteValue );
     }

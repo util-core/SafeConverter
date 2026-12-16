@@ -1,7 +1,5 @@
 namespace SafeConverter.Internal;
 
-using System.Numerics;
-
 /// <summary>
 /// 纯 ASCII 数字文本快速解析
 /// </summary>
