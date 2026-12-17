@@ -388,7 +388,7 @@ dotnet run -c Release --project benchmarks/SafeConverter.Benchmarks -- \
 - **标准格式探测降价**:先扫单位再解析数字,r4 同轮 `1:30` 为 **34.52/37.25 ns**,同轮 BCL 32.99 ns;`01:30:00`/`10`/非法输入保持 BCL + 2-4 ns 探测开销。
 - **语义逐位对齐**:50 余条固定差分用例(含非 ASCII、标准格式、溢出与双语义边界)加 **2 万条**随机差分(1-38 位 ASCII 数字、前导零、小数、多单位、大小写)与旧实现逐位一致;随机部分不生成非 ASCII 与标准格式形状,这两类由固定用例覆盖。`922337203685477ms` 等乘积超 `2^52` 的边界自动回退 double 路径,不改变任何可观测结果。
 - **零分配保持**:全部 9 个用例 Char/Byte 均为 `0 B`;Byte 转码路径的 `ArrayPool` 已移除,改为 ≤4096 B 按实际长度 `stackalloc`,`ZeroAllocationTest` 对 300 B ASCII 标准格式回退与 900 B 非 ASCII 输入另有 `0 B` 护栏。本轮护栏补齐未重跑基准,改动不在基准 9 个用例的被测路径上。
-- **已知限制**:Byte 入口超过 4096 B 且必须转码的输入返回 false,Char 入口无长度门,`ByteSpanParser.TryParseTimeSpan<T>` 也不做长度门;全 ASCII 无小数点的超长时长输入走字节直解,不受此限。小数分量与乘积超 `2^52` 的回退分量仍经 `double + TimeSpan.FromX`,溢出由内部 `try/catch OverflowException` 返回 false;该失败路径走异常控制流,不纳入零分配护栏,基准也不覆盖,调用方不会收到异常。
+- **已知限制**:Byte 入口超过 4096 B 且必须转码的输入返回 false,Char 入口无长度门,`ByteSpanParser.TryParseTimeSpan` 也不做长度门;全 ASCII 无小数点的超长时长输入走字节直解,不受此限。小数分量与乘积超 `2^52` 的回退分量仍经 `double + TimeSpan.FromX`,溢出由内部 `try/catch OverflowException` 返回 false;该失败路径走异常控制流,不纳入零分配护栏,基准也不覆盖,调用方不会收到异常。
 
 ## short 文本解析(2026-11-18)
 

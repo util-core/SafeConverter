@@ -1156,8 +1156,8 @@ SafeConvert.TryToGuid( "0x0f8fad5bd9cb469fa16570867728950e", out Guid c );
 
 ```csharp
 SafeConvert.TryToChar( "A", out char a );                    // A
-ByteSpanParser.TryParse<char>( "中"u8, out char b );          // 中
-ByteSpanParser.TryParse<char>( new byte[] { 0x80 }, out char c ); // 可能为 U+FFFD
+ByteSpanParser.TryParseChar( "中"u8, out char b );          // 中
+ByteSpanParser.TryParseChar( new byte[] { 0x80 }, out char c ); // 可能为 U+FFFD
 ```
 
 
@@ -1215,25 +1215,41 @@ ByteSpanParser.TryParse<char>( new byte[] { 0x80 }, out char c ); // 可能为 U
 | 方法 | 说明 |
 |---|---|
 | `TryParse<T>( ReadOnlySpan<byte> input, out T result )` | 文本转目标类型 |
+| `TryParse<T>( ReadOnlySpan<byte> input, bool isClean, out T result )` | 文本转目标类型,可关闭清洗 |
 | `TryParseBool( ReadOnlySpan<byte> value, out bool result )` | 解析 bool |
+| `TryParseSByte( ReadOnlySpan<byte> value, out sbyte result )` | 解析 sbyte |
+| `TryParseByte( ReadOnlySpan<byte> value, out byte result )` | 解析 byte |
+| `TryParseInt16( ReadOnlySpan<byte> value, out short result )` | 解析 short |
+| `TryParseUInt16( ReadOnlySpan<byte> value, out ushort result )` | 解析 ushort |
+| `TryParseInt32( ReadOnlySpan<byte> value, out int result )` | 解析 int |
+| `TryParseUInt32( ReadOnlySpan<byte> value, out uint result )` | 解析 uint |
+| `TryParseInt64( ReadOnlySpan<byte> value, out long result )` | 解析 long |
+| `TryParseUInt64( ReadOnlySpan<byte> value, out ulong result )` | 解析 ulong |
+| `TryParseSingle( ReadOnlySpan<byte> value, out float result )` | 解析 float |
+| `TryParseDouble( ReadOnlySpan<byte> value, out double result )` | 解析 double |
+| `TryParseDecimal( ReadOnlySpan<byte> value, out decimal result )` | 解析 decimal |
+| `TryParseChar( ReadOnlySpan<byte> value, out char result )` | 解析 char |
 | `TryParseDateTime( ReadOnlySpan<byte> value, out DateTime result )` | 解析 DateTime |
 | `TryParseDateTimeOffset( ReadOnlySpan<byte> value, out DateTimeOffset result )` | 解析 DateTimeOffset |
 | `TryParseDateOnly( ReadOnlySpan<byte> value, out DateOnly result )` | 解析 DateOnly |
 | `TryParseTimeOnly( ReadOnlySpan<byte> value, out TimeOnly result )` | 解析 TimeOnly |
+| `TryParseTimeSpan( ReadOnlySpan<byte> value, out TimeSpan result )` | 解析 TimeSpan |
 | `TryParseGuid( ReadOnlySpan<byte> input, out Guid result )` | 解析 Guid |
+| `TryParseBytes( ReadOnlySpan<byte> value, out byte[] result )` | 解析 byte[] |
 | `TryParseString( ReadOnlySpan<byte> value, out string result )` | 解析 string |
 | `TryParseObject( ReadOnlySpan<byte> value, out object result )` | 文本转 object |
 
 **示例**
 
 ```csharp
-ByteSpanParser.TryParse<int>( "1,234"u8, out int a );                                          // true, 1234
+ByteSpanParser.TryParseInt32( "1,234"u8, out int a );                                          // true, 1234
 ByteSpanParser.TryParseBool( "yes"u8, out bool b );                                            // true, true
 ByteSpanParser.TryParseDateTime( "2023-01-15"u8, out DateTime c );                             // true
 ByteSpanParser.TryParseDateTimeOffset( "2023-01-15T12:34:56+08:00"u8, out DateTimeOffset d );   // true
 ByteSpanParser.TryParseDateOnly( "2023-01-15"u8, out DateOnly e );                             // true
 ByteSpanParser.TryParseTimeOnly( "12:30"u8, out TimeOnly f );                                  // true
 ByteSpanParser.TryParseGuid( "0f8fad5b-d9cb-469f-a165-70867728950e"u8, out Guid g );           // true
+ByteSpanParser.TryParseBytes( "abc"u8, out byte[] bytes );                                     // true, 61 62 63
 ByteSpanParser.TryParseString( "abc"u8, out string h );                                        // true, "abc"
 ByteSpanParser.TryParseObject( "true"u8, out object i );                                       // true, true(bool)
 ```
@@ -1288,11 +1304,11 @@ ByteSpanParser.TryParse<char>( "'A'"u8, out char c );          // true, A
 失败与溢出的快路径结果为 `Invalid`/`Overflow` 时直接返回;千分位等不确定形态继续回退 BCL。
 
 ```csharp
-ByteSpanParser.TryParse<int>( "1,234.56"u8, out int a );    // true, 1234
-ByteSpanParser.TryParse<int>( "0x10"u8, out int b );        // true, 16
-ByteSpanParser.TryParse<int>( "-12.9"u8, out int c );       // true, -12
-ByteSpanParser.TryParse<int>( "0xFFFFFFFF"u8, out int d );  // true, -1(补码)
-ByteSpanParser.TryParse<int>( "1.2.3"u8, out int e );       // false
+ByteSpanParser.TryParseInt32( "1,234.56"u8, out int a );    // true, 1234
+ByteSpanParser.TryParseInt32( "0x10"u8, out int b );        // true, 16
+ByteSpanParser.TryParseInt32( "-12.9"u8, out int c );       // true, -12
+ByteSpanParser.TryParseInt32( "0xFFFFFFFF"u8, out int d );  // true, -1(补码)
+ByteSpanParser.TryParseInt32( "1.2.3"u8, out int e );       // false
 ```
 
 **浮点**
@@ -1304,8 +1320,8 @@ ByteSpanParser.TryParse<int>( "1.2.3"u8, out int e );       // false
 - `-0` 保留负零。
 
 ```csharp
-ByteSpanParser.TryParse<double>( "1,234.5"u8, out double a ); // true, 1234.5
-ByteSpanParser.TryParse<double>( "1.25E+3"u8, out double b ); // true, 1250
+ByteSpanParser.TryParseDouble( "1,234.5"u8, out double a ); // true, 1234.5
+ByteSpanParser.TryParseDouble( "1.25E+3"u8, out double b ); // true, 1250
 ```
 
 **decimal**
@@ -1317,9 +1333,9 @@ ByteSpanParser.TryParse<double>( "1.25E+3"u8, out double b ); // true, 1250
 - 保留输入 scale,`0.0000` 的 scale 为 4。
 
 ```csharp
-ByteSpanParser.TryParse<decimal>( "0.0000"u8, out decimal a ); // true, 0.0000
-ByteSpanParser.TryParse<decimal>( "1.2300"u8, out decimal b ); // true, 1.2300
-ByteSpanParser.TryParse<decimal>( "1e5"u8, out decimal c );     // false
+ByteSpanParser.TryParseDecimal( "0.0000"u8, out decimal a ); // true, 0.0000
+ByteSpanParser.TryParseDecimal( "1.2300"u8, out decimal b ); // true, 1.2300
+ByteSpanParser.TryParseDecimal( "1e5"u8, out decimal c );     // false
 ```
 
 
@@ -1456,11 +1472,11 @@ Duration 语法:
 转码/标准回退上限为 4096 字节;全 ASCII 且无小数点的整数时长走字节直解,不受该上限影响。
 
 ```csharp
-ByteSpanParser.TryParse<TimeSpan>( "1h30m"u8, out TimeSpan a );      // true, 01:30:00
-ByteSpanParser.TryParse<TimeSpan>( "1.5h"u8, out TimeSpan b );       // true, 01:30:00
-ByteSpanParser.TryParse<TimeSpan>( "-1h30m10s"u8, out TimeSpan c );  // true, -01:30:10
-ByteSpanParser.TryParse<TimeSpan>( "1:30"u8, out TimeSpan d );       // true, 01:30:00
-ByteSpanParser.TryParse<TimeSpan>( "1,5h"u8, out TimeSpan e );       // false(逗号不是小数点)
+ByteSpanParser.TryParseTimeSpan( "1h30m"u8, out TimeSpan a );      // true, 01:30:00
+ByteSpanParser.TryParseTimeSpan( "1.5h"u8, out TimeSpan b );       // true, 01:30:00
+ByteSpanParser.TryParseTimeSpan( "-1h30m10s"u8, out TimeSpan c );  // true, -01:30:10
+ByteSpanParser.TryParseTimeSpan( "1:30"u8, out TimeSpan d );       // true, 01:30:00
+ByteSpanParser.TryParseTimeSpan( "1,5h"u8, out TimeSpan e );       // false(逗号不是小数点)
 ```
 
 
@@ -1492,9 +1508,9 @@ ByteSpanParser.TryParseGuid( "0x0f8fad5bd9cb469fa16570867728950e"u8, out Guid c 
 - 这意味着某些非法字节可能成功返回 U+FFFD,而不是失败。
 
 ```csharp
-ByteSpanParser.TryParse<char>( "A"u8, out char a );                    // A
-ByteSpanParser.TryParse<char>( "中"u8, out char b );                   // 中
-ByteSpanParser.TryParse<char>( new byte[] { 0x80 }, out char c );      // 可能为 U+FFFD
+ByteSpanParser.TryParseChar( "A"u8, out char a );                    // A
+ByteSpanParser.TryParseChar( "中"u8, out char b );                   // 中
+ByteSpanParser.TryParseChar( new byte[] { 0x80 }, out char c );      // 可能为 U+FFFD
 ```
 
 

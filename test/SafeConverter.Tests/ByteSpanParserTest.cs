@@ -2268,6 +2268,25 @@ public class ByteSpanParserTest {
         Assert.False( ByteSpanParser.TryParseBool( "maybe"u8, out bool boolDefault ) );
         Assert.False( boolDefault );
 
+        Assert.True( ByteSpanParser.TryParseSByte( "-12"u8, out sbyte sbyteValue ) && sbyteValue == -12 );
+        Assert.True( ByteSpanParser.TryParseByte( "255"u8, out byte byteValue ) && byteValue == 255 );
+        Assert.True( ByteSpanParser.TryParseInt16( "-1234"u8, out short shortValue ) && shortValue == -1234 );
+        Assert.True( ByteSpanParser.TryParseUInt16( "65535"u8, out ushort ushortValue ) && ushortValue == 65535 );
+        Assert.True( ByteSpanParser.TryParseInt32( "1,234"u8, out int intValue ) && intValue == 1234 );
+        Assert.False( ByteSpanParser.TryParseInt32( "bad"u8, out int intDefault ) );
+        Assert.Equal( default, intDefault );
+        Assert.True( ByteSpanParser.TryParseUInt32( "4000000000"u8, out uint uintValue ) && uintValue == 4000000000u );
+        Assert.True( ByteSpanParser.TryParseInt64( "-1234567890123"u8, out long longValue ) && longValue == -1234567890123L );
+        Assert.True( ByteSpanParser.TryParseUInt64( "12345678901234567890"u8, out ulong ulongValue ) && ulongValue == 12345678901234567890UL );
+
+        Assert.True( ByteSpanParser.TryParseSingle( "1.5"u8, out float singleValue ) && singleValue == 1.5f );
+        Assert.True( ByteSpanParser.TryParseDouble( "1,234.5"u8, out double doubleValue ) && doubleValue == 1234.5d );
+        Assert.True( ByteSpanParser.TryParseDecimal( "1.2300"u8, out decimal decimalValue ) && decimalValue == 1.2300m );
+        Assert.True( ByteSpanParser.TryParseChar( "A"u8, out char charValue ) && charValue == 'A' );
+        Assert.True( ByteSpanParser.TryParseTimeSpan( "1h30m"u8, out TimeSpan timeSpanValue ) && timeSpanValue == TimeSpan.FromMinutes( 90 ) );
+        Assert.True( ByteSpanParser.TryParseBytes( "abc"u8, out byte[] bytesValue ) );
+        Assert.Equal( "abc"u8.ToArray(), bytesValue );
+
         Assert.True( ByteSpanParser.TryParseDateTime( "2023-01-15"u8, out DateTime dateTime ) );
         Assert.Equal( new DateTime( 2023, 1, 15 ), dateTime.Date );
         Assert.False( ByteSpanParser.TryParseDateTime( "bad"u8, out DateTime dateDefault ) );
@@ -2291,6 +2310,8 @@ public class ByteSpanParserTest {
         Assert.Equal( string.Empty, empty );
         Assert.True( ByteSpanParser.TryParseString( "abc"u8, out string text ) );
         Assert.Equal( "abc", text );
+
+        Assert.True( ByteSpanParser.TryParseObject( "true"u8, out object obj ) && obj is true );
     }
 
     /// <summary>
@@ -2299,12 +2320,27 @@ public class ByteSpanParserTest {
     [Fact]
     public void TestSpecializedEntry_NonGenericSignatures() {
         AssertNonGenericMethod( nameof( ByteSpanParser.TryParseBool ), typeof( bool ) );
+        AssertNonGenericMethod( nameof( ByteSpanParser.TryParseSByte ), typeof( sbyte ) );
+        AssertNonGenericMethod( nameof( ByteSpanParser.TryParseByte ), typeof( byte ) );
+        AssertNonGenericMethod( nameof( ByteSpanParser.TryParseInt16 ), typeof( short ) );
+        AssertNonGenericMethod( nameof( ByteSpanParser.TryParseUInt16 ), typeof( ushort ) );
+        AssertNonGenericMethod( nameof( ByteSpanParser.TryParseInt32 ), typeof( int ) );
+        AssertNonGenericMethod( nameof( ByteSpanParser.TryParseUInt32 ), typeof( uint ) );
+        AssertNonGenericMethod( nameof( ByteSpanParser.TryParseInt64 ), typeof( long ) );
+        AssertNonGenericMethod( nameof( ByteSpanParser.TryParseUInt64 ), typeof( ulong ) );
+        AssertNonGenericMethod( nameof( ByteSpanParser.TryParseSingle ), typeof( float ) );
+        AssertNonGenericMethod( nameof( ByteSpanParser.TryParseDouble ), typeof( double ) );
+        AssertNonGenericMethod( nameof( ByteSpanParser.TryParseDecimal ), typeof( decimal ) );
+        AssertNonGenericMethod( nameof( ByteSpanParser.TryParseChar ), typeof( char ) );
+        AssertNonGenericMethod( nameof( ByteSpanParser.TryParseTimeSpan ), typeof( TimeSpan ) );
+        AssertNonGenericMethod( nameof( ByteSpanParser.TryParseBytes ), typeof( byte[] ) );
         AssertNonGenericMethod( nameof( ByteSpanParser.TryParseDateTime ), typeof( DateTime ) );
         AssertNonGenericMethod( nameof( ByteSpanParser.TryParseDateTimeOffset ), typeof( DateTimeOffset ) );
         AssertNonGenericMethod( nameof( ByteSpanParser.TryParseDateOnly ), typeof( DateOnly ) );
         AssertNonGenericMethod( nameof( ByteSpanParser.TryParseTimeOnly ), typeof( TimeOnly ) );
         AssertNonGenericMethod( nameof( ByteSpanParser.TryParseGuid ), typeof( Guid ) );
         AssertNonGenericMethod( nameof( ByteSpanParser.TryParseString ), typeof( string ) );
+        AssertNonGenericMethod( nameof( ByteSpanParser.TryParseObject ), typeof( object ) );
     }
 
     private static void AssertNonGenericMethod( string name, Type resultType ) {
