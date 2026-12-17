@@ -115,7 +115,7 @@ public static class ByteSpanParser {
     }
 
     /// <summary>
-    /// 解析为 bool 类型,供泛型分派复用
+    /// 解析为 bool 类型
     /// </summary>
     [MethodImpl( MethodImplOptions.AggressiveInlining )]
     private static bool TryParseBool<T>( ReadOnlySpan<byte> value, out T result ) {
@@ -140,7 +140,7 @@ public static class ByteSpanParser {
     }
 
     /// <summary>
-    /// 解析为 sbyte 类型,供泛型分派复用
+    /// 解析为 sbyte 类型
     /// </summary>
     private static bool TryParseSByte<T>( ReadOnlySpan<byte> value, out T result, bool truncateFraction = true ) {
         result = default;
@@ -191,7 +191,7 @@ public static class ByteSpanParser {
     }
 
     /// <summary>
-    /// 解析为 byte 类型,供泛型分派复用
+    /// 解析为 byte 类型
     /// </summary>
     private static bool TryParseByte<T>( ReadOnlySpan<byte> value, out T result, bool truncateFraction = true ) {
         result = default;
@@ -242,7 +242,7 @@ public static class ByteSpanParser {
     }
 
     /// <summary>
-    /// 解析为 short 类型,供泛型分派复用
+    /// 解析为 short 类型
     /// </summary>
     private static bool TryParseShort<T>( ReadOnlySpan<byte> value, out T result, bool truncateFraction = true ) {
         result = default;
@@ -293,7 +293,7 @@ public static class ByteSpanParser {
     }
 
     /// <summary>
-    /// 解析为 ushort 类型,供泛型分派复用
+    /// 解析为 ushort 类型
     /// </summary>
     private static bool TryParseUShort<T>( ReadOnlySpan<byte> value, out T result, bool truncateFraction = true ) {
         result = default;
@@ -344,7 +344,7 @@ public static class ByteSpanParser {
     }
 
     /// <summary>
-    /// 解析为 int 类型,供泛型分派复用
+    /// 解析为 int 类型
     /// </summary>
     private static bool TryParseInt<T>( ReadOnlySpan<byte> value, out T result, bool truncateFraction = true ) {
         result = default;
@@ -375,7 +375,7 @@ public static class ByteSpanParser {
     }
 
     /// <summary>
-    /// 解析为 uint 类型,供泛型分派复用
+    /// 解析为 uint 类型
     /// </summary>
     private static bool TryParseUInt<T>( ReadOnlySpan<byte> value, out T result, bool truncateFraction = true ) {
         result = default;
@@ -426,7 +426,7 @@ public static class ByteSpanParser {
     }
 
     /// <summary>
-    /// 解析为 long 类型,供泛型分派复用
+    /// 解析为 long 类型
     /// </summary>
     private static bool TryParseLong<T>( ReadOnlySpan<byte> value, out T result, bool truncateFraction = true ) {
         result = default;
@@ -457,7 +457,7 @@ public static class ByteSpanParser {
     }
 
     /// <summary>
-    /// 解析为 ulong 类型,供泛型分派复用
+    /// 解析为 ulong 类型
     /// </summary>
     private static bool TryParseULong<T>( ReadOnlySpan<byte> value, out T result, bool truncateFraction = true ) {
         result = default;
@@ -494,7 +494,7 @@ public static class ByteSpanParser {
     }
 
     /// <summary>
-    /// 解析为 float 类型,供泛型分派复用
+    /// 解析为 float 类型
     /// </summary>
     private static bool TryParseFloat<T>( ReadOnlySpan<byte> value, out T result ) {
         result = default;
@@ -518,7 +518,7 @@ public static class ByteSpanParser {
     }
 
     /// <summary>
-    /// 解析为 double 类型,供泛型分派复用
+    /// 解析为 double 类型
     /// </summary>
     private static bool TryParseDouble<T>( ReadOnlySpan<byte> value, out T result ) {
         result = default;
@@ -549,7 +549,7 @@ public static class ByteSpanParser {
     }
 
     /// <summary>
-    /// 解析为 decimal 类型,供泛型分派复用
+    /// 解析为 decimal 类型
     /// </summary>
     private static bool TryParseDecimal<T>( ReadOnlySpan<byte> value, out T result ) {
         result = default;
@@ -606,7 +606,7 @@ public static class ByteSpanParser {
     }
 
     /// <summary>
-    /// 解析为 char 类型,供泛型分派复用
+    /// 解析为 char 类型
     /// </summary>
     private static bool TryParseChar<T>( ReadOnlySpan<byte> value, out T result ) {
         result = default;
@@ -638,7 +638,7 @@ public static class ByteSpanParser {
     }
 
     /// <summary>
-    /// 解析为 DateTime 类型,供泛型分派复用
+    /// 解析为 DateTime 类型
     /// </summary>
     private static bool TryParseDateTime<T>( ReadOnlySpan<byte> value, out T result ) {
         result = default;
@@ -653,7 +653,7 @@ public static class ByteSpanParser {
     }
 
     /// <summary>
-    /// 解析为 DateTimeOffset 类型,供泛型分派复用
+    /// 解析为 DateTimeOffset 类型
     /// </summary>
     private static bool TryParseDateTimeOffset<T>( ReadOnlySpan<byte> value, out T result ) {
         result = default;
@@ -668,7 +668,7 @@ public static class ByteSpanParser {
     }
 
     /// <summary>
-    /// 解析为 DateOnly 类型,供泛型分派复用
+    /// 解析为 DateOnly 类型
     /// </summary>
     private static bool TryParseDateOnly<T>( ReadOnlySpan<byte> value, out T result ) {
         result = default;
@@ -683,7 +683,7 @@ public static class ByteSpanParser {
     }
 
     /// <summary>
-    /// 解析为 TimeOnly 类型,供泛型分派复用
+    /// 解析为 TimeOnly 类型
     /// </summary>
     private static bool TryParseTimeOnly<T>( ReadOnlySpan<byte> value, out T result ) {
         result = default;
@@ -699,7 +699,7 @@ public static class ByteSpanParser {
     }
 
     /// <summary>
-    /// 解析为 TimeSpan 类型,供泛型分派复用
+    /// 解析为 TimeSpan 类型
     /// </summary>
     private static bool TryParseTimeSpan<T>( ReadOnlySpan<byte> value, out T result ) {
         result = default;
@@ -714,7 +714,7 @@ public static class ByteSpanParser {
     }
 
     /// <summary>
-    /// 解析为 Guid 类型,供泛型分派复用
+    /// 解析为 Guid 类型
     /// </summary>
     private static bool TryParseGuid<T>( ReadOnlySpan<byte> input, out T result ) {
         result = default;
@@ -748,7 +748,7 @@ public static class ByteSpanParser {
     }
 
     /// <summary>
-    /// 解析为 byte[] 类型,供泛型分派复用
+    /// 解析为 byte[] 类型
     /// </summary>
     private static bool TryParseByteArray<T>( ReadOnlySpan<byte> value, out T result ) {
         result = default;
