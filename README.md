@@ -1242,8 +1242,8 @@ ByteSpanParser.TryParseChar( new byte[] { 0x80 }, out char d );    // 可能为 
 
 | 方法 | 说明 |
 |---|---|
-| `TryParse<T>( ReadOnlySpan<byte> input, out T result )` | 文本转目标类型 |
-| `TryParse<T>( ReadOnlySpan<byte> input, bool isClean, out T result )` | 文本转目标类型,可关闭清洗 |
+| `TryParse<T>( ReadOnlySpan<byte> input, out T result )` | 文本转目标类型,主入口方法 |
+| `TryParse<T>( ReadOnlySpan<byte> input, bool isClean, out T result )` | 文本转目标类型,可关闭清洗,主入口方法 |
 | `TryParseBool( ReadOnlySpan<byte> value, out bool result )` | 解析 bool |
 | `TryParseSByte( ReadOnlySpan<byte> value, out sbyte result )` | 解析 sbyte |
 | `TryParseByte( ReadOnlySpan<byte> value, out byte result )` | 解析 byte |
