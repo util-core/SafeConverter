@@ -869,7 +869,7 @@ public static bool TryToDateOnly( string input, out DateOnly result )
 ```csharp
 SafeConvert.TryToDateOnly( "2023-01-15", out DateOnly a );           // true, ISO 日期
 SafeConvert.TryToDateOnly( "20230115", out DateOnly b );             // true, 紧凑格式
-SafeConvert.TryToDateOnly( new DateTime( 2023, 1, 15 ), out DateOnly c ); // true, 取日期部分
+SafeConvert.TryToDateOnly( new DateTime( 2023, 1, 15 ), out DateOnly c ); // true, 归一化后取日期部分
 ```
 
 **说明**
@@ -894,7 +894,7 @@ public static bool TryToTimeOnly( string input, out TimeOnly result )
 
 ```csharp
 SafeConvert.TryToTimeOnly( "12:30", out TimeOnly a );                               // true, 文本
-SafeConvert.TryToTimeOnly( new DateTime( 2023, 1, 15, 12, 30, 0 ), out TimeOnly b ); // true, 取时间部分
+SafeConvert.TryToTimeOnly( new DateTime( 2023, 1, 15, 12, 30, 0 ), out TimeOnly b ); // true, 归一化后取时间部分
 SafeConvert.TryToTimeOnly( TimeSpan.FromHours( 1 ), out TimeOnly c );               // true, 01:00
 ```
 
@@ -2767,7 +2767,7 @@ TimeConvert.IsUseUtc = true; // 全局改用 UTC
 
 **说明**
 
-- 影响 `Normalize`、文本解析与 `SafeConvert.TryToDateTime` 的结果。
+- 影响 `Normalize` 与全部时间族转换入口(文本解析、`SafeConvert.TryToDateTime` / `TryToDateTimeOffset` / `TryToDateOnly` / `TryToTimeOnly`、Unix 时间戳及 `BufferConvert` 日期时间读写)的结果。
 - 需要固定语义时在启动阶段设置。
 
 #### <a id="timeconvert-unspecifiedisutc"></a>UnspecifiedIsUtc
@@ -2794,7 +2794,7 @@ TimeConvert.UnspecifiedIsUtc = true; // 无时区数据一律当 UTC,不做时�
 - 默认 `false`,即未指定时区的日期按本地时间解释。
 - 适用于「存储与传输一律 UTC」的系统: 无时区数据本就是 UTC,不应再换算。
 - 同时作用于 `DateTime` 与 `DateTimeOffset` 的文本解析,快路径与 BCL 回退形态(如小数秒、非 ISO 格式)一视同仁;带显式偏移的文本(如 `2023-01-15T12:34:56+08:00`)不受影响。
-- `SafeConvert.TryToDateTimeOffset` 传入 `DateTime` / `DateOnly` 时同样跟随该开关;`Kind` 为 `Utc` / `Local` 的值不受影响,所有输入形态的输出偏移统一按 `IsUseUtc` 归一化。
+- `SafeConvert` 的 `DateTime` / `DateTimeOffset` / `DateOnly` / `TimeOnly` 转换与 `BufferConvert` 日期时间写入同样跟随该开关;`Kind` 为 `Utc` / `Local` 的值不受影响,所有转换入口的输出统一按 `IsUseUtc` 归一化。
 - 传入 `TimeConvertOptions` 时整体覆盖全局值,未设置的字段按 `false` 处理。
 
 #### <a id="timeconvert-normalize"></a>Normalize
@@ -3334,7 +3334,7 @@ DateTime value = TimeConvert.GetTimeFromUnixTimeSeconds( 1673757296 );
 - `SafeConvert.TryToDouble("NaN")` / `TryToSingle("NaN")` 返回 `false`,因为舍入层把非有限值视为不可转换;需要保留 `NaN`/`Infinity` 时直接使用 `CharSpanParser.TryParse<double>` / `TryParse<float>`。
 - `TryParse<object>` 的推断顺序固定: `"1"` 是 `bool`,`"1.5"` 是 `double`,`"10:30"` 通常是 `DateTime`;需要特定类型时请使用具体目标入口。
 - `SafeConvert.TryToDateTime( long )` 先按 Unix 时间戳判断,失败后按 ticks 解释;`0` 会得到 `DateTime.MinValue`。
-- `SafeConvert.TryToDateTimeOffset` 接收 `DateTime`/`DateOnly` 时按本地时区换算,换算结果超出 `DateTimeOffset` 可表示范围时返回 `false`,不抛异常;所有输入形态的输出偏移统一按 `TimeConvert.IsUseUtc` 归一化。
+- `SafeConvert.TryToDateTimeOffset` 接收 `DateTime`/`DateOnly` 时先按 `Kind` 与 `TimeConvert.UnspecifiedIsUtc` 确定时区语义,再归一化输出;换算结果超出 `DateTimeOffset` 可表示范围时返回 `false`,不抛异常;所有输入形态的输出偏移统一按 `TimeConvert.IsUseUtc` 归一化。
 - `DateTimeOffset` 默认归一化到本地时区;需要 UTC 时在启动阶段设置 `TimeConvert.IsUseUtc = true`。
 - `BufferConvert` 的 `DateTime` 字节读写按 `TimeConvert` 归一化: 写入前归一化并保存目标时区刻度,读取时按 `IsUseUtc` 赋予 `Utc` 或 `Local` 类型;不保留原 `Kind`,非法刻度读取返回 `null`/`default`。
 - `ByteSpanParser` 的 BCL 回退有长度上限: 日期时间/Guid 为 256 字节,`TimeSpan` 为 4096 字节;超长输入直接返回 `false`。
@@ -3378,7 +3378,7 @@ SafeConverter.TimeConvert.UnspecifiedIsUtc = true;
 ```
 
 - `IsUseUtc` 是全局静态属性,影响所有日期时间解析与 `TimeConvert.Normalize`。
-- `UnspecifiedIsUtc` 控制 `Kind == Unspecified` 的时间是否按 UTC 解释,默认 `false`;同时作用于全部无时区文本解析(含小数秒与 BCL 回退形态)与 `SafeConvert.TryToDateTimeOffset`,详见 [UnspecifiedIsUtc](#timeconvert-unspecifiedisutc)。
+- `UnspecifiedIsUtc` 控制 `Kind == Unspecified` 的时间是否按 UTC 解释,默认 `false`;同时作用于全部无时区文本解析(含小数秒与 BCL 回退形态)与所有时间族转换入口,详见 [UnspecifiedIsUtc](#timeconvert-unspecifiedisutc)。
 - 两个属性都可在任意线程读写,但并发写入的可见性不保证;请在启动阶段设置,不要在热路径反复切换。
 - 需要按调用粒度覆盖时,使用 `TimeConvert.Normalize( value, options )` 传入 `TimeConvertOptions`;传入 options 时整体覆盖全局值,未设置的字段按 `false` 处理。
 
