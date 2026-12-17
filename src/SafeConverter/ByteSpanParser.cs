@@ -110,7 +110,15 @@ public static class ByteSpanParser {
     /// 解析utf8字节片段为 bool 类型
     /// </summary>
     [MethodImpl( MethodImplOptions.AggressiveInlining )]
-    public static bool TryParseBool<T>( ReadOnlySpan<byte> value, out T result ) {
+    public static bool TryParseBool( ReadOnlySpan<byte> value, out bool result ) {
+        return NumberTextParser.TryParseBool( value, out result );
+    }
+
+    /// <summary>
+    /// 解析为 bool 类型,供泛型分派复用
+    /// </summary>
+    [MethodImpl( MethodImplOptions.AggressiveInlining )]
+    private static bool TryParseBool<T>( ReadOnlySpan<byte> value, out T result ) {
         result = default;
         if( typeof( T ) != typeof( bool ) && typeof( T ) != typeof( bool? ) )
             return false;
@@ -484,7 +492,14 @@ public static class ByteSpanParser {
     /// <summary>
     /// 解析为 DateTime 类型
     /// </summary>
-    public static bool TryParseDateTime<T>( ReadOnlySpan<byte> value, out T result ) {
+    public static bool TryParseDateTime( ReadOnlySpan<byte> value, out DateTime result ) {
+        return TemporalTextParser.TryParseDateTime<byte, DateTime>( value, out result );
+    }
+
+    /// <summary>
+    /// 解析为 DateTime 类型,供泛型分派复用
+    /// </summary>
+    private static bool TryParseDateTime<T>( ReadOnlySpan<byte> value, out T result ) {
         result = default;
         if( typeof( T ) != typeof( DateTime ) && typeof( T ) != typeof( DateTime? ) )
             return false;
@@ -494,7 +509,14 @@ public static class ByteSpanParser {
     /// <summary>
     /// 解析为 DateTimeOffset 类型
     /// </summary>
-    public static bool TryParseDateTimeOffset<T>( ReadOnlySpan<byte> value, out T result ) {
+    public static bool TryParseDateTimeOffset( ReadOnlySpan<byte> value, out DateTimeOffset result ) {
+        return TemporalTextParser.TryParseDateTimeOffset<byte, DateTimeOffset>( value, out result );
+    }
+
+    /// <summary>
+    /// 解析为 DateTimeOffset 类型,供泛型分派复用
+    /// </summary>
+    private static bool TryParseDateTimeOffset<T>( ReadOnlySpan<byte> value, out T result ) {
         result = default;
         if( typeof( T ) != typeof( DateTimeOffset ) && typeof( T ) != typeof( DateTimeOffset? ) )
             return false;
@@ -504,7 +526,14 @@ public static class ByteSpanParser {
     /// <summary>
     /// 解析为 DateOnly 类型
     /// </summary>
-    public static bool TryParseDateOnly<T>( ReadOnlySpan<byte> value, out T result ) {
+    public static bool TryParseDateOnly( ReadOnlySpan<byte> value, out DateOnly result ) {
+        return TemporalTextParser.TryParseDateOnly<byte, DateOnly>( value, out result );
+    }
+
+    /// <summary>
+    /// 解析为 DateOnly 类型,供泛型分派复用
+    /// </summary>
+    private static bool TryParseDateOnly<T>( ReadOnlySpan<byte> value, out T result ) {
         result = default;
         if( typeof( T ) != typeof( DateOnly ) && typeof( T ) != typeof( DateOnly? ) )
             return false;
@@ -514,7 +543,14 @@ public static class ByteSpanParser {
     /// <summary>
     /// 解析为 TimeOnly 类型
     /// </summary>
-    public static bool TryParseTimeOnly<T>( ReadOnlySpan<byte> value, out T result ) {
+    public static bool TryParseTimeOnly( ReadOnlySpan<byte> value, out TimeOnly result ) {
+        return TemporalTextParser.TryParseTimeOnly<byte, TimeOnly>( value, out result );
+    }
+
+    /// <summary>
+    /// 解析为 TimeOnly 类型,供泛型分派复用
+    /// </summary>
+    private static bool TryParseTimeOnly<T>( ReadOnlySpan<byte> value, out T result ) {
         result = default;
         if( typeof( T ) != typeof( TimeOnly ) && typeof( T ) != typeof( TimeOnly? ) )
             return false;
@@ -531,7 +567,14 @@ public static class ByteSpanParser {
     /// <summary>
     /// 解析为 Guid 类型
     /// </summary>
-    public static bool TryParseGuid<T>( ReadOnlySpan<byte> input, out T result ) {
+    public static bool TryParseGuid( ReadOnlySpan<byte> input, out Guid result ) {
+        return GuidTextParser.TryParse( input, out result );
+    }
+
+    /// <summary>
+    /// 解析为 Guid 类型,供泛型分派复用
+    /// </summary>
+    private static bool TryParseGuid<T>( ReadOnlySpan<byte> input, out T result ) {
         result = default;
         if ( typeof( T ) != typeof( Guid ) && typeof( T ) != typeof( Guid? ) )
             return false;
@@ -567,11 +610,8 @@ public static class ByteSpanParser {
     /// <summary>
     /// 解析为 string 类型
     /// </summary>
-    public static bool TryParseString<T>( ReadOnlySpan<byte> value, out T result ) {
-        result = default;
-        if ( typeof( T ) != typeof( string ) )
-            return false;
-        result = GenericTypeConverter.FromString<T>( Encoding.UTF8.GetString( value ) );
+    public static bool TryParseString( ReadOnlySpan<byte> value, out string result ) {
+        result = Encoding.UTF8.GetString( value );
         return true;
     }
 

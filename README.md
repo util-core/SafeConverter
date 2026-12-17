@@ -56,6 +56,15 @@ SafeConverter 是一个 .Net 高性能类型转换库。
     - [char 文本](#char-文本)
     - [string、byte\[\] 与 object](#stringbyte-与-object)
   - [ByteSpanParser](#bytespanparser)
+    - [清洗规则](#bytespan-清洗规则)
+    - [数字文本](#bytespan-数字文本)
+    - [布尔文本](#bytespan-布尔文本)
+    - [日期时间文本](#bytespan-日期时间文本)
+    - [DateOnly 与 TimeOnly](#bytespan-dateonly-与-timeonly)
+    - [TimeSpan 文本](#bytespan-timespan-文本)
+    - [Guid 文本](#bytespan-guid-文本)
+    - [char 文本](#bytespan-char-文本)
+    - [string、byte\[\] 与 object](#bytespan-stringbyte-与-object)
   - [EnumParser](#enumparser)
     - [源生成器](#源生成器)
     - [描述与元数据](#描述与元数据)
@@ -867,25 +876,31 @@ SafeConvert.TryToBytes( "abc", out byte[] text );             // 61 62 63
 | 方法 | 说明 |
 |---|---|
 | `TryParse<T>( ReadOnlySpan<char> input, out T result )` | 文本转目标类型 |
-| `TryParseObject( ReadOnlySpan<char> value, out object result )` | 推断目标类型 |
+| `TryParse<T>( ReadOnlySpan<char> input, bool isClean, out T result )` | 文本转目标类型,可关闭清洗 |
+| `TryParseObject( ReadOnlySpan<char> value, out object result )` | 文本转 object |
 
 **示例**
 
+string 可隐式转换为 `ReadOnlySpan<char>`,以下两种写法等价,无需显式调用 `AsSpan()`。
+
 ```csharp
-CharSpanParser.TryParse<int>( "  \"1,234\"  ".AsSpan(), out int a );    // true, 1234
-CharSpanParser.TryParseObject( "true".AsSpan(), out object b ); // true, true(bool)
+CharSpanParser.TryParse<int>( "  \"1,234\"  ", out int a );           // true, 1234
+CharSpanParser.TryParse<int>( "  \"1,234\"  ".AsSpan(), out int b );  // 同上,显式写法
+
+CharSpanParser.TryParseObject( "true", out object c );                // true, true(bool)
+CharSpanParser.TryParseObject( "true".AsSpan(), out object d );       // 同上,显式写法
 ```
 
 #### 清洗规则
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
-`SpanCleaner.Clean` 只在首字符或末字符属于可清洗字符时执行:
+`CharSpanParser` 默认先清洗输入,再执行解析。
+
+清洗由 `SpanCleaner.Clean` 完成,只在首字符或末字符属于可清洗字符时执行:
 
 - 去除首尾: 空格、`\t`、`\n`、`\r`、UTF‑8 BOM(`EF BB BF`)或 `U+FEFF`。
 - 去除成对引号: `"`、`'`、`` ` ``;只有首尾引号相同且成对时去除。
-- 顺序: 先 `TrimAll` → `Unquote` → 再 `TrimAll`。
-- 不清除内部空白,不处理 `\f`、`\v` 与其他 Unicode 空白,不做大小写规范化。
 
 ```csharp
 CharSpanParser.TryParse<int>( "  \"42\"  ", out int value ); // true, 42
@@ -896,8 +911,8 @@ CharSpanParser.TryParse<char>( "'A'", out char c );          // true, A
 **说明**
 
 - 引号只在成对时去除;`"42'` 不会被清洗成 `42`。
-- 清洗是文本解析的默认行为;需要保留原始空白时传 `isClean: false`。
-- `ByteSpanParser` 的公开特化方法(如 `TryParseDateTime`)不自动清洗;只有泛型 `TryParse<T>` 会清洗。
+- 需要保留原始空白时传 `isClean: false` 关闭清洗。
+- `TryParse<T>` 默认清洗,`TryParseObject` 不清洗。
 
 
 #### 数字文本
@@ -1200,28 +1215,333 @@ ByteSpanParser.TryParse<char>( new byte[] { 0x80 }, out char c ); // 可能为 U
 | 方法 | 说明 |
 |---|---|
 | `TryParse<T>( ReadOnlySpan<byte> input, out T result )` | 文本转目标类型 |
-| `TryParseBool<T>( ReadOnlySpan<byte> value, out T result )` | 解析 bool |
-| `TryParseDateTime<T>( ReadOnlySpan<byte> value, out T result )` | 解析 DateTime |
-| `TryParseDateTimeOffset<T>( ReadOnlySpan<byte> value, out T result )` | 解析 DateTimeOffset |
-| `TryParseDateOnly<T>( ReadOnlySpan<byte> value, out T result )` | 解析 DateOnly |
-| `TryParseTimeOnly<T>( ReadOnlySpan<byte> value, out T result )` | 解析 TimeOnly |
-| `TryParseGuid<T>( ReadOnlySpan<byte> input, out T result )` | 解析 Guid |
-| `TryParseString<T>( ReadOnlySpan<byte> value, out T result )` | 解析 string |
-| `TryParseObject( ReadOnlySpan<byte> value, out object result )` | 推断目标类型 |
+| `TryParseBool( ReadOnlySpan<byte> value, out bool result )` | 解析 bool |
+| `TryParseDateTime( ReadOnlySpan<byte> value, out DateTime result )` | 解析 DateTime |
+| `TryParseDateTimeOffset( ReadOnlySpan<byte> value, out DateTimeOffset result )` | 解析 DateTimeOffset |
+| `TryParseDateOnly( ReadOnlySpan<byte> value, out DateOnly result )` | 解析 DateOnly |
+| `TryParseTimeOnly( ReadOnlySpan<byte> value, out TimeOnly result )` | 解析 TimeOnly |
+| `TryParseGuid( ReadOnlySpan<byte> input, out Guid result )` | 解析 Guid |
+| `TryParseString( ReadOnlySpan<byte> value, out string result )` | 解析 string |
+| `TryParseObject( ReadOnlySpan<byte> value, out object result )` | 文本转 object |
 
 **示例**
 
 ```csharp
 ByteSpanParser.TryParse<int>( "1,234"u8, out int a );                                          // true, 1234
-ByteSpanParser.TryParseBool<bool>( "yes"u8, out bool b );                                      // true, true
-ByteSpanParser.TryParseDateTime<DateTime>( "2023-01-15"u8, out DateTime c );                   // true
-ByteSpanParser.TryParseDateTimeOffset<DateTimeOffset>( "2023-01-15T12:34:56+08:00"u8, out DateTimeOffset d ); // true
-ByteSpanParser.TryParseDateOnly<DateOnly>( "2023-01-15"u8, out DateOnly e );                   // true
-ByteSpanParser.TryParseTimeOnly<TimeOnly>( "12:30"u8, out TimeOnly f );                        // true
-ByteSpanParser.TryParseGuid<Guid>( "0f8fad5b-d9cb-469f-a165-70867728950e"u8, out Guid g );     // true
-ByteSpanParser.TryParseString<string>( "abc"u8, out string h );                                // true, "abc"
+ByteSpanParser.TryParseBool( "yes"u8, out bool b );                                            // true, true
+ByteSpanParser.TryParseDateTime( "2023-01-15"u8, out DateTime c );                             // true
+ByteSpanParser.TryParseDateTimeOffset( "2023-01-15T12:34:56+08:00"u8, out DateTimeOffset d );   // true
+ByteSpanParser.TryParseDateOnly( "2023-01-15"u8, out DateOnly e );                             // true
+ByteSpanParser.TryParseTimeOnly( "12:30"u8, out TimeOnly f );                                  // true
+ByteSpanParser.TryParseGuid( "0f8fad5b-d9cb-469f-a165-70867728950e"u8, out Guid g );           // true
+ByteSpanParser.TryParseString( "abc"u8, out string h );                                        // true, "abc"
 ByteSpanParser.TryParseObject( "true"u8, out object i );                                       // true, true(bool)
 ```
+
+#### <a id="bytespan-清洗规则"></a>清洗规则
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+`ByteSpanParser` 的泛型 `TryParse<T>` 默认先清洗输入,再执行解析;公开的 `TryParseBool` / `TryParseDateTime` 等特化方法不清洗。
+
+清洗由 `SpanCleaner.Clean` 完成,只在首字节或末字节属于可清洗字节时执行:
+
+- 去除首尾: 空格、`\t`、`\n`、`\r`、UTF‑8 BOM(`EF BB BF`)。
+- 去除成对引号: `"`、`'`、`` ` ``;只有首尾字节相同且成对时去除。
+
+```csharp
+ByteSpanParser.TryParse<int>( "  \"42\"  "u8, out int value ); // true, 42
+ByteSpanParser.TryParse<int>( "\uFEFF42"u8, out int bom );     // true, 42
+ByteSpanParser.TryParse<char>( "'A'"u8, out char c );          // true, A
+```
+
+**说明**
+
+- 引号只在成对时去除;`"42'` 不会被清洗成 `42`。
+- 需要保留原始空白时传 `isClean: false` 关闭清洗。
+- `TryParse<T>` 默认清洗,公开的 `TryParseXxx` 特化方法不清洗。
+
+
+#### <a id="bytespan-数字文本"></a>数字文本
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**整数**
+
+支持的文本形态:
+
+- 可选前导 `+` / `-`。
+- ASCII 数字。
+- 整数部分允许千分位逗号;逗号分组位置不严格校验,`1,2,3` 与 `1,2,3,456` 均可。
+- 最多一个小数点,小数点后的数字在整数目标中直接截断;`1.9 -> 1`,`-1.9 -> -1`,`1. -> 1`。
+- `0x` / `0X` 前缀按十六进制解析;只支持无符号前缀,`-0x10` 不识别。
+- 无符号类型的 `-0` 解析为 `0`,其余负数返回 `false`。
+
+解析顺序:
+
+1. 自研快路径(状态机或 AsciiNumberParser)。
+2. 千分位分组路径。
+3. `0x` 十六进制路径。
+4. BCL `TryParse`。
+5. 唯一小数点截断后的 BCL 解析。
+
+失败与溢出的快路径结果为 `Invalid`/`Overflow` 时直接返回;千分位等不确定形态继续回退 BCL。
+
+```csharp
+ByteSpanParser.TryParse<int>( "1,234.56"u8, out int a );    // true, 1234
+ByteSpanParser.TryParse<int>( "0x10"u8, out int b );        // true, 16
+ByteSpanParser.TryParse<int>( "-12.9"u8, out int c );       // true, -12
+ByteSpanParser.TryParse<int>( "0xFFFFFFFF"u8, out int d );  // true, -1(补码)
+ByteSpanParser.TryParse<int>( "1.2.3"u8, out int e );       // false
+```
+
+**浮点**
+
+- 简单十进制走自研快路径: 可选符号、整数位、小数点、小数位、整数部分千分位。
+- `double` 快路径要求小数位 ≤22 且尾数 ≤`2^53`;`float` 要求小数位 ≤10 且尾数 ≤`2^24`。
+- 纯整数直接转换,不先拼小数。
+- 指数、`NaN`、`Infinity`、超长尾数、多小数点、非法字符回退 BCL `Float | AllowThousands`。
+- `-0` 保留负零。
+
+```csharp
+ByteSpanParser.TryParse<double>( "1,234.5"u8, out double a ); // true, 1234.5
+ByteSpanParser.TryParse<double>( "1.25E+3"u8, out double b ); // true, 1250
+```
+
+**decimal**
+
+- 尾数先累加到 `ulong`,超过 `10^18` 后升级到 `UInt128`,上限 `2^96-1`。
+- 小数位 ≤28;尾数溢出且已有小数位时回退 BCL,可能被舍入救回。
+- 纯整数超上限、重复小数点、逗号位置非法、非法字符直接失败。
+- 不支持指数,`1e5` 返回 `false`。
+- 保留输入 scale,`0.0000` 的 scale 为 4。
+
+```csharp
+ByteSpanParser.TryParse<decimal>( "0.0000"u8, out decimal a ); // true, 0.0000
+ByteSpanParser.TryParse<decimal>( "1.2300"u8, out decimal b ); // true, 1.2300
+ByteSpanParser.TryParse<decimal>( "1e5"u8, out decimal c );     // false
+```
+
+
+#### <a id="bytespan-布尔文本"></a>布尔文本
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+接受以下文本,大小写不敏感:
+
+| 文本 | 结果 |
+|---|---|
+| `1`、`yes`、`true` | `true` |
+| `0`、`no`、`false` | `false` |
+
+- 长度必须精确匹配;`01`、`on`、`off`、`t`、`y`、`2` 均返回 `false`。
+- 没有数字回退;`"1.0"` 返回 `false`。
+- `TryParseBool` 不清洗输入;带首尾空白或引号的字节需用泛型 `TryParse<T>`。
+
+```csharp
+ByteSpanParser.TryParseBool( "YES"u8, out bool a );  // true, true
+ByteSpanParser.TryParseBool( "2"u8, out bool b );    // false, false
+ByteSpanParser.TryParse<bool>( "'0'"u8, out bool c );      // true, false
+```
+
+
+#### <a id="bytespan-日期时间文本"></a>日期时间文本
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**DateTime**
+
+解析顺序:
+
+1. Unix 时间戳: 长度 ≥10 的纯数字,10 位按秒,11‑13 位按毫秒。
+2. 紧凑格式: 8 位 `yyyyMMdd`,14 位 `yyyyMMddHHmmss`。
+3. ISO 19 位: `yyyy-MM-dd HH:mm:ss`、`yyyy-MM-ddTHH:mm:ss`、`yyyy/MM/dd HH:mm:ss` 等。
+4. 纯日期 10 位: `yyyy-MM-dd`、`yyyy/MM/dd`。
+5. BCL `DateTime.TryParse( InvariantCulture, AllowWhiteSpaces )`。
+6. 紧凑格式再尝试 `TryParseExact`。
+
+- 结构完全匹配但分量非法(如 `2023-99-99`)直接返回 `false`,不再回退 BCL。
+- 成功结果经 `TimeConvert.Normalize` 归一化。
+- 10 位纯数字优先按 Unix 秒解释,`2024010112` 不是紧凑日期。
+
+```csharp
+ByteSpanParser.TryParseDateTime( "2023-01-15 12:34:56"u8, out DateTime a );
+ByteSpanParser.TryParseDateTime( "20230115123456"u8, out DateTime b );
+ByteSpanParser.TryParseDateTime( "1673757296"u8, out DateTime c ); // Unix 秒
+```
+
+**DateTimeOffset**
+
+解析顺序:
+
+1. Unix 时间戳。
+2. 紧凑 8/14 位,按本地时区解释。
+3. 带偏移 ISO: 19 位日期时间 + `Z`/`z`(20 位)或 `±HH:mm`(25 位)。
+4. 无偏移 ISO 19 位,按本地时区解释。
+5. 纯日期 10 位。
+6. BCL `DateTimeOffset.TryParse`。
+
+- 偏移上限 `±14:00`,`+14:01`、`+15:00`、`+08:60` 直接失败。
+- 结构匹配但分量/偏移非法时直接返回 `false`。
+- 默认把结果归一化到本地时区;`TimeConvert.IsUseUtc = true` 时统一为 UTC。
+- BCL 回退上限为 256 字节。
+
+```csharp
+ByteSpanParser.TryParseDateTimeOffset( "2023-01-15T12:34:56+08:00"u8, out DateTimeOffset a );
+ByteSpanParser.TryParseDateTimeOffset( "2023-01-15T12:34:56Z"u8, out DateTimeOffset b );
+```
+
+```text
+a = 2023-01-15 12:34:56 +08:00
+b = 2023-01-15 20:34:56 +08:00   // 默认本地时区为 GMT+8
+```
+
+
+#### <a id="bytespan-dateonly-与-timeonly"></a>DateOnly 与 TimeOnly
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**DateOnly**
+
+- 8/14 位紧凑格式: 14 位同时校验时间分量,只取日期部分。
+- 10 位 ISO 日期: `yyyy-MM-dd`、`yyyy/MM/dd`。
+- 19 位 `yyyy-MM-ddTHH:mm:ss` / `t` 分隔: 只取日期部分。
+- 19 位空格分隔的日期时间与 BCL 一致返回 `false`。
+- 结构匹配但分量非法时直接返回 `false`。
+- 其他格式回退 BCL `DateOnly.TryParse`。
+
+```csharp
+ByteSpanParser.TryParseDateOnly( "2023-01-15"u8, out DateOnly a );
+ByteSpanParser.TryParseDateOnly( "20230115"u8, out DateOnly b );
+ByteSpanParser.TryParseDateOnly( "2023-01-15T12:34:56"u8, out DateOnly c );
+```
+
+**TimeOnly**
+
+- 19 位 ISO 日期时间: 取时间部分。
+- `H:mm`、`H:mm:ss`、`H:mm:ss.f...`: 1‑2 位时分秒,1‑7 位小数秒。
+- 8 位及以上小数秒回退 BCL,由其完成四舍五入。
+- `12:34.` 接受为 0 小数秒;`12:30.5`(无秒)回退 BCL。
+- 分量越界(如 `24:00:00`)直接返回 `false`。
+- AM/PM 与其他格式回退 BCL `TimeOnly.TryParse`。
+
+```csharp
+ByteSpanParser.TryParseTimeOnly( "12:30"u8, out TimeOnly a );
+ByteSpanParser.TryParseTimeOnly( "12:34:56.123"u8, out TimeOnly b );
+ByteSpanParser.TryParseTimeOnly( "2023-01-15T12:34:56"u8, out TimeOnly c );
+```
+
+
+#### <a id="bytespan-timespan-文本"></a>TimeSpan 文本
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+Duration 语法:
+
+- 单位: `d`、`h`、`m`、`s`、`ms`,大小写不敏感。
+- 每个分量: `数字[.数字]单位`,数字部分只允许 ASCII 数字与最多一个小数点。
+- 可多分量拼接: `1h30m`、`1d2h3m4s`。
+- 分量之间、数字与单位之间允许空白。
+- 可选全局 `+` / `-`,只能出现在最开头。
+- 小数分量按 `double` 语义换算并检查溢出。
+- 整数分量乘积不超过 `2^52` 时精确乘 tick,超过后回退 `double` 语义。
+- 分量总和超过 `long.MaxValue` 返回 `false`。
+
+解析失败后回退 BCL `TimeSpan.TryParse( InvariantCulture )`,因此:
+
+- `"10"` 按 BCL 语义为 10 天。
+- `"01:30:00"`、`"1:30"` 按 BCL 标准格式解析。
+- `"not-a-duration"` 返回 `false`。
+
+转码/标准回退上限为 4096 字节;全 ASCII 且无小数点的整数时长走字节直解,不受该上限影响。
+
+```csharp
+ByteSpanParser.TryParse<TimeSpan>( "1h30m"u8, out TimeSpan a );      // true, 01:30:00
+ByteSpanParser.TryParse<TimeSpan>( "1.5h"u8, out TimeSpan b );       // true, 01:30:00
+ByteSpanParser.TryParse<TimeSpan>( "-1h30m10s"u8, out TimeSpan c );  // true, -01:30:10
+ByteSpanParser.TryParse<TimeSpan>( "1:30"u8, out TimeSpan d );       // true, 01:30:00
+ByteSpanParser.TryParse<TimeSpan>( "1,5h"u8, out TimeSpan e );       // false(逗号不是小数点)
+```
+
+
+#### <a id="bytespan-guid-文本"></a>Guid 文本
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+支持 BCL 的 `N`、`D`、`B`、`P`、`X` 格式,以及 `0x` + 32 位十六进制前缀形式。
+
+- UTF‑8 标准格式走 `Utf8Parser` 或 `Guid.TryParse(ReadOnlySpan<byte>)`,零分配。
+- `0x` 前缀按 32 位 `N` 格式解析。
+- 其他格式回退字符解析,回退前有 256 字节上限。
+
+```csharp
+ByteSpanParser.TryParseGuid( "0f8fad5b-d9cb-469f-a165-70867728950e"u8, out Guid a );
+ByteSpanParser.TryParseGuid( "0f8fad5bd9cb469fa16570867728950e"u8, out Guid b );
+ByteSpanParser.TryParseGuid( "0x0f8fad5bd9cb469fa16570867728950e"u8, out Guid c );
+```
+
+
+#### <a id="bytespan-char-文本"></a>char 文本
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+- 单字节 ASCII 直接转换。
+- 2 字节(`C2`‑`DF`)与 3 字节(`E0`‑`EF`)合法序列手写解码。
+- 4 字节及以上直接返回 `false`,非 BMP 字符无法解析为 `char`。
+- 非法、截断与过长编码回退 `Encoding.UTF8.GetChars`,保留 U+FFFD 替换语义;若解码结果恰好 1 个字符则成功。
+- 这意味着某些非法字节可能成功返回 U+FFFD,而不是失败。
+
+```csharp
+ByteSpanParser.TryParse<char>( "A"u8, out char a );                    // A
+ByteSpanParser.TryParse<char>( "中"u8, out char b );                   // 中
+ByteSpanParser.TryParse<char>( new byte[] { 0x80 }, out char c );      // 可能为 U+FFFD
+```
+
+
+#### <a id="bytespan-stringbyte-与-object"></a>string、byte\[\] 与 object
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**string 目标**
+
+- 按 UTF‑8 解码,非法序列替换为 U+FFFD。
+- 泛型 `TryParse<T>` 对空输入返回 `false`;直接调用 `TryParseString` 对空字节返回 `string.Empty`。
+
+**byte[] 目标**
+
+- 原样复制输入字节。
+- 不是十六进制解析;`"0AFF"u8` 得到 ASCII 字节 `30 41 46 46`。
+- 十六进制请使用 `BufferConvert.ToBytesFromHex` / `TryToBytesFromHex` / `ToBytesAuto`。
+
+**object 推断**
+
+`ByteSpanParser.TryParse<object>` / `TryParseObject` 的推断顺序:
+
+1. 空输入 → `string.Empty`(仅直接调用 `TryParseObject`)。
+2. `1`/`0`/`yes`/`no`/`true`/`false` → `bool`。
+3. 数字形状 → `int` → `long` → `ulong` → `double`。
+4. `NaN` / `Infinity` → `double`。
+5. Guid 形状 → `Guid`。
+6. 不含 ASCII 数字的文本 → `string`。
+7. Duration 形状(`d/h/m/s`) → `TimeSpan`。
+8. `DateTime`。
+9. `DateTimeOffset`。
+10. 含 `:` 的时长形状 → `TimeSpan`。
+11. 回退 `string`。
+
+由此产生的结果:
+
+- `"1"` 推断为 `bool`,不是 `int`。
+- `"1.5"` 推断为 `double`。
+- 永远不会推断出 `decimal` 或 `float`。
+- `"123456789012345678901"` 超出 `ulong`,推断为 `double` 并损失精度。
+- `"10:30"` 通常先被 `DateTime` 解析为当天时间,不是 `TimeSpan`。
+- `"0xFFFFFFFF"` 推断为 `int -1`。
+
+```csharp
+ByteSpanParser.TryParseObject( "true"u8, out object c ); // true, true(bool)
+```
+
 
 ### EnumParser
 

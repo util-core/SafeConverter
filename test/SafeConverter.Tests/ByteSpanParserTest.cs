@@ -2259,5 +2259,74 @@ public class ByteSpanParserTest {
         Assert.Equal( "   ", whitespace );
     }
 
+    /// <summary>
+    /// 测试公开特化入口采用强类型签名
+    /// </summary>
+    [Fact]
+    public void TestSpecializedEntry_TypedSignatures() {
+        Assert.True( ByteSpanParser.TryParseBool( "true"u8, out bool boolValue ) && boolValue );
+        Assert.False( ByteSpanParser.TryParseBool( "maybe"u8, out bool boolDefault ) );
+        Assert.False( boolDefault );
+
+        Assert.True( ByteSpanParser.TryParseDateTime( "2023-01-15"u8, out DateTime dateTime ) );
+        Assert.Equal( new DateTime( 2023, 1, 15 ), dateTime.Date );
+        Assert.False( ByteSpanParser.TryParseDateTime( "bad"u8, out DateTime dateDefault ) );
+        Assert.Equal( default, dateDefault );
+
+        Assert.True( ByteSpanParser.TryParseDateTimeOffset( "2023-01-15T12:34:56+08:00"u8, out DateTimeOffset offset ) );
+        Assert.Equal( 2023, offset.Year );
+
+        Assert.True( ByteSpanParser.TryParseDateOnly( "2023-01-15"u8, out DateOnly dateOnly ) );
+        Assert.Equal( new DateOnly( 2023, 1, 15 ), dateOnly );
+
+        Assert.True( ByteSpanParser.TryParseTimeOnly( "12:34:56"u8, out TimeOnly timeOnly ) );
+        Assert.Equal( new TimeOnly( 12, 34, 56 ), timeOnly );
+
+        Assert.True( ByteSpanParser.TryParseGuid( "0f8fad5b-d9cb-469f-a165-70867728950e"u8, out Guid guid ) );
+        Assert.Equal( Guid.Parse( "0f8fad5b-d9cb-469f-a165-70867728950e" ), guid );
+        Assert.False( ByteSpanParser.TryParseGuid( "bad"u8, out Guid guidDefault ) );
+        Assert.Equal( default, guidDefault );
+
+        Assert.True( ByteSpanParser.TryParseString( ReadOnlySpan<byte>.Empty, out string empty ) );
+        Assert.Equal( string.Empty, empty );
+        Assert.True( ByteSpanParser.TryParseString( "abc"u8, out string text ) );
+        Assert.Equal( "abc", text );
+    }
+
+    /// <summary>
+    /// 测试公开特化入口均为非泛型强类型方法
+    /// </summary>
+    [Fact]
+    public void TestSpecializedEntry_NonGenericSignatures() {
+        AssertNonGenericMethod( nameof( ByteSpanParser.TryParseBool ), typeof( bool ) );
+        AssertNonGenericMethod( nameof( ByteSpanParser.TryParseDateTime ), typeof( DateTime ) );
+        AssertNonGenericMethod( nameof( ByteSpanParser.TryParseDateTimeOffset ), typeof( DateTimeOffset ) );
+        AssertNonGenericMethod( nameof( ByteSpanParser.TryParseDateOnly ), typeof( DateOnly ) );
+        AssertNonGenericMethod( nameof( ByteSpanParser.TryParseTimeOnly ), typeof( TimeOnly ) );
+        AssertNonGenericMethod( nameof( ByteSpanParser.TryParseGuid ), typeof( Guid ) );
+        AssertNonGenericMethod( nameof( ByteSpanParser.TryParseString ), typeof( string ) );
+    }
+
+    private static void AssertNonGenericMethod( string name, Type resultType ) {
+        var method = typeof( ByteSpanParser ).GetMethod(
+            name,
+            System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static,
+            null,
+            [ typeof( ReadOnlySpan<byte> ), resultType.MakeByRefType() ],
+            null );
+        Assert.NotNull( method );
+        Assert.False( method.IsGenericMethod );
+    }
+
+    /// <summary>
+    /// 测试可空目标经泛型 TryParse 分派仍可用
+    /// </summary>
+    [Fact]
+    public void TestSpecializedEntry_NullableViaGenericDispatch() {
+        Assert.True( ByteSpanParser.TryParse<bool?>( "true"u8, out bool? boolValue ) && boolValue == true );
+        Assert.True( ByteSpanParser.TryParse<DateTime?>( "2023-01-15"u8, out DateTime? dateTime ) && dateTime.HasValue );
+        Assert.True( ByteSpanParser.TryParse<Guid?>( "0f8fad5b-d9cb-469f-a165-70867728950e"u8, out Guid? guid ) && guid.HasValue );
+    }
+
     #endregion
 }

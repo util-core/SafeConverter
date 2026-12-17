@@ -286,11 +286,14 @@ public class DateTimeOffsetParserTest {
     #region TryParseDateTimeOffset
 
     /// <summary>
-    /// 测试拒绝非 DateTimeOffset 泛型目标
+    /// 测试强类型 DateTimeOffset 直接入口
     /// </summary>
     [Fact]
-    public void TestTryParseDateTimeOffset_InvalidTarget() {
-        Assert.False( ByteSpanParser.TryParseDateTimeOffset<int>( "2023-01-15"u8, out _ ) );
+    public void TestTryParseDateTimeOffset_Direct() {
+        Assert.True( ByteSpanParser.TryParseDateTimeOffset( "2023-01-15T12:34:56+08:00"u8, out DateTimeOffset result ) );
+        Assert.Equal( 2023, result.Year );
+        Assert.False( ByteSpanParser.TryParseDateTimeOffset( "bad"u8, out DateTimeOffset invalid ) );
+        Assert.Equal( default, invalid );
     }
 
     #endregion

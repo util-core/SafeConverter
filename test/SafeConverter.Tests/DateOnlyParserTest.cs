@@ -260,11 +260,14 @@ public class DateOnlyParserTest {
     #region TryParseDateOnly
 
     /// <summary>
-    /// 测试拒绝非 DateOnly 泛型目标
+    /// 测试强类型 DateOnly 直接入口
     /// </summary>
     [Fact]
-    public void TestTryParseDateOnly_InvalidTarget() {
-        Assert.False( ByteSpanParser.TryParseDateOnly<int>( "2023-01-15"u8, out _ ) );
+    public void TestTryParseDateOnly_Direct() {
+        Assert.True( ByteSpanParser.TryParseDateOnly( "2023-01-15"u8, out DateOnly result ) );
+        Assert.Equal( new DateOnly( 2023, 1, 15 ), result );
+        Assert.False( ByteSpanParser.TryParseDateOnly( "bad"u8, out DateOnly invalid ) );
+        Assert.Equal( default, invalid );
     }
 
     #endregion

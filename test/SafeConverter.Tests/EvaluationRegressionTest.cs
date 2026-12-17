@@ -122,18 +122,13 @@ public class EvaluationRegressionTest {
     }
 
     /// <summary>
-    /// P1:ByteSpanParser 公开泛型方法在错误类型参数下返回 false,不抛异常
+    /// P1:ByteSpanParser 泛型入口不支持的类型返回 false,不抛异常
     /// </summary>
     [Fact]
-    public void P1_ByteSpanParser_WrongGenericArgument_ReturnsFalse() {
+    public void P1_ByteSpanParser_UnsupportedGenericType_ReturnsFalse() {
         ReadOnlySpan<byte> input = "1"u8;
-        Assert.False( ByteSpanParser.TryParseBool<int>( input, out _ ) );
-        Assert.False( ByteSpanParser.TryParseString<int>( input, out _ ) );
-        Assert.False( ByteSpanParser.TryParseDateTime<int>( input, out _ ) );
-        Assert.False( ByteSpanParser.TryParseGuid<int>( input, out _ ) );
-        Assert.False( ByteSpanParser.TryParseDateTimeOffset<int>( input, out _ ) );
-        Assert.False( ByteSpanParser.TryParseDateOnly<int>( input, out _ ) );
-        Assert.False( ByteSpanParser.TryParseTimeOnly<int>( input, out _ ) );
+        Assert.False( ByteSpanParser.TryParse<int[]>( input, out _ ) );
+        Assert.False( ByteSpanParser.TryParse<Version>( input, out _ ) );
     }
 
     /// <summary>

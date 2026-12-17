@@ -290,11 +290,14 @@ public class TimeOnlyParserTest {
     #region TryParseTimeOnly
 
     /// <summary>
-    /// 测试拒绝非 TimeOnly 泛型目标
+    /// 测试强类型 TimeOnly 直接入口
     /// </summary>
     [Fact]
-    public void TestTryParseTimeOnly_InvalidTarget() {
-        Assert.False( ByteSpanParser.TryParseTimeOnly<int>( "12:34:56"u8, out _ ) );
+    public void TestTryParseTimeOnly_Direct() {
+        Assert.True( ByteSpanParser.TryParseTimeOnly( "12:34:56"u8, out TimeOnly result ) );
+        Assert.Equal( new TimeOnly( 12, 34, 56 ), result );
+        Assert.False( ByteSpanParser.TryParseTimeOnly( "bad"u8, out TimeOnly invalid ) );
+        Assert.Equal( default, invalid );
     }
 
     #endregion

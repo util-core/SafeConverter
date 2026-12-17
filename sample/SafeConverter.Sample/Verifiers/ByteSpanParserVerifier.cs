@@ -41,10 +41,9 @@ public static class ByteSpanParserVerifier {
     /// 演示布尔文本解析
     /// </summary>
     private static void VerifyBool() {
-        Require( ByteSpanParser.TryParseBool<bool>( "yes"u8, out bool yes ) && yes, "TryParseBool yes" );
-        Require( ByteSpanParser.TryParseBool<bool>( "0"u8, out bool zero ) && zero == false, "TryParseBool 0" );
-        Require( ByteSpanParser.TryParseBool<bool?>( "true"u8, out bool? nullable ) && nullable == true, "TryParseBool 可空目标" );
-        Require( ByteSpanParser.TryParseBool<int>( "1"u8, out _ ) == false, "TryParseBool 非布尔目标" );
+        Require( ByteSpanParser.TryParseBool( "yes"u8, out bool yes ) && yes, "TryParseBool yes" );
+        Require( ByteSpanParser.TryParseBool( "0"u8, out bool zero ) && zero == false, "TryParseBool 0" );
+        Require( ByteSpanParser.TryParse<bool?>( "true"u8, out bool? nullable ) && nullable == true, "TryParse 可空 bool 目标" );
     }
 
     #endregion
@@ -58,12 +57,12 @@ public static class ByteSpanParserVerifier {
         bool useUtc = TimeConvert.IsUseUtc;
         TimeConvert.IsUseUtc = false;
         try {
-            Require( ByteSpanParser.TryParseDateTime<DateTime>( "2023-01-15T12:34:56"u8, out DateTime dateTime )
+            Require( ByteSpanParser.TryParseDateTime( "2023-01-15T12:34:56"u8, out DateTime dateTime )
                 && dateTime.Year == 2023 && dateTime.Month == 1 && dateTime.Day == 15, "TryParseDateTime" );
-            Require( ByteSpanParser.TryParseDateTimeOffset<DateTimeOffset>( "2023-01-15T12:34:56+08:00"u8, out DateTimeOffset offset )
+            Require( ByteSpanParser.TryParseDateTimeOffset( "2023-01-15T12:34:56+08:00"u8, out DateTimeOffset offset )
                 && offset.UtcDateTime == new DateTime( 2023, 1, 15, 4, 34, 56, DateTimeKind.Utc ), "TryParseDateTimeOffset" );
-            Require( ByteSpanParser.TryParseDateOnly<DateOnly>( "2023-01-15"u8, out DateOnly dateOnly ) && dateOnly == new DateOnly( 2023, 1, 15 ), "TryParseDateOnly" );
-            Require( ByteSpanParser.TryParseTimeOnly<TimeOnly>( "12:34:56"u8, out TimeOnly timeOnly ) && timeOnly == new TimeOnly( 12, 34, 56 ), "TryParseTimeOnly" );
+            Require( ByteSpanParser.TryParseDateOnly( "2023-01-15"u8, out DateOnly dateOnly ) && dateOnly == new DateOnly( 2023, 1, 15 ), "TryParseDateOnly" );
+            Require( ByteSpanParser.TryParseTimeOnly( "12:34:56"u8, out TimeOnly timeOnly ) && timeOnly == new TimeOnly( 12, 34, 56 ), "TryParseTimeOnly" );
         }
         finally {
             TimeConvert.IsUseUtc = useUtc;
@@ -79,8 +78,8 @@ public static class ByteSpanParserVerifier {
     /// </summary>
     private static void VerifyText() {
         Guid expected = Guid.Parse( "0f8fad5b-d9cb-469f-a165-70867728950e" );
-        Require( ByteSpanParser.TryParseGuid<Guid>( "0f8fad5b-d9cb-469f-a165-70867728950e"u8, out Guid guid ) && guid == expected, "TryParseGuid" );
-        Require( ByteSpanParser.TryParseString<string>( "hello"u8, out string text ) && text == "hello", "TryParseString" );
+        Require( ByteSpanParser.TryParseGuid( "0f8fad5b-d9cb-469f-a165-70867728950e"u8, out Guid guid ) && guid == expected, "TryParseGuid" );
+        Require( ByteSpanParser.TryParseString( "hello"u8, out string text ) && text == "hello", "TryParseString" );
         Require( ByteSpanParser.TryParseObject( "42"u8, out object number ) && number is int value && value == 42, "TryParseObject 数值" );
         Require( ByteSpanParser.TryParseObject( "hello"u8, out object word ) && word is string and "hello", "TryParseObject 文本" );
     }

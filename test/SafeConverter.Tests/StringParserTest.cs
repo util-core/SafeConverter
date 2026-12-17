@@ -142,7 +142,7 @@ public class StringParserTest {
         Assert.Equal( inner, innerByte );
 
         byte[] bomPrefixed = [ 0xEF, 0xBB, 0xBF, (byte)'a' ];
-        Assert.True( ByteSpanParser.TryParseString<string>( bomPrefixed, out string direct ) );
+        Assert.True( ByteSpanParser.TryParseString( bomPrefixed, out string direct ) );
         Assert.Equal( "\uFEFFa", direct );
         Assert.True( ByteSpanParser.TryParse<string>( bomPrefixed, out string cleaned ) );
         Assert.Equal( "a", cleaned );
@@ -251,19 +251,14 @@ public class StringParserTest {
     #region TryParseString
 
     /// <summary>
-    /// 测试直接入口的空输入与类型守卫
+    /// 测试直接入口的空输入与常规解析
     /// </summary>
     [Fact]
     public void TestTryParseString_Direct() {
-        Assert.True( ByteSpanParser.TryParseString<string>( ReadOnlySpan<byte>.Empty, out string empty ) );
+        Assert.True( ByteSpanParser.TryParseString( ReadOnlySpan<byte>.Empty, out string empty ) );
         Assert.Equal( string.Empty, empty );
-        Assert.True( ByteSpanParser.TryParseString<string>( "abc"u8, out string value ) );
+        Assert.True( ByteSpanParser.TryParseString( "abc"u8, out string value ) );
         Assert.Equal( "abc", value );
-        Assert.False( ByteSpanParser.TryParseString<int>( "1"u8, out _ ) );
-        Assert.False( ByteSpanParser.TryParseString<int?>( "1"u8, out _ ) );
-        Assert.False( ByteSpanParser.TryParseString<object>( "1"u8, out _ ) );
-        Assert.False( ByteSpanParser.TryParseString<byte[]>( "1"u8, out _ ) );
-        Assert.False( ByteSpanParser.TryParseString<Guid>( "1"u8, out _ ) );
     }
 
     /// <summary>
@@ -276,7 +271,7 @@ public class StringParserTest {
             byte[] bytes = new byte[random.Next( 1, 512 )];
             random.NextBytes( bytes );
             string expected = Encoding.UTF8.GetString( bytes );
-            Assert.True( ByteSpanParser.TryParseString<string>( bytes, out string actual ) );
+            Assert.True( ByteSpanParser.TryParseString( bytes, out string actual ) );
             Assert.Equal( expected, actual );
         }
     }
