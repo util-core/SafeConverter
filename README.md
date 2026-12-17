@@ -1591,7 +1591,12 @@ ByteSpanParser.TryParseObject( "true"u8, out object c ); // true, true(bool)
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
-功能: 将文本、数值和装箱对象解析为枚举值,并支持判断枚举值是否已定义、读取枚举数值与描述、获取全部成员信息。
+枚举解析器
+
+- 将文本、数值和装箱对象解析为枚举值
+- 判断枚举值是否已定义
+- 读取枚举数值与描述
+- 获取全部成员信息。
 
 **API**
 
