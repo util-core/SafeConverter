@@ -4238,11 +4238,11 @@ public static partial class SafeConvert {
             return TryToDateTimeOffset( GenericTypeConverter.ToString( input ), out result );
         }
         if( typeof( T ) == typeof( DateTimeOffset ) ) {
-            result = GenericTypeConverter.ToDateTimeOffset( input );
+            result = TimeConvert.Normalize( GenericTypeConverter.ToDateTimeOffset( input ) );
             return true;
         }
         if( typeof( T ) == typeof( DateTimeOffset? ) ) {
-            result = GenericTypeConverter.ToNullableDateTimeOffset( input ).GetValueOrDefault();
+            result = TimeConvert.Normalize( GenericTypeConverter.ToNullableDateTimeOffset( input ).GetValueOrDefault() );
             return true;
         }
         if( typeof( T ) == typeof( DateTime ) ) {
@@ -4270,7 +4270,7 @@ public static partial class SafeConvert {
         if( input == null )
             return false;
         if( input is DateTimeOffset offset )
-            return TryAssignValue( (DateTimeOffset?)(offset), out result );
+            return TryAssignValue( (DateTimeOffset?)(TimeConvert.Normalize( offset )), out result );
         if( input is DateTime dateTime )
             return TryCreateDateTimeOffset( dateTime, out result );
         if( input is DateOnly dateOnly )
@@ -4286,15 +4286,17 @@ public static partial class SafeConvert {
     private static bool TryCreateDateTimeOffset( DateTime dateTime, out DateTimeOffset result ) {
         result = default;
         bool unspecifiedIsUtc = dateTime.Kind == DateTimeKind.Unspecified && TimeConvert.UnspecifiedIsUtc;
+        TimeSpan offset;
         if( dateTime.Kind == DateTimeKind.Utc || unspecifiedIsUtc ) {
-            result = new DateTimeOffset( dateTime.Ticks, TimeSpan.Zero );
-            return true;
+            offset = TimeSpan.Zero;
         }
-        TimeSpan offset = TimeZoneInfo.Local.GetUtcOffset( dateTime );
-        long utcTicks = dateTime.Ticks - offset.Ticks;
-        if( utcTicks < DateTime.MinValue.Ticks || utcTicks > DateTime.MaxValue.Ticks )
-            return false;
-        result = new DateTimeOffset( dateTime.Ticks, offset );
+        else {
+            offset = TimeZoneInfo.Local.GetUtcOffset( dateTime );
+            long utcTicks = dateTime.Ticks - offset.Ticks;
+            if( utcTicks < DateTime.MinValue.Ticks || utcTicks > DateTime.MaxValue.Ticks )
+                return false;
+        }
+        result = TimeConvert.Normalize( new DateTimeOffset( dateTime.Ticks, offset ) );
         return true;
     }
 

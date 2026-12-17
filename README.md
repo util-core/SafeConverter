@@ -838,10 +838,15 @@ public static bool TryToDateTimeOffset( string input, out DateTimeOffset result 
 
 ```csharp
 var value = new DateTimeOffset( 2023, 1, 15, 12, 0, 0, TimeSpan.Zero );
-SafeConvert.TryToDateTimeOffset( value, out DateTimeOffset a );                        // true, 原值
+SafeConvert.TryToDateTimeOffset( value, out DateTimeOffset a );                        // true, 按全局开关归一化偏移,默认本地时区
 SafeConvert.TryToDateTimeOffset( "2023-01-15T12:34:56+08:00", out DateTimeOffset b );  // true, 带偏移 ISO
 SafeConvert.TryToDateTimeOffset( "2023-01-15T12:34:56Z", out DateTimeOffset c );       // true, Z 后缀
 ```
+
+**说明**
+
+- 所有输入形态(含已有 `DateTimeOffset` 对象)都会按 `TimeConvert.IsUseUtc` 归一化输出偏移: 为 `true` 时偏移 `+00:00`,否则为本地时区偏移,绝对时刻保持不变。
+- 传入 `DateTime`/`DateOnly` 时先按 `Kind` 与 `TimeConvert.UnspecifiedIsUtc` 解释为指定或无时区时间,再归一化输出;本地时区换算越界返回 `false`,不抛异常。
 
 #### TryToDateOnly
 
@@ -2779,7 +2784,7 @@ TimeConvert.UnspecifiedIsUtc = true; // 无时区数据一律当 UTC,不做时�
 - 默认 `false`,即未指定时区的日期按本地时间解释。
 - 适用于「存储与传输一律 UTC」的系统: 无时区数据本就是 UTC,不应再换算。
 - 同时作用于 `DateTime` 与 `DateTimeOffset` 的文本解析,快路径与 BCL 回退形态(如小数秒、非 ISO 格式)一视同仁;带显式偏移的文本(如 `2023-01-15T12:34:56+08:00`)不受影响。
-- `SafeConvert.TryToDateTimeOffset` 传入 `DateTime` / `DateOnly` 时同样跟随该开关;`Kind` 为 `Utc` / `Local` 的值不受影响。
+- `SafeConvert.TryToDateTimeOffset` 传入 `DateTime` / `DateOnly` 时同样跟随该开关;`Kind` 为 `Utc` / `Local` 的值不受影响,所有输入形态的输出偏移统一按 `IsUseUtc` 归一化。
 - 传入 `TimeConvertOptions` 时整体覆盖全局值,未设置的字段按 `false` 处理。
 
 #### <a id="timeconvert-normalize"></a>Normalize
@@ -3319,7 +3324,7 @@ DateTime value = TimeConvert.GetTimeFromUnixTimeSeconds( 1673757296 );
 - `SafeConvert.TryToDouble("NaN")` / `TryToSingle("NaN")` 返回 `false`,因为舍入层把非有限值视为不可转换;需要保留 `NaN`/`Infinity` 时直接使用 `CharSpanParser.TryParse<double>` / `TryParse<float>`。
 - `TryParse<object>` 的推断顺序固定: `"1"` 是 `bool`,`"1.5"` 是 `double`,`"10:30"` 通常是 `DateTime`;需要特定类型时请使用具体目标入口。
 - `SafeConvert.TryToDateTime( long )` 先按 Unix 时间戳判断,失败后按 ticks 解释;`0` 会得到 `DateTime.MinValue`。
-- `SafeConvert.TryToDateTimeOffset` 接收 `DateTime`/`DateOnly` 时按本地时区换算,换算结果超出 `DateTimeOffset` 可表示范围时返回 `false`,不抛异常。
+- `SafeConvert.TryToDateTimeOffset` 接收 `DateTime`/`DateOnly` 时按本地时区换算,换算结果超出 `DateTimeOffset` 可表示范围时返回 `false`,不抛异常;所有输入形态的输出偏移统一按 `TimeConvert.IsUseUtc` 归一化。
 - `DateTimeOffset` 默认归一化到本地时区;需要 UTC 时在启动阶段设置 `TimeConvert.IsUseUtc = true`。
 - `ByteSpanParser` 的 BCL 回退有长度上限: 日期时间/Guid 为 256 字节,`TimeSpan` 为 4096 字节;超长输入直接返回 `false`。
 - `char` 的 UTF‑8 字节入口不支持 4 字节序列,非 BMP 字符无法解析;非法 UTF‑8 可能返回 U+FFFD 而不是失败。
