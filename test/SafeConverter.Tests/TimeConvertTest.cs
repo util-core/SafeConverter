@@ -31,12 +31,17 @@ public class TimeConvertTest {
     }
 
     /// <summary>
-    /// 测试标准化日期 - 最小值未指定类型保持不变
+    /// 测试标准化日期 - 最小值未指定类型按目标时区归一化
     /// </summary>
     [Fact]
-    public void TestNormalize_MinValueKeepsUnspecifiedKind() {
-        DateTime result = TimeConvert.Normalize( DateTime.MinValue, new TimeConvertOptions { IsUseUtc = true } );
-        Assert.Equal( DateTimeKind.Unspecified, result.Kind );
+    public void TestNormalize_MinValueNormalizesUnspecifiedKind() {
+        DateTime expectedUtc = DateTime.SpecifyKind( DateTime.MinValue, DateTimeKind.Local ).ToUniversalTime();
+        DateTime utcResult = TimeConvert.Normalize( DateTime.MinValue, new TimeConvertOptions { IsUseUtc = true } );
+        Assert.Equal( DateTimeKind.Utc, utcResult.Kind );
+        Assert.Equal( expectedUtc.Ticks, utcResult.Ticks );
+        DateTime localResult = TimeConvert.Normalize( DateTime.MinValue, new TimeConvertOptions { IsUseUtc = false } );
+        Assert.Equal( DateTimeKind.Local, localResult.Kind );
+        Assert.Equal( DateTime.MinValue.Ticks, localResult.Ticks );
     }
 
     /// <summary>

@@ -134,7 +134,7 @@ public class SafeConvertNullableInputTest {
         Assert.True( SafeConvert.TryToDateOnly<DateTime?>( (DateTime?)dateTime, out DateOnly fromDateTime ) );
         Assert.Equal( dateOnly, fromDateTime );
         Assert.True( SafeConvert.TryToDateOnly<DateTimeOffset?>( (DateTimeOffset?)offset, out DateOnly fromOffset ) );
-        Assert.Equal( dateOnly, fromOffset );
+        Assert.Equal( DateOnly.FromDateTime( offset.ToLocalTime().DateTime ), fromOffset );
         Assert.True( SafeConvert.TryToDateOnly<DateOnly?>( (DateOnly?)dateOnly, out DateOnly fromDateOnly ) );
         Assert.Equal( dateOnly, fromDateOnly );
 
@@ -159,7 +159,7 @@ public class SafeConvertNullableInputTest {
         Assert.True( SafeConvert.TryToTimeOnly<DateTime?>( (DateTime?)dateTime, out TimeOnly fromDateTime ) );
         Assert.Equal( timeOnly, fromDateTime );
         Assert.True( SafeConvert.TryToTimeOnly<DateTimeOffset?>( (DateTimeOffset?)offset, out TimeOnly fromOffset ) );
-        Assert.Equal( timeOnly, fromOffset );
+        Assert.Equal( TimeOnly.FromDateTime( offset.ToLocalTime().DateTime ), fromOffset );
         Assert.True( SafeConvert.TryToTimeOnly<TimeOnly?>( (TimeOnly?)timeOnly, out TimeOnly fromTimeOnly ) );
         Assert.Equal( timeOnly, fromTimeOnly );
         Assert.True( SafeConvert.TryToTimeOnly<TimeSpan?>( (TimeSpan?)timeSpan, out TimeOnly fromTimeSpan ) );

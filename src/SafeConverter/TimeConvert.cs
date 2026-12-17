@@ -69,8 +69,6 @@ public static class TimeConvert {
     /// 转换为标准化日期
     /// </summary>
     private static DateTime NormalizeCore( DateTime date, TimeConvertOptions options ) {
-        if( date == DateTime.MinValue )
-            return DateTime.SpecifyKind( DateTime.MinValue, date.Kind );
         if( options?.IsUseUtc ?? IsUseUtc )
             return NormalizeToUtcTime( date, options );
         return NormalizeToLocalTime( date, options );

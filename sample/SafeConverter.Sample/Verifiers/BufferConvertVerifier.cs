@@ -326,18 +326,20 @@ public static class BufferConvertVerifier {
     /// </summary>
     private static void VerifyDateTime() {
         DateTime value = new DateTime( 2023, 1, 15, 12, 0, 0, DateTimeKind.Utc );
+        DateTime expected = value.ToLocalTime();
         byte[] little = BufferConvert.ToBytes( value );
         byte[] big = BufferConvert.ToBytes( value, false );
-        Require( BufferConvert.ReadDateTime( little.AsSpan() ) == value, "ReadDateTime(span)" );
-        Require( BufferConvert.ReadDateTime( big, false ) == value, "ReadDateTime(array) 大端" );
-        Require( BufferConvert.ReadDateTime( Pad( little ), 2 ) == value, "ReadDateTime(array,index)" );
-        Require( BufferConvert.ReadDateTimeOrNull( little.AsSpan() ) == value, "ReadDateTimeOrNull(span)" );
+        Require( BufferConvert.ReadDateTime( little.AsSpan() ) == expected, "ReadDateTime(span)" );
+        Require( BufferConvert.ReadDateTime( big, false ) == expected, "ReadDateTime(array) 大端" );
+        Require( BufferConvert.ReadDateTime( Pad( little ), 2 ) == expected, "ReadDateTime(array,index)" );
+        Require( BufferConvert.ReadDateTimeOrNull( little.AsSpan() ) == expected, "ReadDateTimeOrNull(span)" );
         Require( BufferConvert.ReadDateTimeOrNull( new byte[7] ) == null, "ReadDateTimeOrNull(span) 长度不足" );
-        Require( BufferConvert.ReadDateTimeOrNull( big, false ) == value, "ReadDateTimeOrNull(array) 大端" );
-        Require( BufferConvert.ReadDateTimeOrNull( Pad( big ), 2, false ) == value, "ReadDateTimeOrNull(array,index) 大端" );
+        Require( BufferConvert.ReadDateTimeOrNull( big, false ) == expected, "ReadDateTimeOrNull(array) 大端" );
+        Require( BufferConvert.ReadDateTimeOrNull( Pad( big ), 2, false ) == expected, "ReadDateTimeOrNull(array,index) 大端" );
         Require( BufferConvert.ReadDateTimeOrNull( new byte[8] ) == new DateTime( 0 ), "ReadDateTimeOrNull 最小 ticks" );
-        Require( BufferConvert.TryWriteDateTime( value, _buffer, 2 ) && BufferConvert.ReadDateTime( _buffer, 2 ) == value, "TryWriteDateTime(array)" );
-        Require( BufferConvert.TryWriteDateTime( value, _buffer.AsSpan(), false ) && BufferConvert.ReadDateTime( _buffer.AsSpan(), false ) == value, "TryWriteDateTime(span) 大端" );
+        Require( BufferConvert.TryWriteDateTime( value, _buffer, 2 ) && BufferConvert.ReadDateTime( _buffer, 2 ) == expected, "TryWriteDateTime(array)" );
+        Require( BufferConvert.TryWriteDateTime( value, _buffer.AsSpan(), false ) && BufferConvert.ReadDateTime( _buffer.AsSpan(), false ) == expected, "TryWriteDateTime(span) 大端" );
+        Require( BufferConvert.ReadDateTime( little.AsSpan() ).Kind == DateTimeKind.Local, "ReadDateTime Kind" );
     }
 
     #endregion

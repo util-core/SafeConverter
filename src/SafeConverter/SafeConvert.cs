@@ -3913,9 +3913,9 @@ public static partial class SafeConvert {
         if( default( T ) is null && input is null )
             return false;
         if( typeof( T ) == typeof( DateTime ) )
-            return TryAssignValue( (DateTime?)(GenericTypeConverter.ToDateTime( input )), out result );
+            return TryAssignValue( (DateTime?)(TimeConvert.Normalize( GenericTypeConverter.ToDateTime( input ) )), out result );
         if( typeof( T ) == typeof( DateTime? ) )
-            return TryAssignValue( (DateTime?)(GenericTypeConverter.ToNullableDateTime( input )), out result );
+            return TryAssignValue( (DateTime?)(TimeConvert.Normalize( GenericTypeConverter.ToNullableDateTime( input ).GetValueOrDefault() )), out result );
         if( typeof( T ) == typeof( string ) ) {
             string value = GenericTypeConverter.ToString( input );
             return TryAssignValue( (DateTime?)(ParseOrDefault<DateTime?>( value )), out result );
@@ -3959,7 +3959,7 @@ public static partial class SafeConvert {
             return false;
         Type type = input.GetType();
         if( type == typeof( DateTime ) )
-            return TryAssignValue( (DateTime?)((DateTime)input), out result );
+            return TryAssignValue( (DateTime?)(TimeConvert.Normalize( (DateTime)input )), out result );
         if( type == typeof( DateTimeOffset ) ) {
             DateTimeOffset offsetTime = (DateTimeOffset)input;
             DateTime dateTime = TimeConvert.IsUseUtc ? offsetTime.UtcDateTime : offsetTime.LocalDateTime;
@@ -4339,19 +4339,19 @@ public static partial class SafeConvert {
             return true;
         }
         if( typeof( T ) == typeof( DateTime ) ) {
-            result = DateOnly.FromDateTime( GenericTypeConverter.ToDateTime( input ) );
+            result = DateOnly.FromDateTime( TimeConvert.Normalize( GenericTypeConverter.ToDateTime( input ) ) );
             return true;
         }
         if( typeof( T ) == typeof( DateTime? ) ) {
-            result = DateOnly.FromDateTime( GenericTypeConverter.ToNullableDateTime( input ).GetValueOrDefault() );
+            result = DateOnly.FromDateTime( TimeConvert.Normalize( GenericTypeConverter.ToNullableDateTime( input ).GetValueOrDefault() ) );
             return true;
         }
         if( typeof( T ) == typeof( DateTimeOffset ) ) {
-            result = DateOnly.FromDateTime( GenericTypeConverter.ToDateTimeOffset( input ).DateTime );
+            result = DateOnly.FromDateTime( TimeConvert.Normalize( GenericTypeConverter.ToDateTimeOffset( input ) ).DateTime );
             return true;
         }
         if( typeof( T ) == typeof( DateTimeOffset? ) ) {
-            result = DateOnly.FromDateTime( GenericTypeConverter.ToNullableDateTimeOffset( input ).GetValueOrDefault().DateTime );
+            result = DateOnly.FromDateTime( TimeConvert.Normalize( GenericTypeConverter.ToNullableDateTimeOffset( input ).GetValueOrDefault() ).DateTime );
             return true;
         }
         return false;
@@ -4369,9 +4369,9 @@ public static partial class SafeConvert {
         if( input is DateOnly dateOnly )
             return TryAssignValue( (DateOnly?)(dateOnly), out result );
         if( input is DateTime dateTime )
-            return TryAssignValue( (DateOnly?)(DateOnly.FromDateTime( dateTime )), out result );
+            return TryAssignValue( (DateOnly?)(DateOnly.FromDateTime( TimeConvert.Normalize( dateTime ) )), out result );
         if( input is DateTimeOffset offset )
-            return TryAssignValue( (DateOnly?)(DateOnly.FromDateTime( offset.DateTime )), out result );
+            return TryAssignValue( (DateOnly?)(DateOnly.FromDateTime( TimeConvert.Normalize( offset ).DateTime )), out result );
         if( input is string text )
             return TryAssignValue( (DateOnly?)(ParseOrDefault<DateOnly?>( text )), out result );
         return false;
@@ -4416,19 +4416,19 @@ public static partial class SafeConvert {
             return true;
         }
         if( typeof( T ) == typeof( DateTime ) ) {
-            result = TimeOnly.FromDateTime( GenericTypeConverter.ToDateTime( input ) );
+            result = TimeOnly.FromDateTime( TimeConvert.Normalize( GenericTypeConverter.ToDateTime( input ) ) );
             return true;
         }
         if( typeof( T ) == typeof( DateTime? ) ) {
-            result = TimeOnly.FromDateTime( GenericTypeConverter.ToNullableDateTime( input ).GetValueOrDefault() );
+            result = TimeOnly.FromDateTime( TimeConvert.Normalize( GenericTypeConverter.ToNullableDateTime( input ).GetValueOrDefault() ) );
             return true;
         }
         if( typeof( T ) == typeof( DateTimeOffset ) ) {
-            result = TimeOnly.FromDateTime( GenericTypeConverter.ToDateTimeOffset( input ).DateTime );
+            result = TimeOnly.FromDateTime( TimeConvert.Normalize( GenericTypeConverter.ToDateTimeOffset( input ) ).DateTime );
             return true;
         }
         if( typeof( T ) == typeof( DateTimeOffset? ) ) {
-            result = TimeOnly.FromDateTime( GenericTypeConverter.ToNullableDateTimeOffset( input ).GetValueOrDefault().DateTime );
+            result = TimeOnly.FromDateTime( TimeConvert.Normalize( GenericTypeConverter.ToNullableDateTimeOffset( input ).GetValueOrDefault() ).DateTime );
             return true;
         }
         if( typeof( T ) == typeof( TimeSpan ) ) {
@@ -4460,9 +4460,9 @@ public static partial class SafeConvert {
         if( input is TimeOnly timeOnly )
             return TryAssignValue( (TimeOnly?)(timeOnly), out result );
         if( input is DateTime dateTime )
-            return TryAssignValue( (TimeOnly?)(TimeOnly.FromDateTime( dateTime )), out result );
+            return TryAssignValue( (TimeOnly?)(TimeOnly.FromDateTime( TimeConvert.Normalize( dateTime ) )), out result );
         if( input is DateTimeOffset offset )
-            return TryAssignValue( (TimeOnly?)(TimeOnly.FromDateTime( offset.DateTime )), out result );
+            return TryAssignValue( (TimeOnly?)(TimeOnly.FromDateTime( TimeConvert.Normalize( offset ).DateTime )), out result );
         if( input is TimeSpan timeSpan )
             return TryAssignValue( (TimeOnly?)(timeSpan >= TimeSpan.Zero && timeSpan < TimeSpan.FromDays( 1 ) ? TimeOnly.FromTimeSpan( timeSpan ) : null), out result );
         if( input is string text )

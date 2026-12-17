@@ -974,7 +974,7 @@ public static class BufferConvert {
     #region ReadDateTimeOrNull
 
     /// <summary>
-    /// 从字节缓冲区读取日期时间
+    /// 从字节缓冲区读取归一化日期时间
     /// </summary>
     /// <param name="buffer">字节缓冲区</param>
     /// <param name="isLittleEndian">是否小端序,默认值: true</param>
@@ -987,7 +987,7 @@ public static class BufferConvert {
         long tickValue = ticks.Value;
         if ( tickValue < DateTime.MinValue.Ticks || tickValue > DateTime.MaxValue.Ticks )
             return null;
-        return new DateTime( tickValue );
+        return DateTime.SpecifyKind( new DateTime( tickValue ), TimeConvert.IsUseUtc ? DateTimeKind.Utc : DateTimeKind.Local );
     }
 
     /// <summary>
@@ -1417,12 +1417,12 @@ public static class BufferConvert {
     }
 
     /// <summary>
-    /// 将日期时间转换为字节数组
+    /// 将日期时间归一化后转换为字节数组
     /// </summary>
     /// <param name="input">输入值</param>
     /// <param name="isLittleEndian">是否小端序,默认值: true</param>
     public static byte[] ToBytes( DateTime input, bool isLittleEndian = true ) {
-        return ToBytes( input.Ticks, isLittleEndian );
+        return ToBytes( TimeConvert.Normalize( input ).Ticks, isLittleEndian );
     }
 
     /// <summary>
@@ -1948,24 +1948,24 @@ public static class BufferConvert {
     #region TryWriteDateTime
 
     /// <summary>
-    /// 将日期时间写入字节缓冲区
+    /// 将日期时间归一化后写入字节缓冲区
     /// </summary>
     /// <param name="input">输入值</param>
     /// <param name="buffer">目标缓冲区</param>
     /// <param name="startIndex">缓冲区起始位置</param>
     /// <param name="isLittleEndian">是否小端序,默认值: true</param>
     public static bool TryWriteDateTime( DateTime input, byte[] buffer, int startIndex = 0, bool isLittleEndian = true ) {
-        return TryWriteInt64( input.Ticks, buffer, startIndex, isLittleEndian );
+        return TryWriteInt64( TimeConvert.Normalize( input ).Ticks, buffer, startIndex, isLittleEndian );
     }
 
     /// <summary>
-    /// 将日期时间写入字节缓冲区
+    /// 将日期时间归一化后写入字节缓冲区
     /// </summary>
     /// <param name="input">输入值</param>
     /// <param name="buffer">目标缓冲区</param>
     /// <param name="isLittleEndian">是否小端序,默认值: true</param>
     public static bool TryWriteDateTime( DateTime input, Span<byte> buffer, bool isLittleEndian = true ) {
-        return TryWriteInt64( input.Ticks, buffer, isLittleEndian );
+        return TryWriteInt64( TimeConvert.Normalize( input ).Ticks, buffer, isLittleEndian );
     }
 
     /// <summary>

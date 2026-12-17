@@ -3,7 +3,20 @@ namespace SafeConverter.Tests;
 /// <summary>
 /// 泛型写入入口可空源类型测试
 /// </summary>
+[Collection( "TimeConvertGlobalSwitches" )]
 public class BufferConvertTryWriteTest {
+
+    #region 测试初始化
+
+    /// <summary>
+    /// 断言日期时间读写结果与期望值一致
+    /// </summary>
+    private static void AssertDateTimeValue( DateTime expected, DateTime actual ) {
+        Assert.Equal( expected.Kind, actual.Kind );
+        Assert.Equal( expected.Ticks, actual.Ticks );
+    }
+
+    #endregion
 
     #region TryWrite 可空源类型
 
@@ -74,6 +87,40 @@ public class BufferConvertTryWriteTest {
         Span<byte> buffer = new byte[32];
         Assert.False( BufferConvert.TryWrite( (int?)null, buffer ) );
         Assert.False( BufferConvert.TryWrite( (Guid?)null, buffer ) );
+    }
+
+    /// <summary>
+    /// 测试日期时间字节读写 - 按全局开关归一化并保留目标类型
+    /// </summary>
+    [Fact]
+    public void TestDateTimeBuffer_NormalizesByGlobalSwitch() {
+        bool oldUseUtc = TimeConvert.IsUseUtc;
+        bool oldUnspecifiedIsUtc = TimeConvert.UnspecifiedIsUtc;
+        try {
+            TimeConvert.UnspecifiedIsUtc = false;
+            DateTime utcInput = new DateTime( 2024, 5, 6, 7, 8, 9, DateTimeKind.Utc );
+            Span<byte> buffer = stackalloc byte[8];
+            TimeConvert.IsUseUtc = true;
+            Assert.True( BufferConvert.TryWriteDateTime( utcInput, buffer ) );
+            AssertDateTimeValue( utcInput, BufferConvert.ReadDateTime( buffer ) );
+            AssertDateTimeValue( utcInput, BufferConvert.ReadDateTime( BufferConvert.ToBytes( utcInput ) ) );
+
+            TimeConvert.IsUseUtc = false;
+            DateTime expectedLocal = utcInput.ToLocalTime();
+            Assert.True( BufferConvert.TryWriteDateTime( utcInput, buffer ) );
+            AssertDateTimeValue( expectedLocal, BufferConvert.ReadDateTime( buffer ) );
+            AssertDateTimeValue( expectedLocal, BufferConvert.ReadDateTime( BufferConvert.ToBytes( utcInput ) ) );
+
+            DateTime unspecifiedInput = new DateTime( 2024, 5, 6, 7, 8, 9 );
+            Assert.True( BufferConvert.TryWriteDateTime( unspecifiedInput, buffer ) );
+            AssertDateTimeValue( DateTime.SpecifyKind( unspecifiedInput, DateTimeKind.Local ), BufferConvert.ReadDateTime( buffer ) );
+            TimeConvert.IsUseUtc = true;
+            AssertDateTimeValue( DateTime.SpecifyKind( unspecifiedInput, DateTimeKind.Utc ), BufferConvert.ReadDateTime( buffer ) );
+        }
+        finally {
+            TimeConvert.IsUseUtc = oldUseUtc;
+            TimeConvert.UnspecifiedIsUtc = oldUnspecifiedIsUtc;
+        }
     }
 
     #endregion

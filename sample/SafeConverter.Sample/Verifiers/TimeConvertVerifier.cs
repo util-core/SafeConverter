@@ -45,7 +45,7 @@ public static class TimeConvertVerifier {
         TimeConvert.IsUseUtc = false;
         DateTime local = TimeConvert.Normalize( unspecified );
         Require( local == unspecified && local.Kind == DateTimeKind.Local, "Normalize 默认标记本地时间" );
-        Require( TimeConvert.Normalize( DateTime.MinValue ).Kind == DateTimeKind.Unspecified, "Normalize MinValue 保留 Kind" );
+        Require( TimeConvert.Normalize( DateTime.MinValue ).Kind == DateTimeKind.Local, "Normalize MinValue 归一化为本地" );
         Require( TimeConvert.Normalize( utc, new TimeConvertOptions { IsUseUtc = true } ).Kind == DateTimeKind.Utc, "Normalize options 覆盖全局开关" );
     }
 

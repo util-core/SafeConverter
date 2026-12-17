@@ -774,7 +774,9 @@ SafeConvert.TryToDateTime( "20230115123456", out DateTime e );      // true, 紧
 **说明**
 
 - 传入 `DateTimeOffset` 时按 `TimeConvert.IsUseUtc` 归一化: 为 `true` 时取 `UtcDateTime`(`Kind=Utc`),否则取 `LocalDateTime`(`Kind=Local`),不再保留原偏移下的 `Unspecified` 墙上时间。
+- 传入 `DateTime` 时同样经 `TimeConvert.Normalize` 归一化,返回目标时区对应的 `Kind` 与刻度。
 - 传入 `DateOnly` 时与 `"yyyy-MM-dd"` 文本路径一致: 先取无时区零点,再经 `TimeConvert.Normalize` 按 `IsUseUtc` 与 `UnspecifiedIsUtc` 归一化。
+- 传入 `byte[]` 时按 `BufferConvert` 的归一化读取语义处理,返回目标时区的 `Utc` 或 `Local` 类型。
 
 #### TryToGuid
 
@@ -870,6 +872,10 @@ SafeConvert.TryToDateOnly( "20230115", out DateOnly b );             // true, �
 SafeConvert.TryToDateOnly( new DateTime( 2023, 1, 15 ), out DateOnly c ); // true, 取日期部分
 ```
 
+**说明**
+
+- 传入 `DateTime`/`DateTimeOffset` 时先按 `TimeConvert.IsUseUtc` 归一化,再取目标时区下的日期部分;字符串与 `DateOnly` 本身无时区信息,不做时区换算。
+
 #### TryToTimeOnly
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
@@ -891,6 +897,10 @@ SafeConvert.TryToTimeOnly( "12:30", out TimeOnly a );                           
 SafeConvert.TryToTimeOnly( new DateTime( 2023, 1, 15, 12, 30, 0 ), out TimeOnly b ); // true, 取时间部分
 SafeConvert.TryToTimeOnly( TimeSpan.FromHours( 1 ), out TimeOnly c );               // true, 01:00
 ```
+
+**说明**
+
+- 传入 `DateTime`/`DateTimeOffset` 时先按 `TimeConvert.IsUseUtc` 归一化,再取目标时区下的时间部分;字符串与 `TimeOnly` 本身无时区信息,不做时区换算。
 
 #### TryToChar
 
@@ -2808,7 +2818,6 @@ public static DateTimeOffset Normalize( DateTimeOffset offsetTime, TimeConvertOp
 
 **规则**
 
-- `DateTime.MinValue` 特殊处理: 只保留原 `Kind`,不做时区换算。
 - `IsUseUtc == true`:
   - `Kind == Utc`: 原样返回。
   - `Kind == Local`: `ToUniversalTime()`。
@@ -2829,7 +2838,8 @@ DateTime utc = TimeConvert.Normalize( new DateTime( 2023, 1, 15, 12, 0, 0, DateT
 **说明**
 
 - `UnspecifiedIsUtc` 只对 `Kind == Unspecified` 生效;全局 `TimeConvert.UnspecifiedIsUtc` 提供默认值,传入 options 时整体覆盖,未设置的字段按 `false` 处理。
-- `Normalize` 是纯函数,不修改输入;返回新的 `DateTime`/`DateTimeOffset`。
+- `Normalize` 是纯函数,不修改输入;返回新的 `DateTime`/`DateTimeOffset`;`DateTime.MinValue` 与普通值走同一规则,返回值 `Kind` 始终为目标时区。
+- 所有时间族转换入口(文本解析、`SafeConvert.TryToDateTime`、`TryToDateTimeOffset`、`TryToDateOnly`、`TryToTimeOnly`、Unix 时间戳及 `BufferConvert` 日期时间读写)统一按上述规则归一化。
 
 
 #### <a id="timeconvert-gettimefromunixtimemilliseconds"></a>GetTimeFromUnixTimeMilliseconds
@@ -3326,6 +3336,7 @@ DateTime value = TimeConvert.GetTimeFromUnixTimeSeconds( 1673757296 );
 - `SafeConvert.TryToDateTime( long )` 先按 Unix 时间戳判断,失败后按 ticks 解释;`0` 会得到 `DateTime.MinValue`。
 - `SafeConvert.TryToDateTimeOffset` 接收 `DateTime`/`DateOnly` 时按本地时区换算,换算结果超出 `DateTimeOffset` 可表示范围时返回 `false`,不抛异常;所有输入形态的输出偏移统一按 `TimeConvert.IsUseUtc` 归一化。
 - `DateTimeOffset` 默认归一化到本地时区;需要 UTC 时在启动阶段设置 `TimeConvert.IsUseUtc = true`。
+- `BufferConvert` 的 `DateTime` 字节读写按 `TimeConvert` 归一化: 写入前归一化并保存目标时区刻度,读取时按 `IsUseUtc` 赋予 `Utc` 或 `Local` 类型;不保留原 `Kind`,非法刻度读取返回 `null`/`default`。
 - `ByteSpanParser` 的 BCL 回退有长度上限: 日期时间/Guid 为 256 字节,`TimeSpan` 为 4096 字节;超长输入直接返回 `false`。
 - `char` 的 UTF‑8 字节入口不支持 4 字节序列,非 BMP 字符无法解析;非法 UTF‑8 可能返回 U+FFFD 而不是失败。
 - `BufferConvert.ToBytes(string)` 始终按 UTF‑8 文本编码,不会自动识别十六进制;十六进制请使用 `ToBytesFromHex` / `TryToBytesFromHex` / `ToBytesAuto`。

@@ -6,6 +6,25 @@ namespace SafeConverter;
 [Collection( "TimeConvertGlobalSwitches" )]
 public class SafeConvertTryToDateTimeTest {
 
+    #region 测试初始化
+
+    /// <summary>
+    /// 断言 DateTime 输入的各类入口均返回期望结果
+    /// </summary>
+    private static void AssertDateTimeEntries( DateTime input, DateTime expected ) {
+        Assert.True( SafeConvert.TryToDateTime( (object)input, out DateTime fromObject ) );
+        Assert.Equal( expected.Kind, fromObject.Kind );
+        Assert.Equal( expected.Ticks, fromObject.Ticks );
+        Assert.True( SafeConvert.TryToDateTime<DateTime>( input, out DateTime fromGeneric ) );
+        Assert.Equal( expected.Kind, fromGeneric.Kind );
+        Assert.Equal( expected.Ticks, fromGeneric.Ticks );
+        Assert.True( SafeConvert.TryToDateTime<DateTime?>( (DateTime?)input, out DateTime fromNullable ) );
+        Assert.Equal( expected.Kind, fromNullable.Kind );
+        Assert.Equal( expected.Ticks, fromNullable.Ticks );
+    }
+
+    #endregion
+
     #region TryToDateTime
 
     /// <summary>
@@ -110,6 +129,66 @@ public class SafeConvertTryToDateTimeTest {
             Assert.True( SafeConvert.TryToDateTime( (object)DateOnly.MinValue, out DateTime minFromObject ) );
             Assert.Equal( minFromString.Kind, minFromObject.Kind );
             Assert.Equal( minFromString.Ticks, minFromObject.Ticks );
+        }
+        finally {
+            TimeConvert.IsUseUtc = oldUseUtc;
+            TimeConvert.UnspecifiedIsUtc = oldUnspecifiedIsUtc;
+        }
+    }
+
+    /// <summary>
+    /// 测试尝试转换为 DateTime - DateTime 输入按全局开关归一化
+    /// </summary>
+    [Fact]
+    public void TestTryToDateTime_DateTime_NormalizesByGlobalSwitch() {
+        bool oldUseUtc = TimeConvert.IsUseUtc;
+        bool oldUnspecifiedIsUtc = TimeConvert.UnspecifiedIsUtc;
+        try {
+            TimeConvert.UnspecifiedIsUtc = false;
+            DateTime localInput = new DateTime( 2023, 1, 15, 12, 34, 56, DateTimeKind.Local );
+            DateTime utcInput = new DateTime( 2023, 1, 15, 4, 34, 56, DateTimeKind.Utc );
+            TimeConvert.IsUseUtc = true;
+            AssertDateTimeEntries( localInput, localInput.ToUniversalTime() );
+            AssertDateTimeEntries( utcInput, utcInput );
+            TimeConvert.IsUseUtc = false;
+            AssertDateTimeEntries( localInput, localInput );
+            AssertDateTimeEntries( utcInput, utcInput.ToLocalTime() );
+
+            DateTime unspecifiedInput = new DateTime( 2023, 1, 15, 12, 34, 56, DateTimeKind.Unspecified );
+            TimeConvert.UnspecifiedIsUtc = true;
+            TimeConvert.IsUseUtc = true;
+            AssertDateTimeEntries( unspecifiedInput, DateTime.SpecifyKind( unspecifiedInput, DateTimeKind.Utc ) );
+            TimeConvert.IsUseUtc = false;
+            AssertDateTimeEntries( unspecifiedInput, DateTime.SpecifyKind( unspecifiedInput, DateTimeKind.Utc ).ToLocalTime() );
+        }
+        finally {
+            TimeConvert.IsUseUtc = oldUseUtc;
+            TimeConvert.UnspecifiedIsUtc = oldUnspecifiedIsUtc;
+        }
+    }
+
+    /// <summary>
+    /// 测试尝试转换为 DateTime - 字节数组输入按全局开关归一化
+    /// </summary>
+    [Fact]
+    public void TestTryToDateTime_Bytes_NormalizesByGlobalSwitch() {
+        bool oldUseUtc = TimeConvert.IsUseUtc;
+        bool oldUnspecifiedIsUtc = TimeConvert.UnspecifiedIsUtc;
+        try {
+            TimeConvert.UnspecifiedIsUtc = false;
+            DateTime raw = new DateTime( 2024, 1, 2, 3, 4, 5 );
+            byte[] bytes = BufferConvert.ToBytes( raw.Ticks );
+            TimeConvert.IsUseUtc = true;
+            Assert.True( SafeConvert.TryToDateTime( (object)bytes, out DateTime fromUtcObject ) );
+            Assert.Equal( DateTimeKind.Utc, fromUtcObject.Kind );
+            Assert.Equal( raw.Ticks, fromUtcObject.Ticks );
+            Assert.True( SafeConvert.TryToDateTime( bytes, out DateTime fromUtcGeneric ) );
+            Assert.Equal( DateTimeKind.Utc, fromUtcGeneric.Kind );
+            Assert.Equal( raw.Ticks, fromUtcGeneric.Ticks );
+            TimeConvert.IsUseUtc = false;
+            Assert.True( SafeConvert.TryToDateTime( (object)bytes, out DateTime fromLocalObject ) );
+            Assert.Equal( DateTimeKind.Local, fromLocalObject.Kind );
+            Assert.Equal( raw.Ticks, fromLocalObject.Ticks );
         }
         finally {
             TimeConvert.IsUseUtc = oldUseUtc;
