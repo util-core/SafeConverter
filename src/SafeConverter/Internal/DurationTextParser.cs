@@ -294,12 +294,8 @@ internal static class DurationTextParser {
                     if( double.TryParse( MemoryMarshal.Cast<TElement, byte>( numberText ), DurationNumberStyle, InvariantCulture, out number ) == false )
                         return false;
                 }
-                try {
-                    componentTicks = ConvertFraction( number, unit );
-                }
-                catch( OverflowException ) {
+                if( TryConvertFraction( number, unit, out componentTicks ) == false )
                     return false;
-                }
             }
             else {
                 if( TryParseDigits( numberText, out long number ) == false )
@@ -307,9 +303,12 @@ internal static class DurationTextParser {
                 long unitTicks = GetUnitTicks( unit );
                 if( number > long.MaxValue / unitTicks )
                     return false;
-                componentTicks = number <= DoubleExactLimit / unitTicks
-                    ? number * unitTicks
-                    : ConvertFraction( number, unit );
+                if( number <= DoubleExactLimit / unitTicks ) {
+                    componentTicks = number * unitTicks;
+                }
+                else if( TryConvertFraction( number, unit, out componentTicks ) == false ) {
+                    return false;
+                }
             }
             if( totalTicks > long.MaxValue - componentTicks )
                 return false;
@@ -323,16 +322,24 @@ internal static class DurationTextParser {
     }
 
     /// <summary>
-    /// 大数分量转换,守卫窗口内数字乘以单位刻度不会溢出
+    /// 大数分量转换,超出刻度范围返回失败
     /// </summary>
-    private static long ConvertFraction( double number, DurationUnit unit ) {
-        return unit switch {
-            DurationUnit.Millisecond => TimeSpan.FromMilliseconds( number ).Ticks,
-            DurationUnit.Second => TimeSpan.FromSeconds( number ).Ticks,
-            DurationUnit.Minute => TimeSpan.FromMinutes( number ).Ticks,
-            DurationUnit.Hour => TimeSpan.FromHours( number ).Ticks,
-            _ => TimeSpan.FromDays( number ).Ticks,
+    private static bool TryConvertFraction( double number, DurationUnit unit, out long componentTicks ) {
+        componentTicks = default;
+        if( double.IsNaN( number ) || double.IsInfinity( number ) )
+            return false;
+        double scale = unit switch {
+            DurationUnit.Millisecond => TimeSpan.TicksPerMillisecond,
+            DurationUnit.Second => TimeSpan.TicksPerSecond,
+            DurationUnit.Minute => TimeSpan.TicksPerMinute,
+            DurationUnit.Hour => TimeSpan.TicksPerHour,
+            _ => TimeSpan.TicksPerDay
         };
+        double ticks = number * scale;
+        if( ticks > long.MaxValue || ticks < long.MinValue )
+            return false;
+        componentTicks = (long)ticks;
+        return true;
     }
 
     /// <summary>

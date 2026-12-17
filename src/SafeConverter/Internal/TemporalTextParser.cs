@@ -188,13 +188,15 @@ internal static class TemporalTextParser {
     private static bool TryParseDateTimeOffsetChars( ReadOnlySpan<char> value, out DateTimeOffset result ) {
         result = default;
         if( DateTimeOffset.TryParse( value, InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out DateTimeOffset dateTimeOffset ) ) {
+            if( TimeConvert.UnspecifiedIsUtc
+                && DateTime.TryParse( value, InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out DateTime wallClock )
+                && wallClock.Kind == DateTimeKind.Unspecified )
+                return TimeConvert.TryNormalizeLocal( wallClock, out result );
             result = TimeConvert.Normalize( dateTimeOffset );
             return true;
         }
-        if( DateTimeOffset.TryParseExact( value, DatePatterns, InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out dateTimeOffset ) ) {
-            result = TimeConvert.Normalize( dateTimeOffset );
-            return true;
-        }
+        if( DateTime.TryParseExact( value, DatePatterns, InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out DateTime compact ) )
+            return TimeConvert.TryNormalizeLocal( compact, out result );
         return false;
     }
 

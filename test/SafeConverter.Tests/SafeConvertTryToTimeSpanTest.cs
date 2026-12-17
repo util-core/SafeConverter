@@ -33,4 +33,34 @@ public class SafeConvertTryToTimeSpanTest {
     }
 
     #endregion
+
+    #region 溢出边界
+
+    /// <summary>
+    /// 测试尝试转换为 TimeSpan - 小数分量超出范围返回 false
+    /// </summary>
+    [Fact]
+    public void TestTryToTimeSpan_FractionOverflow() {
+        Assert.False( SafeConvert.TryToTimeSpan( "999999999999999999999.5d", out TimeSpan days ) );
+        Assert.Equal( default( TimeSpan ), days );
+        Assert.False( SafeConvert.TryToTimeSpan( "999999999999999999999.5h", out TimeSpan hours ) );
+        Assert.Equal( default( TimeSpan ), hours );
+        Assert.False( SafeConvert.TryToTimeSpan( "999999999999999999999.5ms", out TimeSpan milliseconds ) );
+        Assert.Equal( default( TimeSpan ), milliseconds );
+    }
+
+    /// <summary>
+    /// 测试尝试转换为 TimeSpan - 小数分量范围内正常转换
+    /// </summary>
+    [Fact]
+    public void TestTryToTimeSpan_FractionWithinRange() {
+        Assert.True( SafeConvert.TryToTimeSpan( "1.5h", out TimeSpan hours ) );
+        Assert.Equal( TimeSpan.FromMinutes( 90 ), hours );
+        Assert.True( SafeConvert.TryToTimeSpan( "0.5d", out TimeSpan days ) );
+        Assert.Equal( TimeSpan.FromHours( 12 ), days );
+        Assert.True( SafeConvert.TryToTimeSpan( "1.5ms", out TimeSpan milliseconds ) );
+        Assert.Equal( TimeSpan.FromTicks( 15000 ), milliseconds );
+    }
+
+    #endregion
 }

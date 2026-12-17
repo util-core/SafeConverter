@@ -46,34 +46,94 @@ SafeConverter 是一个 .Net 高性能类型转换库。
     - [TryToChar](#trytochar)
     - [TryToBytes](#trytobytes)
   - [CharSpanParser](#charspanparser)
-    - [清洗规则](#清洗规则)
-    - [数字文本](#数字文本)
-    - [布尔文本](#布尔文本)
-    - [日期时间文本](#日期时间文本)
-    - [DateOnly 与 TimeOnly](#dateonly-与-timeonly)
-    - [TimeSpan 文本](#timespan-文本)
-    - [Guid 文本](#guid-文本)
-    - [char 文本](#char-文本)
-    - [string、byte\[\] 与 object](#stringbyte-与-object)
+    - [方法](#charspan-方法)
+      - [TryParse\<T\>](#charspan-tryparse)
+      - [TryParseBool](#charspan-tryparsebool)
+      - [TryParseSByte](#charspan-tryparsesbyte)
+      - [TryParseByte](#charspan-tryparsebyte)
+      - [TryParseInt16](#charspan-tryparseint16)
+      - [TryParseUInt16](#charspan-tryparseuint16)
+      - [TryParseInt32](#charspan-tryparseint32)
+      - [TryParseUInt32](#charspan-tryparseuint32)
+      - [TryParseInt64](#charspan-tryparseint64)
+      - [TryParseUInt64](#charspan-tryparseuint64)
+      - [TryParseSingle](#charspan-tryparsesingle)
+      - [TryParseDouble](#charspan-tryparsedouble)
+      - [TryParseDecimal](#charspan-tryparsedecimal)
+      - [TryParseChar](#charspan-tryparsechar)
+      - [TryParseDateTime](#charspan-tryparsedatetime)
+      - [TryParseDateTimeOffset](#charspan-tryparsedatetimeoffset)
+      - [TryParseDateOnly](#charspan-tryparsedateonly)
+      - [TryParseTimeOnly](#charspan-tryparsetimeonly)
+      - [TryParseTimeSpan](#charspan-tryparsetimespan)
+      - [TryParseGuid](#charspan-tryparseguid)
+      - [TryParseBytes](#charspan-tryparsebytes)
+      - [TryParseString](#charspan-tryparsestring)
+      - [TryParseObject](#charspan-tryparseobject)
+    - [解析规则](#charspan-解析规则)
+      - [清洗规则](#清洗规则)
+      - [数字文本](#数字文本)
+      - [布尔文本](#布尔文本)
+      - [日期时间文本](#日期时间文本)
+      - [DateOnly 与 TimeOnly](#dateonly-与-timeonly)
+      - [TimeSpan 文本](#timespan-文本)
+      - [Guid 文本](#guid-文本)
+      - [char 文本](#char-文本)
+      - [string、byte\[\] 与 object](#stringbyte-与-object)
   - [ByteSpanParser](#bytespanparser)
-    - [清洗规则](#bytespan-清洗规则)
-    - [数字文本](#bytespan-数字文本)
-    - [布尔文本](#bytespan-布尔文本)
-    - [日期时间文本](#bytespan-日期时间文本)
-    - [DateOnly 与 TimeOnly](#bytespan-dateonly-与-timeonly)
-    - [TimeSpan 文本](#bytespan-timespan-文本)
-    - [Guid 文本](#bytespan-guid-文本)
-    - [char 文本](#bytespan-char-文本)
-    - [string、byte\[\] 与 object](#bytespan-stringbyte-与-object)
+    - [方法](#bytespan-方法)
+      - [TryParse\<T\>](#bytespan-tryparse)
+      - [TryParseBool](#bytespan-tryparsebool)
+      - [TryParseSByte](#bytespan-tryparsesbyte)
+      - [TryParseByte](#bytespan-tryparsebyte)
+      - [TryParseInt16](#bytespan-tryparseint16)
+      - [TryParseUInt16](#bytespan-tryparseuint16)
+      - [TryParseInt32](#bytespan-tryparseint32)
+      - [TryParseUInt32](#bytespan-tryparseuint32)
+      - [TryParseInt64](#bytespan-tryparseint64)
+      - [TryParseUInt64](#bytespan-tryparseuint64)
+      - [TryParseSingle](#bytespan-tryparsesingle)
+      - [TryParseDouble](#bytespan-tryparsedouble)
+      - [TryParseDecimal](#bytespan-tryparsedecimal)
+      - [TryParseChar](#bytespan-tryparsechar)
+      - [TryParseDateTime](#bytespan-tryparsedatetime)
+      - [TryParseDateTimeOffset](#bytespan-tryparsedatetimeoffset)
+      - [TryParseDateOnly](#bytespan-tryparsedateonly)
+      - [TryParseTimeOnly](#bytespan-tryparsetimeonly)
+      - [TryParseTimeSpan](#bytespan-tryparsetimespan)
+      - [TryParseGuid](#bytespan-tryparseguid)
+      - [TryParseBytes](#bytespan-tryparsebytes)
+      - [TryParseString](#bytespan-tryparsestring)
+      - [TryParseObject](#bytespan-tryparseobject)
+    - [解析规则](#bytespan-解析规则)
+      - [清洗规则](#bytespan-清洗规则)
+      - [数字文本](#bytespan-数字文本)
+      - [布尔文本](#bytespan-布尔文本)
+      - [日期时间文本](#bytespan-日期时间文本)
+      - [DateOnly 与 TimeOnly](#bytespan-dateonly-与-timeonly)
+      - [TimeSpan 文本](#bytespan-timespan-文本)
+      - [Guid 文本](#bytespan-guid-文本)
+      - [char 文本](#bytespan-char-文本)
+      - [string、byte\[\] 与 object](#bytespan-stringbyte-与-object)
   - [EnumParser](#enumparser)
-    - [源生成器](#源生成器)
-    - [描述与元数据](#描述与元数据)
+    - [方法](#enum-方法)
+      - [TryParse](#tryparse)
+      - [TryParseFromObject](#tryparsefromobject)
+      - [IsDefined](#isdefined)
+      - [TryGetNumericValue](#trygetnumericvalue)
+      - [TryGetValue](#trygetvalue)
+      - [TryGetDescription](#trygetdescription)
+      - [GetItems](#getitems)
+    - [特性](#特性)
+      - [EnumParseAttribute](#enumparseattribute)
+      - [IgnoreEnumResolverAttribute](#ignoreenumresolverattribute)
     - [Flags](#flags)
-    - [自定义解析器](#自定义解析器)
-    - [忽略枚举](#忽略枚举)
   - [TimeConvert](#timeconvert)
-    - [归一化](#归一化)
-    - [Unix 时间戳](#unix-时间戳)
+    - [IsUseUtc](#timeconvert-isuseutc)
+    - [UnspecifiedIsUtc](#timeconvert-unspecifiedisutc)
+    - [Normalize](#timeconvert-normalize)
+    - [GetTimeFromUnixTimeMilliseconds](#timeconvert-gettimefromunixtimemilliseconds)
+    - [GetTimeFromUnixTimeSeconds](#timeconvert-gettimefromunixtimeseconds)
 - [性能测试](#性能测试)
   - [测试环境](#测试环境)
   - [文本类型转换](#文本类型转换)
@@ -264,7 +324,7 @@ SafeConverter 包含以下转换操作类:
 - `CharSpanParser` 用于解析 `ReadOnlySpan<char>` 类型参数,并转换为指定类型。
 - `ByteSpanParser` 用于解析 `ReadOnlySpan<byte>` 类型参数,并转换为指定类型。
 - `EnumParser` 用于解析枚举类型。
-- `TimeConvert` 用于日期类型转换,并统一处理UTC问题。
+- `TimeConvert` 用于时间归一化,并统一处理 UTC 与本地时间。
 
 ### SafeConvert
 
@@ -704,12 +764,17 @@ public static bool TryToDateTime( string input, out DateTime result )
 **示例**
 
 ```csharp
-SafeConvert.TryToDateTime( 1673757296L, out DateTime a );           // true, Unix 秒 → 2023-01-15 12:34:56
-SafeConvert.TryToDateTime( 1673757296000L, out DateTime b );        // true, Unix 毫秒 → 同一时刻
+SafeConvert.TryToDateTime( 1673757296L, out DateTime a );           // true, Unix 秒,基准 2023-01-15 04:34:56 UTC,默认返回本地时间
+SafeConvert.TryToDateTime( 1673757296000L, out DateTime b );        // true, Unix 毫秒,与上一行为同一时刻
 SafeConvert.TryToDateTime( 638093376000000000L, out DateTime c );   // true, ticks → 2023-01-15
 SafeConvert.TryToDateTime( "2023-01-15 12:34:56", out DateTime d ); // true, ISO 文本
 SafeConvert.TryToDateTime( "20230115123456", out DateTime e );      // true, 紧凑格式
 ```
+
+**说明**
+
+- 传入 `DateTimeOffset` 时按 `TimeConvert.IsUseUtc` 归一化: 为 `true` 时取 `UtcDateTime`(`Kind=Utc`),否则取 `LocalDateTime`(`Kind=Local`),不再保留原偏移下的 `Unspecified` 墙上时间。
+- 传入 `DateOnly` 时与 `"yyyy-MM-dd"` 文本路径一致: 先取无时区零点,再经 `TimeConvert.Normalize` 按 `IsUseUtc` 与 `UnspecifiedIsUtc` 归一化。
 
 #### TryToGuid
 
@@ -871,6 +936,10 @@ SafeConvert.TryToBytes( "abc", out byte[] text );             // 61 62 63
 
   - 字符串参数使用 `CharSpanParser` 解析。
 
+#### <a id="charspan-方法"></a>方法
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
 **API**
 
 | 方法 | 说明 |
@@ -900,25 +969,383 @@ SafeConvert.TryToBytes( "abc", out byte[] text );             // 61 62 63
 | `TryParseString( ReadOnlySpan<char> value, out string result )` | 解析 string |
 | `TryParseObject( ReadOnlySpan<char> value, out object result )` | 文本转 object |
 
-**示例**
+##### <a id="charspan-tryparse"></a>TryParse&lt;T&gt;
 
-string 可隐式转换为 `ReadOnlySpan<char>`,以下两种写法等价,无需显式调用 `AsSpan()`。
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
 
 ```csharp
-CharSpanParser.TryParse<int>( "  \"1,234\"  ", out int a );           // true, 1234
-CharSpanParser.TryParse<int>( "  \"1,234\"  ".AsSpan(), out int b );  // 同上,显式写法
-
-CharSpanParser.TryParseInt32( "1,234", out int c );                   // true, 1234
-CharSpanParser.TryParseBool( "yes", out bool d );                     // true, true
-CharSpanParser.TryParseDateTime( "2023-01-15", out DateTime e );      // true
-CharSpanParser.TryParseGuid( "0f8fad5b-d9cb-469f-a165-70867728950e", out Guid f ); // true
-CharSpanParser.TryParseBytes( "abc", out byte[] bytes );              // true, 61 62 63
-CharSpanParser.TryParseString( "abc", out string g );                 // true, "abc"
-CharSpanParser.TryParseObject( "true", out object h );                // true, true(bool)
-CharSpanParser.TryParseObject( "true".AsSpan(), out object i );       // 同上,显式写法
+public static bool TryParse<T>( ReadOnlySpan<char> input, out T result )
+public static bool TryParse<T>( ReadOnlySpan<char> input, bool isClean, out T result )
 ```
 
-#### 清洗规则
+**示例**
+
+string 可隐式转换为 `ReadOnlySpan<char>`,无需显式调用 `AsSpan()`。
+
+```csharp
+CharSpanParser.TryParse<int>( "  \"1,234\"  ", out int value ); // true, 1234
+CharSpanParser.TryParse<int>( "42", false, out int raw );       // true, 42
+```
+
+##### <a id="charspan-tryparsebool"></a>TryParseBool
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseBool( ReadOnlySpan<char> value, out bool result )
+```
+
+**示例**
+
+```csharp
+CharSpanParser.TryParseBool( "yes", out bool value ); // true, true
+```
+
+##### <a id="charspan-tryparsesbyte"></a>TryParseSByte
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseSByte( ReadOnlySpan<char> value, out sbyte result )
+```
+
+**示例**
+
+```csharp
+CharSpanParser.TryParseSByte( "-12", out sbyte value ); // true, -12
+```
+
+##### <a id="charspan-tryparsebyte"></a>TryParseByte
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseByte( ReadOnlySpan<char> value, out byte result )
+```
+
+**示例**
+
+```csharp
+CharSpanParser.TryParseByte( "255", out byte value ); // true, 255
+```
+
+##### <a id="charspan-tryparseint16"></a>TryParseInt16
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseInt16( ReadOnlySpan<char> value, out short result )
+```
+
+**示例**
+
+```csharp
+CharSpanParser.TryParseInt16( "-1234", out short value ); // true, -1234
+```
+
+##### <a id="charspan-tryparseuint16"></a>TryParseUInt16
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseUInt16( ReadOnlySpan<char> value, out ushort result )
+```
+
+**示例**
+
+```csharp
+CharSpanParser.TryParseUInt16( "65535", out ushort value ); // true, 65535
+```
+
+##### <a id="charspan-tryparseint32"></a>TryParseInt32
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseInt32( ReadOnlySpan<char> value, out int result )
+```
+
+**示例**
+
+```csharp
+CharSpanParser.TryParseInt32( "1,234", out int value ); // true, 1234
+```
+
+##### <a id="charspan-tryparseuint32"></a>TryParseUInt32
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseUInt32( ReadOnlySpan<char> value, out uint result )
+```
+
+**示例**
+
+```csharp
+CharSpanParser.TryParseUInt32( "4000000000", out uint value ); // true, 4000000000
+```
+
+##### <a id="charspan-tryparseint64"></a>TryParseInt64
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseInt64( ReadOnlySpan<char> value, out long result )
+```
+
+**示例**
+
+```csharp
+CharSpanParser.TryParseInt64( "-1234567890123", out long value ); // true, -1234567890123
+```
+
+##### <a id="charspan-tryparseuint64"></a>TryParseUInt64
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseUInt64( ReadOnlySpan<char> value, out ulong result )
+```
+
+**示例**
+
+```csharp
+CharSpanParser.TryParseUInt64( "12345678901234567890", out ulong value ); // true, 12345678901234567890
+```
+
+##### <a id="charspan-tryparsesingle"></a>TryParseSingle
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseSingle( ReadOnlySpan<char> value, out float result )
+```
+
+**示例**
+
+```csharp
+CharSpanParser.TryParseSingle( "1.5", out float value ); // true, 1.5
+```
+
+##### <a id="charspan-tryparsedouble"></a>TryParseDouble
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseDouble( ReadOnlySpan<char> value, out double result )
+```
+
+**示例**
+
+```csharp
+CharSpanParser.TryParseDouble( "1,234.5", out double value ); // true, 1234.5
+```
+
+##### <a id="charspan-tryparsedecimal"></a>TryParseDecimal
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseDecimal( ReadOnlySpan<char> value, out decimal result )
+```
+
+**示例**
+
+```csharp
+CharSpanParser.TryParseDecimal( "1.2300", out decimal value ); // true, 1.2300
+```
+
+##### <a id="charspan-tryparsechar"></a>TryParseChar
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseChar( ReadOnlySpan<char> value, out char result )
+```
+
+**示例**
+
+```csharp
+CharSpanParser.TryParseChar( "A", out char value ); // true, 'A'
+```
+
+##### <a id="charspan-tryparsedatetime"></a>TryParseDateTime
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseDateTime( ReadOnlySpan<char> value, out DateTime result )
+```
+
+**示例**
+
+```csharp
+CharSpanParser.TryParseDateTime( "2023-01-15T12:34:56", out DateTime value ); // true
+```
+
+##### <a id="charspan-tryparsedatetimeoffset"></a>TryParseDateTimeOffset
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseDateTimeOffset( ReadOnlySpan<char> value, out DateTimeOffset result )
+```
+
+**示例**
+
+```csharp
+CharSpanParser.TryParseDateTimeOffset( "2023-01-15T12:34:56+08:00", out DateTimeOffset value ); // true
+```
+
+##### <a id="charspan-tryparsedateonly"></a>TryParseDateOnly
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseDateOnly( ReadOnlySpan<char> value, out DateOnly result )
+```
+
+**示例**
+
+```csharp
+CharSpanParser.TryParseDateOnly( "2023-01-15", out DateOnly value ); // true
+```
+
+##### <a id="charspan-tryparsetimeonly"></a>TryParseTimeOnly
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseTimeOnly( ReadOnlySpan<char> value, out TimeOnly result )
+```
+
+**示例**
+
+```csharp
+CharSpanParser.TryParseTimeOnly( "12:34:56", out TimeOnly value ); // true
+```
+
+##### <a id="charspan-tryparsetimespan"></a>TryParseTimeSpan
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseTimeSpan( ReadOnlySpan<char> value, out TimeSpan result )
+```
+
+**示例**
+
+```csharp
+CharSpanParser.TryParseTimeSpan( "1h30m", out TimeSpan value ); // true, 01:30:00
+```
+
+##### <a id="charspan-tryparseguid"></a>TryParseGuid
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseGuid( ReadOnlySpan<char> input, out Guid result )
+```
+
+**示例**
+
+```csharp
+CharSpanParser.TryParseGuid( "0f8fad5b-d9cb-469f-a165-70867728950e", out Guid value ); // true
+```
+
+##### <a id="charspan-tryparsebytes"></a>TryParseBytes
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseBytes( ReadOnlySpan<char> value, out byte[] result )
+```
+
+**示例**
+
+```csharp
+CharSpanParser.TryParseBytes( "abc", out byte[] value ); // true, 61 62 63
+```
+
+##### <a id="charspan-tryparsestring"></a>TryParseString
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseString( ReadOnlySpan<char> value, out string result )
+```
+
+**示例**
+
+```csharp
+CharSpanParser.TryParseString( "abc", out string value ); // true, "abc"
+```
+
+##### <a id="charspan-tryparseobject"></a>TryParseObject
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseObject( ReadOnlySpan<char> value, out object result )
+```
+
+**示例**
+
+```csharp
+CharSpanParser.TryParseObject( "42", out object value ); // true, 42(int)
+```
+
+#### <a id="charspan-解析规则"></a>解析规则
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+##### 清洗规则
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
@@ -942,7 +1369,7 @@ CharSpanParser.TryParse<char>( "'A'", out char c );          // true, A
 - `TryParse<T>` 默认清洗,具体解析方法 `TryParseXxx` 不清洗。
 
 
-#### 数字文本
+##### 数字文本
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
@@ -1003,7 +1430,7 @@ SafeConvert.TryToDecimal( "1e5", out decimal c );     // false
 ```
 
 
-#### 布尔文本
+##### 布尔文本
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
@@ -1025,7 +1452,7 @@ SafeConvert.TryToBool( "'0'", out bool c );  // true, false
 ```
 
 
-#### 日期时间文本
+##### 日期时间文本
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
@@ -1055,14 +1482,15 @@ SafeConvert.TryToDateTime( "1673757296", out DateTime c ); // Unix 秒
 解析顺序:
 
 1. Unix 时间戳。
-2. 紧凑 8/14 位,按本地时区解释。
+2. 紧凑 8/14 位,无时区,按本地时区解释(`UnspecifiedIsUtc` 打开时按 UTC)。
 3. 带偏移 ISO: 19 位日期时间 + `Z`/`z`(20 位)或 `±HH:mm`(25 位)。
-4. 无偏移 ISO 19 位,按本地时区解释。
-5. 纯日期 10 位。
+4. 无偏移 ISO 19 位,无时区,按本地时区解释(`UnspecifiedIsUtc` 打开时按 UTC)。
+5. 纯日期 10 位,无时区,按本地时区解释(`UnspecifiedIsUtc` 打开时按 UTC)。
 6. BCL `DateTimeOffset.TryParse`。
 
 - 偏移上限 `±14:00`,`+14:01`、`+15:00`、`+08:60` 直接失败。
 - 结构匹配但分量/偏移非法时直接返回 `false`。
+- 无时区文本按本地时区解释,`TimeConvert.UnspecifiedIsUtc = true` 时按 UTC;小数秒、非 ISO 格式等 BCL 回退形态同样遵循该开关,带显式偏移的文本不受影响。
 - 默认把结果归一化到本地时区;`TimeConvert.IsUseUtc = true` 时统一为 UTC。
 - `ByteSpanParser` 的 BCL 回退上限为 256 字节。
 
@@ -1077,7 +1505,7 @@ b = 2023-01-15 20:34:56 +08:00   // 默认本地时区为 GMT+8
 ```
 
 
-#### DateOnly 与 TimeOnly
+##### DateOnly 与 TimeOnly
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
@@ -1112,7 +1540,7 @@ SafeConvert.TryToTimeOnly( "2023-01-15T12:34:56", out TimeOnly c );
 ```
 
 
-#### TimeSpan 文本
+##### TimeSpan 文本
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
@@ -1146,7 +1574,7 @@ SafeConvert.TryToTimeSpan( "1,5h", out TimeSpan e );       // false(逗号不是
 ```
 
 
-#### Guid 文本
+##### Guid 文本
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
@@ -1164,7 +1592,7 @@ SafeConvert.TryToGuid( "0x0f8fad5bd9cb469fa16570867728950e", out Guid c );
 ```
 
 
-#### char 文本
+##### char 文本
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
@@ -1189,7 +1617,7 @@ ByteSpanParser.TryParseChar( new byte[] { 0x80 }, out char d );    // 可能为 
 ```
 
 
-#### <a id="stringbyte-与-object"></a>string、byte\[\] 与 object
+##### <a id="stringbyte-与-object"></a>string、byte\[\] 与 object
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
@@ -1238,6 +1666,10 @@ ByteSpanParser.TryParseChar( new byte[] { 0x80 }, out char d );    // 可能为 
 
 功能: 解析 `ReadOnlySpan<byte>` UTF‑8 文本并转换为指定类型,不分配中间字符串。
 
+#### <a id="bytespan-方法"></a>方法
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
 **API**
 
 | 方法 | 说明 |
@@ -1267,22 +1699,381 @@ ByteSpanParser.TryParseChar( new byte[] { 0x80 }, out char d );    // 可能为 
 | `TryParseString( ReadOnlySpan<byte> value, out string result )` | 解析 string |
 | `TryParseObject( ReadOnlySpan<byte> value, out object result )` | 文本转 object |
 
+##### <a id="bytespan-tryparse"></a>TryParse&lt;T&gt;
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParse<T>( ReadOnlySpan<byte> input, out T result )
+public static bool TryParse<T>( ReadOnlySpan<byte> input, bool isClean, out T result )
+```
+
 **示例**
 
 ```csharp
-ByteSpanParser.TryParseInt32( "1,234"u8, out int a );                                          // true, 1234
-ByteSpanParser.TryParseBool( "yes"u8, out bool b );                                            // true, true
-ByteSpanParser.TryParseDateTime( "2023-01-15"u8, out DateTime c );                             // true
-ByteSpanParser.TryParseDateTimeOffset( "2023-01-15T12:34:56+08:00"u8, out DateTimeOffset d );   // true
-ByteSpanParser.TryParseDateOnly( "2023-01-15"u8, out DateOnly e );                             // true
-ByteSpanParser.TryParseTimeOnly( "12:30"u8, out TimeOnly f );                                  // true
-ByteSpanParser.TryParseGuid( "0f8fad5b-d9cb-469f-a165-70867728950e"u8, out Guid g );           // true
-ByteSpanParser.TryParseBytes( "abc"u8, out byte[] bytes );                                     // true, 61 62 63
-ByteSpanParser.TryParseString( "abc"u8, out string h );                                        // true, "abc"
-ByteSpanParser.TryParseObject( "true"u8, out object i );                                       // true, true(bool)
+ByteSpanParser.TryParse<int>( " 42 "u8, out int value );  // true, 42
+ByteSpanParser.TryParse<int>( "42"u8, false, out int raw ); // true, 42
 ```
 
-#### <a id="bytespan-清洗规则"></a>清洗规则
+##### <a id="bytespan-tryparsebool"></a>TryParseBool
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseBool( ReadOnlySpan<byte> value, out bool result )
+```
+
+**示例**
+
+```csharp
+ByteSpanParser.TryParseBool( "yes"u8, out bool value ); // true, true
+```
+
+##### <a id="bytespan-tryparsesbyte"></a>TryParseSByte
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseSByte( ReadOnlySpan<byte> value, out sbyte result )
+```
+
+**示例**
+
+```csharp
+ByteSpanParser.TryParseSByte( "-12"u8, out sbyte value ); // true, -12
+```
+
+##### <a id="bytespan-tryparsebyte"></a>TryParseByte
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseByte( ReadOnlySpan<byte> value, out byte result )
+```
+
+**示例**
+
+```csharp
+ByteSpanParser.TryParseByte( "255"u8, out byte value ); // true, 255
+```
+
+##### <a id="bytespan-tryparseint16"></a>TryParseInt16
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseInt16( ReadOnlySpan<byte> value, out short result )
+```
+
+**示例**
+
+```csharp
+ByteSpanParser.TryParseInt16( "-1234"u8, out short value ); // true, -1234
+```
+
+##### <a id="bytespan-tryparseuint16"></a>TryParseUInt16
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseUInt16( ReadOnlySpan<byte> value, out ushort result )
+```
+
+**示例**
+
+```csharp
+ByteSpanParser.TryParseUInt16( "65535"u8, out ushort value ); // true, 65535
+```
+
+##### <a id="bytespan-tryparseint32"></a>TryParseInt32
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseInt32( ReadOnlySpan<byte> value, out int result )
+```
+
+**示例**
+
+```csharp
+ByteSpanParser.TryParseInt32( "1,234"u8, out int value ); // true, 1234
+```
+
+##### <a id="bytespan-tryparseuint32"></a>TryParseUInt32
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseUInt32( ReadOnlySpan<byte> value, out uint result )
+```
+
+**示例**
+
+```csharp
+ByteSpanParser.TryParseUInt32( "4000000000"u8, out uint value ); // true, 4000000000
+```
+
+##### <a id="bytespan-tryparseint64"></a>TryParseInt64
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseInt64( ReadOnlySpan<byte> value, out long result )
+```
+
+**示例**
+
+```csharp
+ByteSpanParser.TryParseInt64( "-1234567890123"u8, out long value ); // true, -1234567890123
+```
+
+##### <a id="bytespan-tryparseuint64"></a>TryParseUInt64
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseUInt64( ReadOnlySpan<byte> value, out ulong result )
+```
+
+**示例**
+
+```csharp
+ByteSpanParser.TryParseUInt64( "12345678901234567890"u8, out ulong value ); // true, 12345678901234567890
+```
+
+##### <a id="bytespan-tryparsesingle"></a>TryParseSingle
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseSingle( ReadOnlySpan<byte> value, out float result )
+```
+
+**示例**
+
+```csharp
+ByteSpanParser.TryParseSingle( "1.5"u8, out float value ); // true, 1.5
+```
+
+##### <a id="bytespan-tryparsedouble"></a>TryParseDouble
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseDouble( ReadOnlySpan<byte> value, out double result )
+```
+
+**示例**
+
+```csharp
+ByteSpanParser.TryParseDouble( "1,234.5"u8, out double value ); // true, 1234.5
+```
+
+##### <a id="bytespan-tryparsedecimal"></a>TryParseDecimal
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseDecimal( ReadOnlySpan<byte> value, out decimal result )
+```
+
+**示例**
+
+```csharp
+ByteSpanParser.TryParseDecimal( "1.2300"u8, out decimal value ); // true, 1.2300
+```
+
+##### <a id="bytespan-tryparsechar"></a>TryParseChar
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseChar( ReadOnlySpan<byte> value, out char result )
+```
+
+**示例**
+
+```csharp
+ByteSpanParser.TryParseChar( "A"u8, out char value ); // true, 'A'
+```
+
+##### <a id="bytespan-tryparsedatetime"></a>TryParseDateTime
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseDateTime( ReadOnlySpan<byte> value, out DateTime result )
+```
+
+**示例**
+
+```csharp
+ByteSpanParser.TryParseDateTime( "2023-01-15T12:34:56"u8, out DateTime value ); // true
+```
+
+##### <a id="bytespan-tryparsedatetimeoffset"></a>TryParseDateTimeOffset
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseDateTimeOffset( ReadOnlySpan<byte> value, out DateTimeOffset result )
+```
+
+**示例**
+
+```csharp
+ByteSpanParser.TryParseDateTimeOffset( "2023-01-15T12:34:56+08:00"u8, out DateTimeOffset value ); // true
+```
+
+##### <a id="bytespan-tryparsedateonly"></a>TryParseDateOnly
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseDateOnly( ReadOnlySpan<byte> value, out DateOnly result )
+```
+
+**示例**
+
+```csharp
+ByteSpanParser.TryParseDateOnly( "2023-01-15"u8, out DateOnly value ); // true
+```
+
+##### <a id="bytespan-tryparsetimeonly"></a>TryParseTimeOnly
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseTimeOnly( ReadOnlySpan<byte> value, out TimeOnly result )
+```
+
+**示例**
+
+```csharp
+ByteSpanParser.TryParseTimeOnly( "12:34:56"u8, out TimeOnly value ); // true
+```
+
+##### <a id="bytespan-tryparsetimespan"></a>TryParseTimeSpan
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseTimeSpan( ReadOnlySpan<byte> value, out TimeSpan result )
+```
+
+**示例**
+
+```csharp
+ByteSpanParser.TryParseTimeSpan( "1h30m"u8, out TimeSpan value ); // true, 01:30:00
+```
+
+##### <a id="bytespan-tryparseguid"></a>TryParseGuid
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseGuid( ReadOnlySpan<byte> input, out Guid result )
+```
+
+**示例**
+
+```csharp
+ByteSpanParser.TryParseGuid( "0f8fad5b-d9cb-469f-a165-70867728950e"u8, out Guid value ); // true
+```
+
+##### <a id="bytespan-tryparsebytes"></a>TryParseBytes
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseBytes( ReadOnlySpan<byte> value, out byte[] result )
+```
+
+**示例**
+
+```csharp
+ByteSpanParser.TryParseBytes( "abc"u8, out byte[] value ); // true, 61 62 63
+```
+
+##### <a id="bytespan-tryparsestring"></a>TryParseString
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseString( ReadOnlySpan<byte> value, out string result )
+```
+
+**示例**
+
+```csharp
+ByteSpanParser.TryParseString( "hello"u8, out string value ); // true, "hello"
+```
+
+##### <a id="bytespan-tryparseobject"></a>TryParseObject
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParseObject( ReadOnlySpan<byte> value, out object result )
+```
+
+**示例**
+
+```csharp
+ByteSpanParser.TryParseObject( "42"u8, out object value ); // true, 42(int)
+```
+
+#### <a id="bytespan-解析规则"></a>解析规则
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+##### <a id="bytespan-清洗规则"></a>清洗规则
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
@@ -1306,7 +2097,7 @@ ByteSpanParser.TryParse<char>( "'A'"u8, out char c );          // true, A
 - `TryParse<T>` 默认清洗,具体解析方法 `TryParseXxx` 不清洗。
 
 
-#### <a id="bytespan-数字文本"></a>数字文本
+##### <a id="bytespan-数字文本"></a>数字文本
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
@@ -1367,7 +2158,7 @@ ByteSpanParser.TryParseDecimal( "1e5"u8, out decimal c );     // false
 ```
 
 
-#### <a id="bytespan-布尔文本"></a>布尔文本
+##### <a id="bytespan-布尔文本"></a>布尔文本
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
@@ -1389,7 +2180,7 @@ ByteSpanParser.TryParse<bool>( "'0'"u8, out bool c );      // true, false
 ```
 
 
-#### <a id="bytespan-日期时间文本"></a>日期时间文本
+##### <a id="bytespan-日期时间文本"></a>日期时间文本
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
@@ -1419,14 +2210,15 @@ ByteSpanParser.TryParseDateTime( "1673757296"u8, out DateTime c ); // Unix 秒
 解析顺序:
 
 1. Unix 时间戳。
-2. 紧凑 8/14 位,按本地时区解释。
+2. 紧凑 8/14 位,无时区,按本地时区解释(`UnspecifiedIsUtc` 打开时按 UTC)。
 3. 带偏移 ISO: 19 位日期时间 + `Z`/`z`(20 位)或 `±HH:mm`(25 位)。
-4. 无偏移 ISO 19 位,按本地时区解释。
-5. 纯日期 10 位。
+4. 无偏移 ISO 19 位,无时区,按本地时区解释(`UnspecifiedIsUtc` 打开时按 UTC)。
+5. 纯日期 10 位,无时区,按本地时区解释(`UnspecifiedIsUtc` 打开时按 UTC)。
 6. BCL `DateTimeOffset.TryParse`。
 
 - 偏移上限 `±14:00`,`+14:01`、`+15:00`、`+08:60` 直接失败。
 - 结构匹配但分量/偏移非法时直接返回 `false`。
+- 无时区文本按本地时区解释,`TimeConvert.UnspecifiedIsUtc = true` 时按 UTC;小数秒、非 ISO 格式等 BCL 回退形态同样遵循该开关,带显式偏移的文本不受影响。
 - 默认把结果归一化到本地时区;`TimeConvert.IsUseUtc = true` 时统一为 UTC。
 - BCL 回退上限为 256 字节。
 
@@ -1441,7 +2233,7 @@ b = 2023-01-15 20:34:56 +08:00   // 默认本地时区为 GMT+8
 ```
 
 
-#### <a id="bytespan-dateonly-与-timeonly"></a>DateOnly 与 TimeOnly
+##### <a id="bytespan-dateonly-与-timeonly"></a>DateOnly 与 TimeOnly
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
@@ -1476,7 +2268,7 @@ ByteSpanParser.TryParseTimeOnly( "2023-01-15T12:34:56"u8, out TimeOnly c );
 ```
 
 
-#### <a id="bytespan-timespan-文本"></a>TimeSpan 文本
+##### <a id="bytespan-timespan-文本"></a>TimeSpan 文本
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
@@ -1508,7 +2300,7 @@ ByteSpanParser.TryParseTimeSpan( "1,5h"u8, out TimeSpan e );       // false(逗�
 ```
 
 
-#### <a id="bytespan-guid-文本"></a>Guid 文本
+##### <a id="bytespan-guid-文本"></a>Guid 文本
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
@@ -1525,7 +2317,7 @@ ByteSpanParser.TryParseGuid( "0x0f8fad5bd9cb469fa16570867728950e"u8, out Guid c 
 ```
 
 
-#### <a id="bytespan-char-文本"></a>char 文本
+##### <a id="bytespan-char-文本"></a>char 文本
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
@@ -1542,7 +2334,7 @@ ByteSpanParser.TryParseChar( new byte[] { 0x80 }, out char c );      // 可能�
 ```
 
 
-#### <a id="bytespan-stringbyte-与-object"></a>string、byte\[\] 与 object
+##### <a id="bytespan-stringbyte-与-object"></a>string、byte\[\] 与 object
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
@@ -1591,13 +2383,15 @@ ByteSpanParser.TryParseObject( "true"u8, out object c ); // true, true(bool)
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
-枚举解析器
+EnumParser 是一个枚举解析器,由源生成器在编译期生成解析器。
+
+功能:
 
 - 通过枚举文本、枚举值解析枚举实例
 - 通过枚举文本、枚举实例解析枚举值
 - 判断枚举值是否已定义
 - 读取枚举数值与描述
-- 获取全部成员信息。
+- 获取全部成员信息
 
 **API**
 
@@ -1611,59 +2405,166 @@ ByteSpanParser.TryParseObject( "true"u8, out object c ); // true, true(bool)
 | `TryGetDescription<TEnum>( TEnum input, out string description )` | 读取枚举实例的描述 |
 | `GetItems<TEnum>(  )` | 获取全部枚举成员的名称、数值与描述 |
 
+#### <a id="enum-方法"></a>方法
+
+##### TryParse
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryParse<TEnum>( ReadOnlySpan<byte> input, out TEnum result )
+public static bool TryParse<TEnum>( ReadOnlySpan<byte> input, bool isClean, out TEnum result )
+public static bool TryParse<TEnum>( ReadOnlySpan<char> value, out TEnum result )
+public static bool TryParse<TEnum>( ReadOnlySpan<char> value, bool isClean, out TEnum result )
+public static bool TryParse<TEnum>( int value, out TEnum result )
+public static bool TryParse<TInput, TEnum>( TInput input, out TEnum result )
+```
+
 **示例**
 
 ```csharp
 public enum Color { Red = 1, Green = 2 }
 
-EnumParser.TryParse<Color>( 2, out Color a );                       // true, Green
-EnumParser.TryParseFromObject<Color>( (object)2, out Color b );     // true, Green
-EnumParser.IsDefined<Color>( 2 );                                   // true
-EnumParser.TryGetNumericValue<Color>( Color.Green, out Int128 c );  // true, 2
-EnumParser.TryGetValue( Color.Green, out int d );                   // true, 2
-EnumParser.TryGetDescription( Color.Green, out string e );          // true, "Green"
-EnumParser.GetItems<Color>();                                       // [Red, Green]
+EnumParser.TryParse<Color>( "green", out Color a );    // true, Green
+EnumParser.TryParse<Color>( " green ", out Color b );  // true, Green,清理首尾空白
+EnumParser.TryParse<Color>( "2", out Color c );        // true, Green,按数值解析
+EnumParser.TryParse<Color>( "2"u8, out Color d );      // true, Green,UTF-8 字节
+EnumParser.TryParse<Color>( 2, out Color e );          // true, Green
+EnumParser.TryParse<int, Color>( 2, out Color f );     // true, Green
 ```
 
-#### 源生成器
+**说明**
+
+- `isClean` 默认 `true`,解析前清理首尾空白与引号;传 `false` 时按原始输入解析。
+- 文本入口按成员名或数值解析,Flags 枚举还支持逗号组合。
+- 未定义的值返回 `false`,`result` 为默认值;字节入口输入超过 64 KB 时直接返回 `false`。
+
+
+##### TryParseFromObject
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
-**收集范围**
+**方法签名**
 
-- 当前编译单元内所有可访问枚举,包括嵌套类型中的枚举。
-- 当前类型成员(字段、属性、方法返回值/参数)使用的外部 public 枚举。
-- 标记 `[EnumParse]` 的方法在调用点传入的类型实参中的枚举。
-- 可空、数组与泛型实参中的枚举会递归展开。
+```csharp
+public static bool TryParseFromObject<TEnum>( object input, out TEnum result )
+```
 
-**不收集的情况**
+**示例**
 
-- 文件局部类型(`file` 修饰)中的枚举。
-- 开放泛型容器中的枚举。
-- 非 public 的外部枚举。
-- 被 `[IgnoreEnumResolver]` 规则命中的枚举。
+```csharp
+public enum Color { Red = 1, Green = 2 }
 
-**生成内容**
+EnumParser.TryParseFromObject<Color>( (object)"green", out Color a ); // true, Green
+EnumParser.TryParseFromObject<Color>( (object)2, out Color b );       // true, Green
+EnumParser.TryParseFromObject<Color>( Color.Green, out Color c );     // true, Green
+EnumParser.TryParseFromObject<Color>( null, out Color d );            // false
+```
 
-- 每个枚举一个 `internal sealed` 解析器,实现 `IEnumResolver<TEnum>` 与 `IEnumResolver<TEnum?>`。
-- 名称按长度分桶,大桶再按区分度最高的字符位置分桶。
-- 数值文本快路径按底层类型做范围检查。
-- Flags 枚举生成掩码子集校验与逗号组合解析。
-- `EnumItem` 静态数组与描述字符串。
-- 模块初始化器把解析器注册到 `EnumResolverCatalog`。
+**说明**
 
-**注意**
-
-- 解析器是 `internal` 的,不进入消费方的公开 API。
-- 未生成解析器时,枚举解析返回 `false`,不会回退到反射。
-- 生成失败会产生 `SCGEN001` 警告,不影响编译。
+- 装箱输入可以是枚举名称、整数或同类型枚举实例。
+- `null`、其它枚举类型、非数值类型与未定义值均返回 `false`。
 
 
-#### 描述与元数据
+##### IsDefined
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
-**描述**
+**方法签名**
+
+```csharp
+public static bool IsDefined<TEnum>( int input )
+public static bool IsDefined<TEnum>( ReadOnlySpan<char> input )
+public static bool IsDefined<TEnum>( ReadOnlySpan<byte> input )
+```
+
+**示例**
+
+```csharp
+public enum Color { Red = 1, Green = 2 }
+
+EnumParser.IsDefined<Color>( 2 );       // true
+EnumParser.IsDefined<Color>( "green" ); // true,忽略大小写
+EnumParser.IsDefined<Color>( "3" );     // false,未定义值
+EnumParser.IsDefined<Color>( "2"u8 );   // true,UTF-8 字节
+```
+
+**说明**
+
+- 文本入口支持成员名或数值,解析前清理首尾空白与引号。
+- Flags 组合值按掩码子集校验,未声明的位返回 `false`。
+
+
+##### TryGetNumericValue
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryGetNumericValue<TEnum>( TEnum input, out Int128 value )
+public static bool TryGetNumericValue<TEnum>( string input, out Int128 value )
+public static bool TryGetNumericValue<TEnum>( object input, out Int128 value )
+public static bool TryGetNumericValue( Type enumType, object input, out Int128 value )
+```
+
+**示例**
+
+```csharp
+public enum Color { Red = 1, Green = 2 }
+
+EnumParser.TryGetNumericValue( Color.Green, out Int128 a );          // true, 2
+EnumParser.TryGetNumericValue<Color>( "green", out Int128 b );       // true, 2
+EnumParser.TryGetNumericValue<Color>( " Green ", out Int128 c );     // true, 2,清理空白
+EnumParser.TryGetNumericValue( typeof( Color ), "2", out Int128 d ); // true, 2
+```
+
+**说明**
+
+- 以 `Int128` 返回,可容纳 `ulong` 等宽底层类型的完整数值。
+- 枚举实例重载直接取值,不校验是否已定义;文本与数值重载只接受已定义值。
+- `Type` 重载依赖解析器目录中已注册的解析器。
+
+
+##### TryGetValue
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
+
+```csharp
+public static bool TryGetValue<TEnum>( TEnum input, out int value )
+public static bool TryGetValue<TEnum>( string input, out int value )
+public static bool TryGetValue<TEnum>( object input, out int value )
+public static bool TryGetValue( Type enumType, object input, out int value )
+```
+
+**示例**
+
+```csharp
+public enum Color { Red = 1, Green = 2 }
+
+EnumParser.TryGetValue( Color.Green, out int a );              // true, 2
+EnumParser.TryGetValue<Color>( " green ", out int b );         // true, 2
+EnumParser.TryGetValue<Color>( (object)2, out int c );         // true, 2
+EnumParser.TryGetValue( typeof( Color ), "green", out int d ); // true, 2
+```
+
+**说明**
+
+- 以 `int` 返回,数值超出 `int` 范围时返回 `false`。
+- 枚举实例重载直接取值,不校验是否已定义。
+- `Type` 重载依赖解析器目录中已注册的解析器。
+
+
+##### TryGetDescription
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
 
 ```csharp
 public static bool TryGetDescription<TEnum>( TEnum input, out string description )
@@ -1673,16 +2574,51 @@ public static bool TryGetDescription<TEnum>( object input, out string descriptio
 public static bool TryGetDescription( Type enumType, object input, out string description )
 ```
 
-- 描述来自 `System.ComponentModel.DescriptionAttribute` 的构造函数参数。
-- 未声明描述时回退成员名。
-- 同值别名只保留第一个声明成员的描述。
-- Flags 组合值没有描述,返回 `false`。
+**示例**
 
-**元数据**
+```csharp
+public enum Status {
+    [Description( "新建" )] New = 1,
+    [Description( "已关闭" )] Closed = 20
+}
+
+EnumParser.TryGetDescription( Status.New, out string a );          // true, "新建"
+EnumParser.TryGetDescription<Status>( "Closed", out string b );    // true, "已关闭"
+EnumParser.TryGetDescription( typeof( Status ), 1, out string c ); // true, "新建"
+```
+
+**说明**
+
+- 描述来自 `DescriptionAttribute` 的构造函数参数,未声明时回退成员名。
+- 同值别名只保留第一个声明成员的描述;Flags 组合值没有描述,返回 `false`。
+- `Type` 重载依赖解析器目录中已注册的解析器。
+
+
+##### GetItems
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**方法签名**
 
 ```csharp
 public static IReadOnlyList<EnumItem> GetItems<TEnum>()
 ```
+
+**示例**
+
+```csharp
+public enum Status {
+    [Description( "新建" )] New = 1,
+    [Description( "已关闭" )] Closed = 20
+}
+
+foreach( EnumItem item in EnumParser.GetItems<Status>() )
+    Console.WriteLine( $"{item.Name}:{item.Value}:{item.Description}" );
+// New:1:新建
+// Closed:20:已关闭
+```
+
+**说明**
 
 `EnumItem` 包含:
 
@@ -1695,20 +2631,65 @@ public static IReadOnlyList<EnumItem> GetItems<TEnum>()
 - 返回静态数组,按声明顺序排列,同值别名只保留第一个。
 - 调用不分配,可直接遍历或缓存引用。
 
+#### 特性
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+枚举支持以下特性。
+
+| 特性 | 作用目标 | 功能 |
+|---|---|---|
+| `[EnumParse]` | 方法 | 标记枚举解析入口,让源生成器收集调用点传入的枚举类型 |
+| `[IgnoreEnumResolver]` | 程序集 | 排除指定枚举,不为它生成解析器 |
+
+##### EnumParseAttribute
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+当自定义泛型方法解析枚举时需要标注该特性。
+
+**示例**
+
 ```csharp
-public enum Status {
-    [Description( "新建" )] New = 1,
-    [Description( "已关闭" )] Closed = 20
+public static class EnumHelper {
+    [EnumParse]
+    public static bool Parse<TEnum>( string text, out TEnum result ) {
+        return EnumParser.TryParse<TEnum>( text, out result );
+    }
 }
 
-foreach( EnumItem item in EnumParser.GetItems<Status>() )
-    Console.WriteLine( $"{item.Name}:{item.Value}:{item.Description}" );
+// 调用点的 ExternalStatus 来自第三方库,会被源生成器收集并生成解析器
+EnumHelper.Parse<ExternalStatus>( "Active", out _ );
 ```
 
-```text
-New:1:新建
-Closed:20:已关闭
+**说明**
+
+- 只能标注带类型参数的方法。
+- 未标注的自定义方法,调用点传入的枚举不会被收集,解析返回 `false`。
+
+##### IgnoreEnumResolverAttribute
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+不需要解析的枚举,在程序集级声明排除。被排除的枚举不生成解析器,解析时返回 `false`。
+
+**示例**
+
+```csharp
+// 按类型排除
+[assembly: IgnoreEnumResolver( typeof( InternalState ) )]
+
+// 按类型全名排除
+[assembly: IgnoreEnumResolver( FullName = "ThirdParty.Legacy.*" )]
+
+// 按所属程序集名排除
+[assembly: IgnoreEnumResolver( AssemblyName = "ThirdParty.Legacy.*" )]
 ```
+
+**说明**
+
+- `FullName` 与 `AssemblyName` 支持 `*` 通配符;三种方式可声明多条,命中任一即排除。
+- 只影响当前程序集,引用程序集上的声明不生效。
 
 
 #### Flags
@@ -1735,148 +2716,81 @@ EnumParser.IsDefined<Permission>( 3 );                                // true(Re
 - `0` 对 Flags 枚举通常视为已定义。
 
 
-#### 自定义解析器
-
-<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
-
-当枚举来自无法修改的库、或需要自定义名称/描述规则时,实现 `IEnumResolver<TEnum>`:
-
-```csharp
-using System;
-using System.Collections.Generic;
-using System.Text;
-using SafeConverter.Enums;
-
-public enum LegacyStatus { Unknown = 0, Active = 1 }
-
-public sealed class LegacyStatusResolver : IEnumResolver<LegacyStatus> {
-    private static readonly EnumItem[] Items = {
-        new( "Unknown", 0, "未知" ),
-        new( "Active", 1, "启用" )
-    };
-
-    public bool TryParseValue( ReadOnlySpan<char> input, out Int128 value ) {
-        foreach( EnumItem item in Items ) {
-            if( input.Equals( item.Name, StringComparison.OrdinalIgnoreCase ) ) {
-                value = item.Value;
-                return true;
-            }
-        }
-        if( int.TryParse( input, out int numeric ) && IsDefined( numeric ) ) {
-            value = numeric;
-            return true;
-        }
-        value = 0;
-        return false;
-    }
-
-    public bool TryParseValue( ReadOnlySpan<byte> input, out Int128 value ) {
-        if( input.Length > 4096 ) {
-            value = 0;
-            return false;
-        }
-        Span<char> chars = stackalloc char[input.Length];
-        Encoding.UTF8.GetChars( input, chars );
-        return TryParseValue( chars, out value );
-    }
-
-    public bool IsDefined( Int128 value ) => value == 0 || value == 1;
-
-    public bool TryGetName( Int128 value, out string name ) {
-        foreach( EnumItem item in Items ) {
-            if( item.Value == value ) {
-                name = item.Name;
-                return true;
-            }
-        }
-        name = null;
-        return false;
-    }
-
-    public bool TryGetDescription( Int128 value, out string description ) {
-        foreach( EnumItem item in Items ) {
-            if( item.Value == value ) {
-                description = item.Description;
-                return true;
-            }
-        }
-        description = null;
-        return false;
-    }
-
-    public IReadOnlyList<EnumItem> GetItems() => Items;
-
-    public Int128? GetValue( LegacyStatus input ) => (int)input;
-
-    public bool TryGetInstance( Int128 value, out LegacyStatus result ) {
-        result = (LegacyStatus)(int)value;
-        return IsDefined( value );
-    }
-}
-```
-
-注册:
-
-```csharp
-EnumResolverCatalog.Add( typeof( LegacyStatus ), new LegacyStatusResolver() );
-```
-
-**说明**
-
-- 注册以最后一次为准;`EnumResolvers<T>.Resolver` 会缓存首次解析结果,因此必须在首次解析前完成注册。
-- `Add` 会校验解析器实现的 `IEnumResolver<TEnum>` 与枚举类型一致;不匹配时抛出 `ArgumentException`,且不会覆盖已有注册。
-- 可空枚举解析要求解析器同时实现 `IEnumResolver<TEnum?>`;源生成器会同时实现两者,手工解析器仅实现非可空接口时可空泛型入口返回 `false`。
-- `TryGetInstance` 应在内部做定义校验,或依赖调用方先校验。
-- `IEnumResolver` 的字节入口自行处理 UTF‑8 解码,注意长度上限与分配。
-
-
-#### 忽略枚举
-
-<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
-
-```csharp
-[assembly: IgnoreEnumResolver( typeof( LegacyStatus ) )]
-[assembly: IgnoreEnumResolver( FullName = "ThirdParty.Legacy.*" )]
-[assembly: IgnoreEnumResolver( AssemblyName = "ThirdParty.Legacy.*" )]
-```
-
-- 特性只能标注在程序集上。
-- `FullName` 与 `AssemblyName` 支持 `*` 通配符,多星模式会回溯匹配。
-- 命中规则的枚举不生成解析器,解析返回 `false`。
-- 忽略只作用于当前程序集。
-
-
 ### TimeConvert
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
-功能: 日期类型转换,统一处理 UTC 与本地时间。
+功能: 时间归一化,统一处理 UTC 与本地时间。
 
 **API**
 
 | 方法 | 说明 |
 |---|---|
+| `IsUseUtc { get; set; }` | 是否使用 UTC,默认 `false` |
+| `UnspecifiedIsUtc { get; set; }` | 未指定时区日期是否按 UTC 解释,默认 `false` |
 | `Normalize( DateTime? date )` | 归一化时间 |
 | `GetTimeFromUnixTimeMilliseconds( long milliseconds )` | Unix 毫秒转时间 |
 | `GetTimeFromUnixTimeSeconds( long seconds )` | Unix 秒转时间 |
 
+#### <a id="timeconvert-isuseutc"></a>IsUseUtc
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**功能**: 控制全局归一化与时间戳解析的时区语义。
+
+**方法签名**
+
+```csharp
+public static bool IsUseUtc { get; set; }
+```
+
 **示例**
 
 ```csharp
-DateTime a = TimeConvert.Normalize( new DateTime( 2023, 1, 15, 12, 0, 0, DateTimeKind.Utc ) );
-DateTime b = TimeConvert.GetTimeFromUnixTimeSeconds( 1673757296 );
-DateTime c = TimeConvert.GetTimeFromUnixTimeMilliseconds( 1673757296000 );
+TimeConvert.IsUseUtc = true; // 全局改用 UTC
 ```
 
-#### 归一化
+**说明**
+
+- 影响 `Normalize`、文本解析与 `SafeConvert.TryToDateTime` 的结果。
+- 需要固定语义时在启动阶段设置。
+
+#### <a id="timeconvert-unspecifiedisutc"></a>UnspecifiedIsUtc
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**功能**: 控制 `Kind == Unspecified` 的日期是否按 UTC 解释。
+
+**方法签名**
+
+```csharp
+public static bool UnspecifiedIsUtc { get; set; }
+```
+
+**示例**
+
+```csharp
+TimeConvert.IsUseUtc = true;
+TimeConvert.UnspecifiedIsUtc = true; // 无时区数据一律当 UTC,不做时区换算
+```
+
+**说明**
+
+- 默认 `false`,即未指定时区的日期按本地时间解释。
+- 适用于「存储与传输一律 UTC」的系统: 无时区数据本就是 UTC,不应再换算。
+- 同时作用于 `DateTime` 与 `DateTimeOffset` 的文本解析,快路径与 BCL 回退形态(如小数秒、非 ISO 格式)一视同仁;带显式偏移的文本(如 `2023-01-15T12:34:56+08:00`)不受影响。
+- `SafeConvert.TryToDateTimeOffset` 传入 `DateTime` / `DateOnly` 时同样跟随该开关;`Kind` 为 `Utc` / `Local` 的值不受影响。
+- 传入 `TimeConvertOptions` 时整体覆盖全局值,未设置的字段按 `false` 处理。
+
+#### <a id="timeconvert-normalize"></a>Normalize
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
 **功能**: 把 `DateTime` / `DateTimeOffset` 统一到本地时间或 UTC。
 
-```csharp
-public static bool IsUseUtc { get; set; }
+**方法签名**
 
+```csharp
 public static DateTime? Normalize( DateTime? date )
 public static DateTime? Normalize( DateTime? date, TimeConvertOptions options )
 public static DateTime Normalize( DateTime date )
@@ -1909,29 +2823,57 @@ DateTime utc = TimeConvert.Normalize( new DateTime( 2023, 1, 15, 12, 0, 0, DateT
 
 **说明**
 
-- `TimeConvertOptions.UnspecifiedIsUtc` 只对 `Kind == Unspecified` 生效。
+- `UnspecifiedIsUtc` 只对 `Kind == Unspecified` 生效;全局 `TimeConvert.UnspecifiedIsUtc` 提供默认值,传入 options 时整体覆盖,未设置的字段按 `false` 处理。
 - `Normalize` 是纯函数,不修改输入;返回新的 `DateTime`/`DateTimeOffset`。
-- 全局 `IsUseUtc` 影响文本解析与 `SafeConvert.TryToDateTime` 的结果;需要固定语义时在启动阶段设置。
 
 
-#### Unix 时间戳
+#### <a id="timeconvert-gettimefromunixtimemilliseconds"></a>GetTimeFromUnixTimeMilliseconds
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
+**功能**: Unix 毫秒时间戳转日期。
+
+**方法签名**
+
 ```csharp
 public static DateTime GetTimeFromUnixTimeMilliseconds( long milliseconds )
+```
+
+**示例**
+
+```csharp
+DateTime value = TimeConvert.GetTimeFromUnixTimeMilliseconds( 1673757296000 );
+```
+
+**说明**
+
+- 超出 `DateTime` 可表示范围时返回 `default(DateTime)`(即 `DateTime.MinValue`)。
+- `IsUseUtc` 为 `true` 时返回 `UtcDateTime`,否则返回 `LocalDateTime`。
+
+#### <a id="timeconvert-gettimefromunixtimeseconds"></a>GetTimeFromUnixTimeSeconds
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**功能**: Unix 秒时间戳转日期。
+
+**方法签名**
+
+```csharp
 public static DateTime GetTimeFromUnixTimeSeconds( long seconds )
 ```
+
+**示例**
+
+```csharp
+DateTime value = TimeConvert.GetTimeFromUnixTimeSeconds( 1673757296 );
+```
+
+**说明**
 
 - 超出 `DateTime` 可表示范围时返回 `default(DateTime)`(即 `DateTime.MinValue`)。
 - `IsUseUtc` 为 `true` 时返回 `UtcDateTime`,否则返回 `LocalDateTime`。
 - 文本解析中的 Unix 时间戳常见形态为 10 位秒、11‑13 位毫秒;其余长度或数值继续按其他格式解析。
 - 数值入口 `TryToDateTime( long )` 先按 Unix 时间戳判断,失败后把值当作 ticks;`0` 会得到 `DateTime.MinValue`。
-
-```csharp
-DateTime a = TimeConvert.GetTimeFromUnixTimeSeconds( 1673757296 );
-DateTime b = TimeConvert.GetTimeFromUnixTimeMilliseconds( 1673757296000 );
-```
 
 ## 性能测试
 
@@ -2413,10 +3355,16 @@ MIT
 SafeConverter.TimeConvert.IsUseUtc = true;
 ```
 
+无时区数据本就是 UTC 时,再打开 `UnspecifiedIsUtc`:
+
+```csharp
+SafeConverter.TimeConvert.UnspecifiedIsUtc = true;
+```
+
 - `IsUseUtc` 是全局静态属性,影响所有日期时间解析与 `TimeConvert.Normalize`。
-- 该属性可在任意线程读写,但并发写入的可见性不保证;请在启动阶段设置,不要在热路径反复切换。
-- 需要按调用粒度覆盖时,使用 `TimeConvert.Normalize( value, options )` 传入 `TimeConvertOptions`。
-- `TimeConvertOptions.UnspecifiedIsUtc` 只影响 `Kind == Unspecified` 的时间,详见[归一化](#归一化)。
+- `UnspecifiedIsUtc` 控制 `Kind == Unspecified` 的时间是否按 UTC 解释,默认 `false`;同时作用于全部无时区文本解析(含小数秒与 BCL 回退形态)与 `SafeConvert.TryToDateTimeOffset`,详见 [UnspecifiedIsUtc](#timeconvert-unspecifiedisutc)。
+- 两个属性都可在任意线程读写,但并发写入的可见性不保证;请在启动阶段设置,不要在热路径反复切换。
+- 需要按调用粒度覆盖时,使用 `TimeConvert.Normalize( value, options )` 传入 `TimeConvertOptions`;传入 options 时整体覆盖全局值,未设置的字段按 `false` 处理。
 
 ### 枚举解析器配置( 可选 )
 
@@ -2458,7 +3406,7 @@ public static class EnumDefaults {
     }
 }
 
-// 调用点传入的外部枚举会进入生成器的收集范围
+// 调用点传入的外部枚举会进入源生成器的收集范围
 EnumDefaults.DefaultOf<ExternalStatus>();
 ```
 
@@ -2492,7 +3440,7 @@ GenericTypeConverter.To<DateTime, long>( new DateTime( 2023, 1, 15 ) ); // ticks
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
 - 枚举解析器在编译期生成,解析路径运行期无反射、无 `MakeGenericType`、无动态 IL;手工注册校验仅检查解析器实现的接口。
-- 生成器产物随包分发,消费项目无需额外引用。
+- 源生成器产物随包分发,消费项目无需额外引用。
 - `EnumResolverCatalog` 使用 `ConcurrentDictionary` 注册解析器,模块初始化器在程序集加载时完成注册。
 - CI 在 `linux-x64` 上发布并运行 `SafeConverter.AotSmoke`,验证:
   - 模块初始化器注册解析器。
@@ -2515,7 +3463,7 @@ GenericTypeConverter.To<DateTime, long>( new DateTime( 2023, 1, 15 ) ); // ticks
 
 **排查清单**
 
-- 枚举解析返回 `false`: 确认枚举在生成器收集范围内,或已通过 `EnumResolverCatalog.Add` 注册。
+- 枚举解析返回 `false`: 确认枚举在源生成器收集范围内,或已通过 `EnumResolverCatalog.Add` 注册。
 - 外部枚举未生成: 在调用点使用 `SafeConvert.TryTo<ExternalEnum>` / `EnumParser.TryParse<ExternalEnum>`,或给自定义泛型入口标注 `[EnumParse]`。
 - 枚举被忽略: 检查程序集级 `[IgnoreEnumResolver]` 规则是否命中。
-- 生成器未运行: 确认包引用正常,`obj` 下能看到 `SafeConverter.Internal.Generated` 产物;设置 `EmitCompilerGeneratedFiles` 可输出到磁盘查看。
+- 源生成器未运行: 确认包引用正常,`obj` 下能看到 `SafeConverter.Internal.Generated` 产物;设置 `EmitCompilerGeneratedFiles` 可输出到磁盘查看。

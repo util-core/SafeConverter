@@ -35,6 +35,15 @@ public static class TimeConvert {
 
     #endregion
 
+    #region UnspecifiedIsUtc
+
+    /// <summary>
+    /// 未指定时区日期是否按Utc解释,默认值: false
+    /// </summary>
+    public static bool UnspecifiedIsUtc { get; set; }
+
+    #endregion
+
     #region Normalize
 
     /// <summary>
@@ -73,7 +82,7 @@ public static class TimeConvert {
     private static DateTime NormalizeToUtcTime( DateTime date, TimeConvertOptions options ) {
         if( date.Kind == DateTimeKind.Utc )
             return date;
-        bool unspecifiedIsUtc = options?.UnspecifiedIsUtc ?? false;
+        bool unspecifiedIsUtc = options?.UnspecifiedIsUtc ?? UnspecifiedIsUtc;
         if( date.Kind == DateTimeKind.Unspecified && unspecifiedIsUtc )
             return DateTime.SpecifyKind( date, DateTimeKind.Utc );
         return date.ToUniversalTime();
@@ -85,7 +94,7 @@ public static class TimeConvert {
     private static DateTime NormalizeToLocalTime( DateTime date, TimeConvertOptions options ) {
         if( date.Kind == DateTimeKind.Local )
             return date;
-        bool unspecifiedIsUtc = options?.UnspecifiedIsUtc ?? false;
+        bool unspecifiedIsUtc = options?.UnspecifiedIsUtc ?? UnspecifiedIsUtc;
         if( date.Kind == DateTimeKind.Unspecified && unspecifiedIsUtc == false )
             return DateTime.SpecifyKind( date, DateTimeKind.Local );
         return date.ToLocalTime();
@@ -157,7 +166,8 @@ public static class TimeConvert {
     /// <param name="result">标准化结果</param>
     internal static bool TryNormalizeLocal( DateTime dateTime, out DateTimeOffset result ) {
         result = default;
-        TimeSpan offset = TimeZoneInfo.Local.GetUtcOffset( dateTime );
+        bool unspecifiedIsUtc = dateTime.Kind == DateTimeKind.Unspecified && UnspecifiedIsUtc;
+        TimeSpan offset = unspecifiedIsUtc ? TimeSpan.Zero : TimeZoneInfo.Local.GetUtcOffset( dateTime );
         return TryNormalizeOffset( dateTime, offset, out result );
     }
 

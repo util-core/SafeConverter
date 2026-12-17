@@ -33,4 +33,51 @@ public class SafeConvertTryToDecimalTest {
     }
 
     #endregion
+
+    #region 溢出边界
+
+    /// <summary>
+    /// 测试尝试转换为 Decimal - 浮点超出范围返回 false
+    /// </summary>
+    [Fact]
+    public void TestTryToDecimal_FloatOverflow() {
+        Assert.False( SafeConvert.TryToDecimal( double.MaxValue, out decimal doubleMax ) );
+        Assert.Equal( default( decimal ), doubleMax );
+        Assert.False( SafeConvert.TryToDecimal( double.MinValue, out decimal doubleMin ) );
+        Assert.Equal( default( decimal ), doubleMin );
+        Assert.False( SafeConvert.TryToDecimal( float.MaxValue, out decimal floatMax ) );
+        Assert.Equal( default( decimal ), floatMax );
+        Assert.False( SafeConvert.TryToDecimal( float.MinValue, out decimal floatMin ) );
+        Assert.Equal( default( decimal ), floatMin );
+    }
+
+    /// <summary>
+    /// 测试尝试转换为 Decimal - 浮点非有限值返回 false
+    /// </summary>
+    [Fact]
+    public void TestTryToDecimal_FloatNonFinite() {
+        Assert.False( SafeConvert.TryToDecimal( double.NaN, out decimal nan ) );
+        Assert.Equal( default( decimal ), nan );
+        Assert.False( SafeConvert.TryToDecimal( double.PositiveInfinity, out decimal positiveInfinity ) );
+        Assert.Equal( default( decimal ), positiveInfinity );
+        Assert.False( SafeConvert.TryToDecimal( float.NegativeInfinity, out decimal negativeInfinity ) );
+        Assert.Equal( default( decimal ), negativeInfinity );
+    }
+
+    /// <summary>
+    /// 测试尝试转换为 Decimal - 浮点范围内正常转换
+    /// </summary>
+    [Fact]
+    public void TestTryToDecimal_FloatWithinRange() {
+        Assert.True( SafeConvert.TryToDecimal( 1.5d, out decimal fromDouble ) );
+        Assert.Equal( 1.5m, fromDouble );
+        Assert.True( SafeConvert.TryToDecimal( 1.5f, out decimal fromFloat ) );
+        Assert.Equal( 1.5m, fromFloat );
+        Assert.True( SafeConvert.TryToDecimal( 0d, out decimal zero ) );
+        Assert.Equal( 0m, zero );
+        Assert.True( SafeConvert.TryToDecimal( -1.5d, out decimal negative ) );
+        Assert.Equal( -1.5m, negative );
+    }
+
+    #endregion
 }

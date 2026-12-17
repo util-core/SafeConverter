@@ -3722,12 +3722,9 @@ public static partial class SafeConvert {
     private static decimal? ConvertToDecimal( float value ) {
         if ( float.IsNaN( value ) || float.IsInfinity( value ) )
             return null;
-        try {
-            return (decimal)value;
-        }
-        catch( OverflowException ) {
+        if ( value > (float)decimal.MaxValue || value < (float)decimal.MinValue )
             return null;
-        }
+        return (decimal)value;
     }
 
     /// <summary>
@@ -3736,12 +3733,9 @@ public static partial class SafeConvert {
     private static decimal? ConvertToDecimal( double value ) {
         if ( double.IsNaN( value ) || double.IsInfinity( value ) )
             return null;
-        try {
-            return (decimal)value;
-        }
-        catch( OverflowException ) {
+        if ( value > (double)decimal.MaxValue || value < (double)decimal.MinValue )
             return null;
-        }
+        return (decimal)value;
     }
 
     /// <summary>
@@ -3966,10 +3960,13 @@ public static partial class SafeConvert {
         Type type = input.GetType();
         if( type == typeof( DateTime ) )
             return TryAssignValue( (DateTime?)((DateTime)input), out result );
-        if( type == typeof( DateTimeOffset ) )
-            return TryAssignValue( (DateTime?)(( (DateTimeOffset)input ).DateTime), out result );
+        if( type == typeof( DateTimeOffset ) ) {
+            DateTimeOffset offsetTime = (DateTimeOffset)input;
+            DateTime dateTime = TimeConvert.IsUseUtc ? offsetTime.UtcDateTime : offsetTime.LocalDateTime;
+            return TryAssignValue( (DateTime?)(dateTime), out result );
+        }
         if( type == typeof( DateOnly ) )
-            return TryAssignValue( (DateTime?)(( (DateOnly)input ).ToDateTime( TimeOnly.MinValue )), out result );
+            return TryAssignValue( (DateTime?)(TimeConvert.Normalize( ( (DateOnly)input ).ToDateTime( TimeOnly.MinValue ) )), out result );
         if( type == typeof( string ) )
             return TryAssignValue( (DateTime?)(ParseOrDefault<DateTime?>( (string)input )), out result );
         if( type == typeof( long ) )
@@ -4287,14 +4284,18 @@ public static partial class SafeConvert {
     /// 由日期时间创建带偏移时间,本地时区换算后超出可表示范围时返回失败
     /// </summary>
     private static bool TryCreateDateTimeOffset( DateTime dateTime, out DateTimeOffset result ) {
-        try {
-            result = new DateTimeOffset( dateTime );
+        result = default;
+        bool unspecifiedIsUtc = dateTime.Kind == DateTimeKind.Unspecified && TimeConvert.UnspecifiedIsUtc;
+        if( dateTime.Kind == DateTimeKind.Utc || unspecifiedIsUtc ) {
+            result = new DateTimeOffset( dateTime.Ticks, TimeSpan.Zero );
             return true;
         }
-        catch( ArgumentException ) {
-            result = default;
+        TimeSpan offset = TimeZoneInfo.Local.GetUtcOffset( dateTime );
+        long utcTicks = dateTime.Ticks - offset.Ticks;
+        if( utcTicks < DateTime.MinValue.Ticks || utcTicks > DateTime.MaxValue.Ticks )
             return false;
-        }
+        result = new DateTimeOffset( dateTime.Ticks, offset );
+        return true;
     }
 
     /// <summary>

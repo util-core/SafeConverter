@@ -338,6 +338,24 @@ public class ZeroAllocationTest {
     }
 
     /// <summary>
+    /// 测试浮点输入转十进制零分配
+    /// </summary>
+    [Fact]
+    public void TestTryToDecimal_FloatInput_NoAllocation() {
+        for( int i = 0; i < 2_000; i++ ) {
+            SafeConvert.TryToDecimal( 1.5d, out _ );
+            SafeConvert.TryToDecimal( 1.5f, out _ );
+        }
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for( int i = 0; i < 1_000; i++ ) {
+            SafeConvert.TryToDecimal( 1.5d, out _ );
+            SafeConvert.TryToDecimal( 1.5f, out _ );
+        }
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.True( allocated == 0, $"TryToDecimal(float/double) 分配 {allocated} B" );
+    }
+
+    /// <summary>
     /// 测试字节数组泛型目标入口
     /// </summary>
     [Fact]
@@ -993,6 +1011,36 @@ public class ZeroAllocationTest {
         }
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
         Assert.True( allocated == 0, $"ByteSpanParser.TryParse<TimeSpan> 分配 {allocated} B" );
+    }
+
+    /// <summary>
+    /// 测试字符跨度 TimeSpan 小数分量零分配
+    /// </summary>
+    [Fact]
+    public void TestTryParse_CharSpanTimeSpanFraction_NoAllocation() {
+        ReadOnlySpan<char> fraction = "1.5h".AsSpan();
+        for ( int i = 0; i < 2_000; i++ )
+            CharSpanParser.TryParse<TimeSpan>( fraction, out _ );
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for ( int i = 0; i < 1_000; i++ )
+            CharSpanParser.TryParse<TimeSpan>( fraction, out _ );
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.True( allocated == 0, $"CharSpanParser.TryParse<TimeSpan> 小数分量 分配 {allocated} B" );
+    }
+
+    /// <summary>
+    /// 测试字节跨度 TimeSpan 小数分量零分配
+    /// </summary>
+    [Fact]
+    public void TestTryParse_ByteSpanTimeSpanFraction_NoAllocation() {
+        ReadOnlySpan<byte> fraction = "1.5h"u8;
+        for ( int i = 0; i < 2_000; i++ )
+            ByteSpanParser.TryParse<TimeSpan>( fraction, out _ );
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        for ( int i = 0; i < 1_000; i++ )
+            ByteSpanParser.TryParse<TimeSpan>( fraction, out _ );
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        Assert.True( allocated == 0, $"ByteSpanParser.TryParse<TimeSpan> 小数分量 分配 {allocated} B" );
     }
 
     /// <summary>

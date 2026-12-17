@@ -1939,12 +1939,7 @@ public static class BufferConvert {
             return false;
         if ( byteCount == 0 )
             return true;
-        try {
-            encoding.GetBytes( input, buffer.Slice( 0, byteCount ) );
-        }
-        catch( EncoderFallbackException ) {
-            return false;
-        }
+        encoding.GetBytes( input, buffer.Slice( 0, byteCount ) );
         return true;
     }
 

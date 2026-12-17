@@ -87,6 +87,126 @@ public class TimeConvertTest {
         Assert.Equal( DateTimeKind.Local, localResult.Kind );
     }
 
+    /// <summary>
+    /// 测试标准化日期 - 全局开关将未指定类型按 Utc 解释
+    /// </summary>
+    [Fact]
+    public void TestNormalize_GlobalUnspecifiedIsUtc() {
+        bool oldUseUtc = TimeConvert.IsUseUtc;
+        bool oldUnspecifiedIsUtc = TimeConvert.UnspecifiedIsUtc;
+        try {
+            DateTime input = new DateTime( 2024, 1, 2, 3, 4, 5, DateTimeKind.Unspecified );
+            DateTime utcInput = DateTime.SpecifyKind( input, DateTimeKind.Utc );
+            TimeConvert.IsUseUtc = true;
+            TimeConvert.UnspecifiedIsUtc = true;
+            DateTime result = TimeConvert.Normalize( input );
+            Assert.Equal( utcInput, result );
+            Assert.Equal( DateTimeKind.Utc, result.Kind );
+        }
+        finally {
+            TimeConvert.IsUseUtc = oldUseUtc;
+            TimeConvert.UnspecifiedIsUtc = oldUnspecifiedIsUtc;
+        }
+    }
+
+    /// <summary>
+    /// 测试标准化日期 - 调用方选项整体覆盖全局开关
+    /// </summary>
+    [Fact]
+    public void TestNormalize_OptionsOverrideGlobalUnspecifiedIsUtc() {
+        bool oldUseUtc = TimeConvert.IsUseUtc;
+        bool oldUnspecifiedIsUtc = TimeConvert.UnspecifiedIsUtc;
+        try {
+            DateTime input = new DateTime( 2024, 1, 2, 3, 4, 5, DateTimeKind.Unspecified );
+            DateTime localInput = DateTime.SpecifyKind( input, DateTimeKind.Local );
+            TimeConvert.IsUseUtc = true;
+            TimeConvert.UnspecifiedIsUtc = true;
+            DateTime result = TimeConvert.Normalize( input, new TimeConvertOptions { IsUseUtc = true, UnspecifiedIsUtc = false } );
+            Assert.Equal( localInput.ToUniversalTime(), result );
+            Assert.Equal( DateTimeKind.Utc, result.Kind );
+        }
+        finally {
+            TimeConvert.IsUseUtc = oldUseUtc;
+            TimeConvert.UnspecifiedIsUtc = oldUnspecifiedIsUtc;
+        }
+    }
+
+    /// <summary>
+    /// 测试标准化日期 - 全局开关默认为 false
+    /// </summary>
+    [Fact]
+    public void TestNormalize_GlobalUnspecifiedIsUtcDefaultsToFalse() {
+        Assert.False( TimeConvert.UnspecifiedIsUtc );
+    }
+
+    #endregion
+
+    #region TryNormalizeLocal
+
+    /// <summary>
+    /// 测试本地时间语义标准化 - 全局开关将未指定类型按 Utc 解释
+    /// </summary>
+    [Fact]
+    public void TestTryNormalizeLocal_GlobalUnspecifiedIsUtc() {
+        bool oldUseUtc = TimeConvert.IsUseUtc;
+        bool oldUnspecifiedIsUtc = TimeConvert.UnspecifiedIsUtc;
+        try {
+            DateTime input = new DateTime( 2024, 1, 2, 3, 4, 5, DateTimeKind.Unspecified );
+            TimeConvert.IsUseUtc = true;
+            TimeConvert.UnspecifiedIsUtc = true;
+            Assert.True( TimeConvert.TryNormalizeLocal( input, out DateTimeOffset utcResult ) );
+            Assert.Equal( new DateTimeOffset( input.Ticks, TimeSpan.Zero ), utcResult );
+            TimeConvert.IsUseUtc = false;
+            Assert.True( TimeConvert.TryNormalizeLocal( input, out DateTimeOffset localResult ) );
+            Assert.Equal( input.Ticks, localResult.UtcTicks );
+        }
+        finally {
+            TimeConvert.IsUseUtc = oldUseUtc;
+            TimeConvert.UnspecifiedIsUtc = oldUnspecifiedIsUtc;
+        }
+    }
+
+    /// <summary>
+    /// 测试本地时间语义标准化 - 默认仍按本地时间解释
+    /// </summary>
+    [Fact]
+    public void TestTryNormalizeLocal_DefaultsToLocal() {
+        bool oldUseUtc = TimeConvert.IsUseUtc;
+        bool oldUnspecifiedIsUtc = TimeConvert.UnspecifiedIsUtc;
+        try {
+            DateTime input = new DateTime( 2024, 1, 2, 3, 4, 5, DateTimeKind.Unspecified );
+            TimeConvert.IsUseUtc = true;
+            TimeConvert.UnspecifiedIsUtc = false;
+            Assert.True( TimeConvert.TryNormalizeLocal( input, out DateTimeOffset result ) );
+            TimeSpan localOffset = TimeZoneInfo.Local.GetUtcOffset( input );
+            Assert.Equal( input.Ticks - localOffset.Ticks, result.UtcTicks );
+        }
+        finally {
+            TimeConvert.IsUseUtc = oldUseUtc;
+            TimeConvert.UnspecifiedIsUtc = oldUnspecifiedIsUtc;
+        }
+    }
+
+    /// <summary>
+    /// 测试解析带偏移时间 - 全局开关作用于无时区文本
+    /// </summary>
+    [Fact]
+    public void TestTryNormalizeLocal_ParseChainFollowsGlobalSwitch() {
+        bool oldUseUtc = TimeConvert.IsUseUtc;
+        bool oldUnspecifiedIsUtc = TimeConvert.UnspecifiedIsUtc;
+        try {
+            TimeConvert.IsUseUtc = true;
+            TimeConvert.UnspecifiedIsUtc = true;
+            Assert.True( CharSpanParser.TryParseDateTimeOffset( "2023-01-15 12:34:56", out DateTimeOffset parsed ) );
+            Assert.Equal( TimeSpan.Zero, parsed.Offset );
+            Assert.Equal( new DateTime( 2023, 1, 15, 12, 34, 56 ), parsed.UtcDateTime );
+        }
+        finally {
+            TimeConvert.IsUseUtc = oldUseUtc;
+            TimeConvert.UnspecifiedIsUtc = oldUnspecifiedIsUtc;
+        }
+    }
+
     #endregion
 }
 

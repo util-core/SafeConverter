@@ -106,6 +106,26 @@ public class DateTimeOffsetParserTest {
         Assert.True( expected.EqualsExact( byteValue ), $"Byte 值不一致: '{text}', 期望 {expected:O}, 实际 {byteValue:O}" );
     }
 
+    /// <summary>
+    /// 断言字符与 UTF-8 入口均解析为期望值
+    /// </summary>
+    private static void AssertBothParsers( string text, DateTimeOffset expected ) {
+        Assert.True( CharSpanParser.TryParse<DateTimeOffset>( text.AsSpan(), out DateTimeOffset charValue ) );
+        Assert.True( expected.EqualsExact( charValue ), $"Char 值不一致: '{text}', 期望 {expected:O}, 实际 {charValue:O}" );
+        Assert.True( ByteSpanParser.TryParse<DateTimeOffset>( Encoding.UTF8.GetBytes( text ), out DateTimeOffset byteValue ) );
+        Assert.True( expected.EqualsExact( byteValue ), $"Byte 值不一致: '{text}', 期望 {expected:O}, 实际 {byteValue:O}" );
+    }
+
+    /// <summary>
+    /// 按 UTC 墙上时间语义计算归一化期望值
+    /// </summary>
+    private static DateTimeOffset BuildUtcWallExpected( DateTime wall, bool useUtc ) {
+        if( useUtc )
+            return new DateTimeOffset( wall.Ticks, TimeSpan.Zero );
+        TimeSpan localOffset = TimeZoneInfo.Local.GetUtcOffset( new DateTime( wall.Ticks, DateTimeKind.Utc ) );
+        return new DateTimeOffset( wall.Ticks + localOffset.Ticks, localOffset );
+    }
+
     #endregion
 
     #region TryParse
@@ -278,6 +298,87 @@ public class DateTimeOffsetParserTest {
             }
             long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
             Assert.True( allocated == 0, $"'{text}' 分配 {allocated} B" );
+        }
+    }
+
+    /// <summary>
+    /// 测试回退路径小数秒无时区文本遵循 UnspecifiedIsUtc
+    /// </summary>
+    [Fact]
+    public void TestTryParse_FallbackNoZone_FractionalFollowsUnspecifiedIsUtc() {
+        const string fractional = "2024-01-02T03:04:05.123";
+        const string fastPath = "2024-01-02T03:04:05";
+        bool oldUseUtc = TimeConvert.IsUseUtc;
+        bool oldUnspecifiedIsUtc = TimeConvert.UnspecifiedIsUtc;
+        try {
+            DateTime wall = new DateTime( 2024, 1, 2, 3, 4, 5, 123 );
+            DateTime fastWall = new DateTime( 2024, 1, 2, 3, 4, 5 );
+            TimeConvert.UnspecifiedIsUtc = true;
+            foreach( bool useUtc in new[] { false, true } ) {
+                TimeConvert.IsUseUtc = useUtc;
+                DateTimeOffset expected = BuildUtcWallExpected( wall, useUtc );
+                AssertBothParsers( fractional, expected );
+                AssertBothParsers( fastPath, BuildUtcWallExpected( fastWall, useUtc ) );
+            }
+
+            TimeConvert.UnspecifiedIsUtc = false;
+            TimeSpan localOffset = TimeZoneInfo.Local.GetUtcOffset( wall );
+            TimeConvert.IsUseUtc = false;
+            AssertBothParsers( fractional, new DateTimeOffset( wall.Ticks, localOffset ) );
+            TimeConvert.IsUseUtc = true;
+            AssertBothParsers( fractional, new DateTimeOffset( wall.Ticks - localOffset.Ticks, TimeSpan.Zero ) );
+        }
+        finally {
+            TimeConvert.IsUseUtc = oldUseUtc;
+            TimeConvert.UnspecifiedIsUtc = oldUnspecifiedIsUtc;
+        }
+    }
+
+    /// <summary>
+    /// 测试回退路径非 ISO 无时区文本遵循 UnspecifiedIsUtc
+    /// </summary>
+    [Fact]
+    public void TestTryParse_FallbackNoZone_NonIsoFollowsUnspecifiedIsUtc() {
+        const string text = "01/05/2023 01:02:03";
+        bool oldUseUtc = TimeConvert.IsUseUtc;
+        bool oldUnspecifiedIsUtc = TimeConvert.UnspecifiedIsUtc;
+        try {
+            DateTime wall = new DateTime( 2023, 1, 5, 1, 2, 3 );
+            TimeConvert.UnspecifiedIsUtc = true;
+            TimeConvert.IsUseUtc = true;
+            AssertBothParsers( text, new DateTimeOffset( wall.Ticks, TimeSpan.Zero ) );
+            TimeConvert.IsUseUtc = false;
+            TimeSpan localOffset = TimeZoneInfo.Local.GetUtcOffset( new DateTime( wall.Ticks, DateTimeKind.Utc ) );
+            AssertBothParsers( text, new DateTimeOffset( wall.Ticks + localOffset.Ticks, localOffset ) );
+        }
+        finally {
+            TimeConvert.IsUseUtc = oldUseUtc;
+            TimeConvert.UnspecifiedIsUtc = oldUnspecifiedIsUtc;
+        }
+    }
+
+    /// <summary>
+    /// 测试回退路径显式偏移文本不受 UnspecifiedIsUtc 影响
+    /// </summary>
+    [Fact]
+    public void TestTryParse_FallbackExplicitOffset_IgnoresUnspecifiedIsUtc() {
+        bool oldUseUtc = TimeConvert.IsUseUtc;
+        bool oldUnspecifiedIsUtc = TimeConvert.UnspecifiedIsUtc;
+        try {
+            DateTimeOffset offsetUtc = new DateTimeOffset( 2023, 1, 15, 4, 34, 56, 123, TimeSpan.Zero );
+            DateTimeOffset zuluUtc = new DateTimeOffset( 2023, 1, 15, 12, 34, 56, 123, TimeSpan.Zero );
+            foreach( bool unspecifiedIsUtc in new[] { false, true } ) {
+                TimeConvert.UnspecifiedIsUtc = unspecifiedIsUtc;
+                foreach( bool useUtc in new[] { false, true } ) {
+                    TimeConvert.IsUseUtc = useUtc;
+                    AssertBothParsers( "2023-01-15T12:34:56.123+08:00", useUtc ? offsetUtc : offsetUtc.ToLocalTime() );
+                    AssertBothParsers( "2023-01-15T12:34:56.123Z", useUtc ? zuluUtc : zuluUtc.ToLocalTime() );
+                }
+            }
+        }
+        finally {
+            TimeConvert.IsUseUtc = oldUseUtc;
+            TimeConvert.UnspecifiedIsUtc = oldUnspecifiedIsUtc;
         }
     }
 

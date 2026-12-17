@@ -3,6 +3,7 @@ namespace SafeConverter.Tests;
 /// <summary>
 /// 泛型转换入口可空值类型输入测试
 /// </summary>
+[Collection( "TimeConvertGlobalSwitches" )]
 public class SafeConvertNullableInputTest {
 
     #region 可空字符输入
@@ -185,7 +186,8 @@ public class SafeConvertNullableInputTest {
         DateOnly dateOnly = new DateOnly( 2024, 1, 2 );
 
         Assert.True( SafeConvert.TryToDateTime<DateTimeOffset?>( (DateTimeOffset?)offset, out DateTime fromOffset ) );
-        Assert.Equal( offset.DateTime, fromOffset );
+        Assert.Equal( DateTimeKind.Local, fromOffset.Kind );
+        Assert.Equal( offset.LocalDateTime, fromOffset );
         Assert.True( SafeConvert.TryToDateTime<DateOnly?>( (DateOnly?)dateOnly, out DateTime fromDateOnly ) );
         Assert.Equal( dateOnly.ToDateTime( TimeOnly.MinValue ), fromDateOnly );
 

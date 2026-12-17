@@ -3,6 +3,7 @@ namespace SafeConverter;
 /// <summary>
 /// DateTimeOffset 尝试转换测试
 /// </summary>
+[Collection( "TimeConvertGlobalSwitches" )]
 public class SafeConvertTryToDateTimeOffsetTest {
 
     #region TryToDateTimeOffset
@@ -102,6 +103,83 @@ public class SafeConvertTryToDateTimeOffsetTest {
         TimeSpan offset = TimeZoneInfo.Local.GetUtcOffset( value );
         long utcTicks = value.Ticks - offset.Ticks;
         return utcTicks >= DateTime.MinValue.Ticks && utcTicks <= DateTime.MaxValue.Ticks;
+    }
+
+    #endregion
+
+    #region UnspecifiedIsUtc
+
+    /// <summary>
+    /// 测试转换为 DateTimeOffset - 全局开关将未指定类型按 Utc 解释
+    /// </summary>
+    [Fact]
+    public void TestTryToDateTimeOffset_GlobalUnspecifiedIsUtc() {
+        bool oldUnspecifiedIsUtc = TimeConvert.UnspecifiedIsUtc;
+        try {
+            DateTime input = new DateTime( 2024, 1, 2, 3, 4, 5, DateTimeKind.Unspecified );
+            TimeConvert.UnspecifiedIsUtc = true;
+            Assert.True( SafeConvert.TryToDateTimeOffset( input, out DateTimeOffset result ) );
+            Assert.Equal( TimeSpan.Zero, result.Offset );
+            Assert.Equal( input, result.UtcDateTime );
+        }
+        finally {
+            TimeConvert.UnspecifiedIsUtc = oldUnspecifiedIsUtc;
+        }
+    }
+
+    /// <summary>
+    /// 测试转换为 DateTimeOffset - 全局开关作用于 DateOnly
+    /// </summary>
+    [Fact]
+    public void TestTryToDateTimeOffset_GlobalUnspecifiedIsUtc_DateOnly() {
+        bool oldUnspecifiedIsUtc = TimeConvert.UnspecifiedIsUtc;
+        try {
+            DateOnly input = new DateOnly( 2024, 1, 2 );
+            TimeConvert.UnspecifiedIsUtc = true;
+            Assert.True( SafeConvert.TryToDateTimeOffset( input, out DateTimeOffset result ) );
+            Assert.Equal( TimeSpan.Zero, result.Offset );
+            Assert.Equal( input.ToDateTime( TimeOnly.MinValue ), result.UtcDateTime );
+        }
+        finally {
+            TimeConvert.UnspecifiedIsUtc = oldUnspecifiedIsUtc;
+        }
+    }
+
+    /// <summary>
+    /// 测试转换为 DateTimeOffset - 默认仍按本地时间解释
+    /// </summary>
+    [Fact]
+    public void TestTryToDateTimeOffset_DefaultsToLocal() {
+        bool oldUnspecifiedIsUtc = TimeConvert.UnspecifiedIsUtc;
+        try {
+            DateTime input = new DateTime( 2024, 1, 2, 3, 4, 5, DateTimeKind.Unspecified );
+            TimeConvert.UnspecifiedIsUtc = false;
+            Assert.True( SafeConvert.TryToDateTimeOffset( input, out DateTimeOffset result ) );
+            Assert.Equal( TimeZoneInfo.Local.GetUtcOffset( input ), result.Offset );
+        }
+        finally {
+            TimeConvert.UnspecifiedIsUtc = oldUnspecifiedIsUtc;
+        }
+    }
+
+    /// <summary>
+    /// 测试转换为 DateTimeOffset - 全局开关不影响已指定类型
+    /// </summary>
+    [Fact]
+    public void TestTryToDateTimeOffset_GlobalUnspecifiedIsUtc_KeepsSpecifiedKind() {
+        bool oldUnspecifiedIsUtc = TimeConvert.UnspecifiedIsUtc;
+        try {
+            TimeConvert.UnspecifiedIsUtc = true;
+            DateTime utcInput = new DateTime( 2024, 1, 2, 3, 4, 5, DateTimeKind.Utc );
+            Assert.True( SafeConvert.TryToDateTimeOffset( utcInput, out DateTimeOffset utcResult ) );
+            Assert.Equal( TimeSpan.Zero, utcResult.Offset );
+            DateTime localInput = new DateTime( 2024, 1, 2, 3, 4, 5, DateTimeKind.Local );
+            Assert.True( SafeConvert.TryToDateTimeOffset( localInput, out DateTimeOffset localResult ) );
+            Assert.Equal( TimeZoneInfo.Local.GetUtcOffset( localInput ), localResult.Offset );
+        }
+        finally {
+            TimeConvert.UnspecifiedIsUtc = oldUnspecifiedIsUtc;
+        }
     }
 
     #endregion
