@@ -1016,7 +1016,7 @@ SafeConvert.TryToDecimal( "1e5", out decimal c );     // false
 
 - 长度必须精确匹配;`01`、`on`、`off`、`t`、`y`、`2` 均返回 `false`。
 - 没有数字回退;`"1.0"` 返回 `false`。
-- 清洗后的首尾空白与引号会被去除。
+- 泛型 `TryParse<T>` 清洗后的首尾空白与引号会被去除;直接调用 `TryParseBool` 不清洗。
 
 ```csharp
 SafeConvert.TryToBool( "YES", out bool a );  // true, true
@@ -1152,7 +1152,7 @@ SafeConvert.TryToTimeSpan( "1,5h", out TimeSpan e );       // false(逗号不是
 
 支持 BCL 的 `N`、`D`、`B`、`P`、`X` 格式,以及 `0x` + 32 位十六进制前缀形式。
 
-- `Clean` 先去除首尾空白/BOM/引号。
+- 泛型 `TryParse<T>` / `SafeConvert` 会先清洗首尾空白/BOM/引号;直接调用 `TryParseGuid` 不清洗。
 - `0x` 前缀按 32 位 `N` 格式解析。
 - `ByteSpanParser` 的 UTF‑8 标准格式走 `Utf8Parser` 或 `Guid.TryParse(ReadOnlySpan<byte>)`,零分配。
 - 其他格式回退字符解析,`ByteSpanParser` 回退前有 256 字节上限。
