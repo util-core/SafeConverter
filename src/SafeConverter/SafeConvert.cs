@@ -3962,7 +3962,7 @@ public static partial class SafeConvert {
             return TryAssignValue( (DateTime?)(TimeConvert.Normalize( (DateTime)input )), out result );
         if( type == typeof( DateTimeOffset ) ) {
             DateTimeOffset offsetTime = (DateTimeOffset)input;
-            DateTime dateTime = TimeConvert.IsUseUtc ? offsetTime.UtcDateTime : offsetTime.LocalDateTime;
+            DateTime dateTime = TimeConvert.IsUseUtc ? offsetTime.UtcDateTime : TimeConvert.UtcToWall( offsetTime.UtcTicks );
             return TryAssignValue( (DateTime?)(dateTime), out result );
         }
         if( type == typeof( DateOnly ) )
@@ -4284,20 +4284,11 @@ public static partial class SafeConvert {
     /// 由日期时间创建带偏移时间,本地时区换算后超出可表示范围时返回失败
     /// </summary>
     private static bool TryCreateDateTimeOffset( DateTime dateTime, out DateTimeOffset result ) {
-        result = default;
         bool unspecifiedIsUtc = dateTime.Kind == DateTimeKind.Unspecified && TimeConvert.UnspecifiedIsUtc;
-        TimeSpan offset;
-        if( dateTime.Kind == DateTimeKind.Utc || unspecifiedIsUtc ) {
-            offset = TimeSpan.Zero;
-        }
-        else {
-            offset = TimeZoneInfo.Local.GetUtcOffset( dateTime );
-            long utcTicks = dateTime.Ticks - offset.Ticks;
-            if( utcTicks < DateTime.MinValue.Ticks || utcTicks > DateTime.MaxValue.Ticks )
-                return false;
-        }
-        result = TimeConvert.Normalize( new DateTimeOffset( dateTime.Ticks, offset ) );
-        return true;
+        TimeSpan offset = ( dateTime.Kind == DateTimeKind.Utc || unspecifiedIsUtc )
+            ? TimeSpan.Zero
+            : TimeConvert.LocalZone.GetUtcOffset( dateTime );
+        return TimeConvert.TryNormalizeOffset( dateTime, offset, out result );
     }
 
     /// <summary>

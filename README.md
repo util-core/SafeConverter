@@ -2839,6 +2839,7 @@ DateTime utc = TimeConvert.Normalize( new DateTime( 2023, 1, 15, 12, 0, 0, DateT
 
 - `UnspecifiedIsUtc` 只对 `Kind == Unspecified` 生效;全局 `TimeConvert.UnspecifiedIsUtc` 提供默认值,传入 options 时整体覆盖,未设置的字段按 `false` 处理。
 - `Normalize` 是纯函数,不修改输入;返回新的 `DateTime`/`DateTimeOffset`;`DateTime.MinValue` 与普通值走同一规则,返回值 `Kind` 始终为目标时区。
+- 夏令时边界沿用系统默认语义,不抛异常: 歧义时刻(时钟回拨,同一墙上时间出现两次)取标准时偏移,无效时刻(时钟前拨,墙上时间不存在)按标准时偏移解释。转换在本地时区换算越界时钳制到 `DateTime.MinValue`/`MaxValue`。
 - 所有时间族转换入口(文本解析、`SafeConvert.TryToDateTime`、`TryToDateTimeOffset`、`TryToDateOnly`、`TryToTimeOnly`、Unix 时间戳及 `BufferConvert` 日期时间读写)统一按上述规则归一化。
 
 

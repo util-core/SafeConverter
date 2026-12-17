@@ -5,6 +5,16 @@ namespace SafeConverter;
 /// </summary>
 public static class TimeConvert {
 
+    #region 字段
+
+    /// <summary>
+    /// 本地时区,默认取系统时区。仅供测试注入带 DST 规则的时区,
+    /// 修改方须置于 TimeConvertGlobalSwitches 集合并在 try/finally 中还原;生产代码只读。
+    /// </summary>
+    internal static TimeZoneInfo LocalZone = TimeZoneInfo.Local;
+
+    #endregion
+
     #region 常量
 
     /// <summary>
@@ -83,7 +93,7 @@ public static class TimeConvert {
         bool unspecifiedIsUtc = options?.UnspecifiedIsUtc ?? UnspecifiedIsUtc;
         if( date.Kind == DateTimeKind.Unspecified && unspecifiedIsUtc )
             return DateTime.SpecifyKind( date, DateTimeKind.Utc );
-        return date.ToUniversalTime();
+        return WallToUtc( date );
     }
 
     /// <summary>
@@ -95,7 +105,33 @@ public static class TimeConvert {
         bool unspecifiedIsUtc = options?.UnspecifiedIsUtc ?? UnspecifiedIsUtc;
         if( date.Kind == DateTimeKind.Unspecified && unspecifiedIsUtc == false )
             return DateTime.SpecifyKind( date, DateTimeKind.Local );
-        return date.ToLocalTime();
+        return UtcToWall( date.Ticks );
+    }
+
+    /// <summary>
+    /// 墙上时间按 LocalZone 转 UTC 刻度,越界钳制,不抛异常
+    /// </summary>
+    private static DateTime WallToUtc( DateTime wall ) {
+        TimeSpan offset = LocalZone.GetUtcOffset( wall );
+        long utcTicks = wall.Ticks - offset.Ticks;
+        if( utcTicks < DateTime.MinValue.Ticks )
+            utcTicks = DateTime.MinValue.Ticks;
+        else if( utcTicks > DateTime.MaxValue.Ticks )
+            utcTicks = DateTime.MaxValue.Ticks;
+        return new DateTime( utcTicks, DateTimeKind.Utc );
+    }
+
+    /// <summary>
+    /// UTC 刻度按 LocalZone 转本地墙上时间,越界钳制,不抛异常
+    /// </summary>
+    internal static DateTime UtcToWall( long utcTicks ) {
+        TimeSpan offset = LocalZone.GetUtcOffset( new DateTime( utcTicks, DateTimeKind.Utc ) );
+        long wallTicks = utcTicks + offset.Ticks;
+        if( wallTicks < DateTime.MinValue.Ticks )
+            wallTicks = DateTime.MinValue.Ticks;
+        else if( wallTicks > DateTime.MaxValue.Ticks )
+            wallTicks = DateTime.MaxValue.Ticks;
+        return new DateTime( wallTicks, DateTimeKind.Local );
     }
 
     /// <summary>
@@ -150,7 +186,14 @@ public static class TimeConvert {
     public static DateTimeOffset Normalize( DateTimeOffset offsetTime, TimeConvertOptions options ) {
         if( options?.IsUseUtc ?? IsUseUtc )
             return offsetTime.ToUniversalTime();
-        return offsetTime.ToLocalTime();
+        long utcTicks = offsetTime.UtcTicks;
+        TimeSpan offset = LocalZone.GetUtcOffset( new DateTime( utcTicks, DateTimeKind.Utc ) );
+        long wallTicks = utcTicks + offset.Ticks;
+        if( wallTicks < DateTime.MinValue.Ticks )
+            wallTicks = DateTime.MinValue.Ticks;
+        else if( wallTicks > DateTime.MaxValue.Ticks )
+            wallTicks = DateTime.MaxValue.Ticks;
+        return new DateTimeOffset( wallTicks, offset );
     }
 
     #endregion
@@ -165,7 +208,7 @@ public static class TimeConvert {
     internal static bool TryNormalizeLocal( DateTime dateTime, out DateTimeOffset result ) {
         result = default;
         bool unspecifiedIsUtc = dateTime.Kind == DateTimeKind.Unspecified && UnspecifiedIsUtc;
-        TimeSpan offset = unspecifiedIsUtc ? TimeSpan.Zero : TimeZoneInfo.Local.GetUtcOffset( dateTime );
+        TimeSpan offset = unspecifiedIsUtc ? TimeSpan.Zero : LocalZone.GetUtcOffset( dateTime );
         return TryNormalizeOffset( dateTime, offset, out result );
     }
 
@@ -188,7 +231,7 @@ public static class TimeConvert {
             result = new DateTimeOffset( utcTicks, TimeSpan.Zero );
             return true;
         }
-        TimeSpan localOffset = TimeZoneInfo.Local.GetUtcOffset( new DateTime( utcTicks, DateTimeKind.Utc ) );
+        TimeSpan localOffset = LocalZone.GetUtcOffset( new DateTime( utcTicks, DateTimeKind.Utc ) );
         long localTicks = utcTicks + localOffset.Ticks;
         if( localTicks < DateTime.MinValue.Ticks )
             localTicks = DateTime.MinValue.Ticks;
@@ -211,7 +254,7 @@ public static class TimeConvert {
             return default;
         if( IsUseUtc )
             return DateTimeOffset.FromUnixTimeMilliseconds( milliseconds ).UtcDateTime;
-        return DateTimeOffset.FromUnixTimeMilliseconds( milliseconds ).LocalDateTime;
+        return UtcToWall( DateTimeOffset.FromUnixTimeMilliseconds( milliseconds ).UtcTicks );
     }
 
     #endregion
@@ -227,7 +270,7 @@ public static class TimeConvert {
             return default;
         if( IsUseUtc )
             return DateTimeOffset.FromUnixTimeSeconds( seconds ).UtcDateTime;
-        return DateTimeOffset.FromUnixTimeSeconds( seconds ).LocalDateTime;
+        return UtcToWall( DateTimeOffset.FromUnixTimeSeconds( seconds ).UtcTicks );
     }
 
     #endregion
