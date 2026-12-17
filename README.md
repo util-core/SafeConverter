@@ -1603,7 +1603,7 @@ ByteSpanParser.TryParseObject( "true"u8, out object c ); // true, true(bool)
 
 | 方法 | 说明 |
 |---|---|
-| `TryParse<TEnum>( ReadOnlySpan<byte> input, out TEnum result )` | 文本转目标类型 |
+| `TryParse<TEnum>( ReadOnlySpan<byte> input, out TEnum result )` | 枚举文本、枚举值转枚举实例 |
 | `TryParseFromObject<TEnum>( object input, out TEnum result )` | 装箱对象转枚举 |
 | `IsDefined<TEnum>( int input )` | 判断值是否定义 |
 | `TryGetNumericValue<TEnum>( TEnum input, out Int128 value )` | 取 Int128 数值 |
