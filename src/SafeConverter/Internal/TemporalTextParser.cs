@@ -43,7 +43,7 @@ internal static class TemporalTextParser {
     private static bool TryParseDateTimeCore<TElement>( ReadOnlySpan<TElement> value, out DateTime result )
         where TElement : unmanaged, INumber<TElement> {
         result = default;
-        if( TryParseUnixTimestamp( value, out DateTime date ) ) {
+        if( TryParseUnixTimestamp( value, out DateTime date, out _ ) ) {
             result = date;
             return true;
         }
@@ -99,9 +99,10 @@ internal static class TemporalTextParser {
     /// <summary>
     /// 解析为 Unix 时间戳
     /// </summary>
-    private static bool TryParseUnixTimestamp<TElement>( ReadOnlySpan<TElement> value, out DateTime result )
+    private static bool TryParseUnixTimestamp<TElement>( ReadOnlySpan<TElement> value, out DateTime result, out long utcTicks )
         where TElement : unmanaged, INumber<TElement> {
         result = default;
+        utcTicks = default;
         if( value.Length < 10 )
             return false;
         if( value.Length > 13 && uint.CreateChecked( value[0] ) != Zero )
@@ -117,7 +118,7 @@ internal static class TemporalTextParser {
         }
         if( timestamp > long.MaxValue )
             return false;
-        if( TimestampHelper.TryConvert( (long)timestamp, out DateTime date ) ) {
+        if( TimestampHelper.TryConvert( (long)timestamp, out DateTime date, out utcTicks ) ) {
             result = date;
             return true;
         }
@@ -143,8 +144,8 @@ internal static class TemporalTextParser {
     private static bool TryParseDateTimeOffsetCore<TElement>( ReadOnlySpan<TElement> value, out DateTimeOffset result )
         where TElement : unmanaged, INumber<TElement> {
         result = default;
-        if( TryParseUnixTimestamp( value, out DateTime date ) ) {
-            result = new DateTimeOffset( TimeConvert.Normalize( date ) );
+        if( TryParseUnixTimestamp( value, out DateTime date, out long utcTicks ) ) {
+            result = TimeConvert.Normalize( new DateTimeOffset( utcTicks, TimeSpan.Zero ) );
             return true;
         }
         bool isCompact = value.Length == 8 || value.Length == 14;

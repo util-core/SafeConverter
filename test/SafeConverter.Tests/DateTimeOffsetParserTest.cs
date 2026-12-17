@@ -70,12 +70,12 @@ public class DateTimeOffsetParserTest {
     ];
 
     /// <summary>
-    /// 按旧实现语义计算参考结果:时间戳分支、通用解析与 Normalize 依次执行
+    /// 按绝对时刻语义计算参考结果:时间戳分支从 UTC 瞬间构造,通用解析与 Normalize 依次执行
     /// </summary>
     private static bool TryParseReference( string text, out DateTimeOffset expected ) {
         if ( long.TryParse( text, NumberStyles.None, CultureInfo.InvariantCulture, out long timestamp )
-            && TimestampHelper.TryConvert( timestamp, out DateTime date ) ) {
-            expected = new DateTimeOffset( TimeConvert.Normalize( date ) );
+            && TimestampHelper.TryConvert( timestamp, out _, out long utcTicks ) ) {
+            expected = TimeConvert.Normalize( new DateTimeOffset( utcTicks, TimeSpan.Zero ) );
             return true;
         }
         if ( DateTimeOffset.TryParse( text.AsSpan(), CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out DateTimeOffset value )

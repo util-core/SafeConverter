@@ -100,6 +100,18 @@ public class TimeConvertDstTest {
     }
 
     [Fact]
+    public void TestParseTimestampToDateTimeOffset_DstAmbiguous_KeepsInstant() {
+        using var scope = new Scope();
+        var instant = new DateTime( 2024, 11, 3, 5, 30, 0, DateTimeKind.Utc );
+        foreach( string text in new[] { "1730611800", "1730611800000" } ) {
+            Assert.True( CharSpanParser.TryParse<DateTimeOffset>( text.AsSpan(), out DateTimeOffset charResult ) );
+            Assert.Equal( instant, charResult.UtcDateTime );
+            Assert.True( ByteSpanParser.TryParse<DateTimeOffset>( Encoding.UTF8.GetBytes( text ), out DateTimeOffset byteResult ) );
+            Assert.Equal( instant, byteResult.UtcDateTime );
+        }
+    }
+
+    [Fact]
     public void TestNormalizeUtcToLocal_DstBoundary_UsesInjectedZone() {
         using var scope = new Scope();
         var firstOccurrence = new DateTime( 2024, 11, 3, 5, 30, 0, DateTimeKind.Utc );
