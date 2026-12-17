@@ -939,7 +939,7 @@ CharSpanParser.TryParse<char>( "'A'", out char c );          // true, A
 
 - 引号只在成对时去除;`"42'` 不会被清洗成 `42`。
 - 需要保留原始空白时传 `isClean: false` 关闭清洗。
-- `TryParse<T>` 默认清洗,公开的 `TryParseXxx` 特化方法不清洗。
+- `TryParse<T>` 默认清洗,具体解析方法 `TryParseXxx` 不清洗。
 
 
 #### 数字文本
@@ -1303,7 +1303,7 @@ ByteSpanParser.TryParse<char>( "'A'"u8, out char c );          // true, A
 
 - 引号只在成对时去除;`"42'` 不会被清洗成 `42`。
 - 需要保留原始空白时传 `isClean: false` 关闭清洗。
-- `TryParse<T>` 默认清洗,公开的 `TryParseXxx` 特化方法不清洗。
+- `TryParse<T>` 默认清洗,具体解析方法 `TryParseXxx` 不清洗。
 
 
 #### <a id="bytespan-数字文本"></a>数字文本
