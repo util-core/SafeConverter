@@ -109,7 +109,6 @@ public static class ByteSpanParser {
     /// <summary>
     /// 解析utf8字节片段为 bool 类型
     /// </summary>
-    [MethodImpl( MethodImplOptions.AggressiveInlining )]
     public static bool TryParseBool( ReadOnlySpan<byte> value, out bool result ) {
         return NumberTextParser.TryParseBool( value, out result );
     }
@@ -117,7 +116,6 @@ public static class ByteSpanParser {
     /// <summary>
     /// 解析为 bool 类型
     /// </summary>
-    [MethodImpl( MethodImplOptions.AggressiveInlining )]
     private static bool TryParseBool<T>( ReadOnlySpan<byte> value, out T result ) {
         result = default;
         if( NumberTextParser.TryParseBool( value, out bool parsed ) ) {
