@@ -1606,10 +1606,10 @@ ByteSpanParser.TryParseObject( "true"u8, out object c ); // true, true(bool)
 | `TryParse<TEnum>( ReadOnlySpan<byte> input, out TEnum result )` | 枚举文本、枚举值转枚举实例 |
 | `TryParseFromObject<TEnum>( object input, out TEnum result )` | 装箱文本、整数或枚举实例转枚举实例 |
 | `IsDefined<TEnum>( int input )` | 判断枚举值是否定义 |
-| `TryGetNumericValue<TEnum>( TEnum input, out Int128 value )` | 取 Int128 数值 |
-| `TryGetValue<TEnum>( TEnum input, out int value )` | 取 int 数值 |
-| `TryGetDescription<TEnum>( TEnum input, out string description )` | 取描述 |
-| `GetItems<TEnum>(  )` | 取成员列表 |
+| `TryGetNumericValue<TEnum>( TEnum input, out Int128 value )` | 读取枚举实例的 Int128 数值 |
+| `TryGetValue<TEnum>( TEnum input, out int value )` | 读取枚举实例的 int 数值 |
+| `TryGetDescription<TEnum>( TEnum input, out string description )` | 读取枚举实例的描述 |
+| `GetItems<TEnum>(  )` | 获取全部枚举成员的名称、数值与描述 |
 
 **示例**
 
