@@ -877,6 +877,27 @@ SafeConvert.TryToBytes( "abc", out byte[] text );             // 61 62 63
 |---|---|
 | `TryParse<T>( ReadOnlySpan<char> input, out T result )` | 文本转目标类型 |
 | `TryParse<T>( ReadOnlySpan<char> input, bool isClean, out T result )` | 文本转目标类型,可关闭清洗 |
+| `TryParseBool( ReadOnlySpan<char> value, out bool result )` | 解析 bool |
+| `TryParseSByte( ReadOnlySpan<char> value, out sbyte result )` | 解析 sbyte |
+| `TryParseByte( ReadOnlySpan<char> value, out byte result )` | 解析 byte |
+| `TryParseInt16( ReadOnlySpan<char> value, out short result )` | 解析 short |
+| `TryParseUInt16( ReadOnlySpan<char> value, out ushort result )` | 解析 ushort |
+| `TryParseInt32( ReadOnlySpan<char> value, out int result )` | 解析 int |
+| `TryParseUInt32( ReadOnlySpan<char> value, out uint result )` | 解析 uint |
+| `TryParseInt64( ReadOnlySpan<char> value, out long result )` | 解析 long |
+| `TryParseUInt64( ReadOnlySpan<char> value, out ulong result )` | 解析 ulong |
+| `TryParseSingle( ReadOnlySpan<char> value, out float result )` | 解析 float |
+| `TryParseDouble( ReadOnlySpan<char> value, out double result )` | 解析 double |
+| `TryParseDecimal( ReadOnlySpan<char> value, out decimal result )` | 解析 decimal |
+| `TryParseChar( ReadOnlySpan<char> value, out char result )` | 解析 char |
+| `TryParseDateTime( ReadOnlySpan<char> value, out DateTime result )` | 解析 DateTime |
+| `TryParseDateTimeOffset( ReadOnlySpan<char> value, out DateTimeOffset result )` | 解析 DateTimeOffset |
+| `TryParseDateOnly( ReadOnlySpan<char> value, out DateOnly result )` | 解析 DateOnly |
+| `TryParseTimeOnly( ReadOnlySpan<char> value, out TimeOnly result )` | 解析 TimeOnly |
+| `TryParseTimeSpan( ReadOnlySpan<char> value, out TimeSpan result )` | 解析 TimeSpan |
+| `TryParseGuid( ReadOnlySpan<char> input, out Guid result )` | 解析 Guid |
+| `TryParseBytes( ReadOnlySpan<char> value, out byte[] result )` | 解析 byte[] |
+| `TryParseString( ReadOnlySpan<char> value, out string result )` | 解析 string |
 | `TryParseObject( ReadOnlySpan<char> value, out object result )` | 文本转 object |
 
 **示例**
@@ -887,15 +908,21 @@ string 可隐式转换为 `ReadOnlySpan<char>`,以下两种写法等价,无需�
 CharSpanParser.TryParse<int>( "  \"1,234\"  ", out int a );           // true, 1234
 CharSpanParser.TryParse<int>( "  \"1,234\"  ".AsSpan(), out int b );  // 同上,显式写法
 
-CharSpanParser.TryParseObject( "true", out object c );                // true, true(bool)
-CharSpanParser.TryParseObject( "true".AsSpan(), out object d );       // 同上,显式写法
+CharSpanParser.TryParseInt32( "1,234", out int c );                   // true, 1234
+CharSpanParser.TryParseBool( "yes", out bool d );                     // true, true
+CharSpanParser.TryParseDateTime( "2023-01-15", out DateTime e );      // true
+CharSpanParser.TryParseGuid( "0f8fad5b-d9cb-469f-a165-70867728950e", out Guid f ); // true
+CharSpanParser.TryParseBytes( "abc", out byte[] bytes );              // true, 61 62 63
+CharSpanParser.TryParseString( "abc", out string g );                 // true, "abc"
+CharSpanParser.TryParseObject( "true", out object h );                // true, true(bool)
+CharSpanParser.TryParseObject( "true".AsSpan(), out object i );       // 同上,显式写法
 ```
 
 #### 清洗规则
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
-`CharSpanParser` 默认先清洗输入,再执行解析。
+`CharSpanParser` 的泛型 `TryParse<T>` 默认先清洗输入,再执行解析;公开的 `TryParseBool` / `TryParseInt32` 等特化方法不清洗。
 
 清洗由 `SpanCleaner.Clean` 完成,只在首字符或末字符属于可清洗字符时执行:
 
@@ -912,7 +939,7 @@ CharSpanParser.TryParse<char>( "'A'", out char c );          // true, A
 
 - 引号只在成对时去除;`"42'` 不会被清洗成 `42`。
 - 需要保留原始空白时传 `isClean: false` 关闭清洗。
-- `TryParse<T>` 默认清洗,`TryParseObject` 不清洗。
+- `TryParse<T>` 默认清洗,公开的 `TryParseXxx` 特化方法不清洗。
 
 
 #### 数字文本
@@ -1143,7 +1170,7 @@ SafeConvert.TryToGuid( "0x0f8fad5bd9cb469fa16570867728950e", out Guid c );
 
 **字符入口**
 
-- 清洗后长度必须为 1;长度 2 的代理对不会被识别。
+- 泛型 `TryParse<T>` 清洗后长度必须为 1;直接调用 `TryParseChar` 不清洗。长度 2 的代理对不会被识别。
 - 空白、空串、多个字符返回 `false`。
 
 **UTF‑8 字节入口**
@@ -1155,9 +1182,10 @@ SafeConvert.TryToGuid( "0x0f8fad5bd9cb469fa16570867728950e", out Guid c );
 - 这意味着某些非法字节可能成功返回 U+FFFD,而不是失败。
 
 ```csharp
-SafeConvert.TryToChar( "A", out char a );                    // A
-ByteSpanParser.TryParseChar( "中"u8, out char b );          // 中
-ByteSpanParser.TryParseChar( new byte[] { 0x80 }, out char c ); // 可能为 U+FFFD
+CharSpanParser.TryParseChar( "A", out char a );                    // A
+CharSpanParser.TryParseChar( "中", out char b );                   // 中
+ByteSpanParser.TryParseChar( "中"u8, out char c );                 // 中
+ByteSpanParser.TryParseChar( new byte[] { 0x80 }, out char d );    // 可能为 U+FFFD
 ```
 
 
@@ -1167,13 +1195,13 @@ ByteSpanParser.TryParseChar( new byte[] { 0x80 }, out char c ); // 可能为 U+F
 
 **string 目标**
 
-- 字符入口返回清洗后的 `new string( input )`。
+- 字符入口直接复制文本为 `string`;泛型 `TryParse<T>` 会先清洗。
 - 字节入口按 UTF‑8 解码,非法序列替换为 U+FFFD。
-- 泛型 `TryParse<T>` 对空输入返回 `false`;直接调用 `ByteSpanParser.TryParseString` 对空字节返回 `string.Empty`。
+- 泛型 `TryParse<T>` 对空输入返回 `false`;直接调用 `CharSpanParser.TryParseString` / `ByteSpanParser.TryParseString` 对空输入返回 `string.Empty`。
 
 **byte[] 目标**
 
-- 字符入口: 把清洗后的文本按 UTF‑8 编码为字节数组。
+- 字符入口: 把文本按 UTF‑8 编码为字节数组;泛型 `TryParse<T>` 会先清洗。
 - 字节入口: 原样复制输入字节。
 - 不是十六进制解析;`"0AFF"` 得到 ASCII 字节 `30 41 46 46`。
 - 十六进制请使用 `BufferConvert.ToBytesFromHex` / `TryToBytesFromHex` / `ToBytesAuto`。

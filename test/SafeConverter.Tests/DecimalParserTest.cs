@@ -33,7 +33,7 @@ public class DecimalParserTest {
     #region TryParseDecimal
 
     /// <summary>
-    /// 测试 decimal 直调入口的空输入、清洗与三态路由
+    /// 测试 decimal 直调入口的空输入、不清洗与三态路由
     /// </summary>
     [Fact]
     public void TestTryParseDecimal_DirectEntries() {
@@ -48,9 +48,16 @@ public class DecimalParserTest {
         Assert.False( CharSpanParser.TryParseDecimal( "79228162514264337593543950336", out decimal overflowResult ) );
         Assert.Equal( 0m, overflowResult );
 
-        Assert.True( CharSpanParser.TryParseDecimal( " 123.45 ", out decimal cleaned ) );
+        Assert.False( CharSpanParser.TryParseDecimal( " 123.45 ", out decimal unclean ) );
+        Assert.Equal( 0m, unclean );
+        Assert.False( CharSpanParser.TryParseDecimal( "\"123.45\"", out decimal quoted ) );
+        Assert.Equal( 0m, quoted );
+        Assert.True( CharSpanParser.TryParseDecimal( "123.45", out decimal direct ) );
+        Assert.Equal( 123.45m, direct );
+
+        Assert.True( CharSpanParser.TryParse<decimal>( " 123.45 ", out decimal cleaned ) );
         Assert.Equal( 123.45m, cleaned );
-        Assert.True( CharSpanParser.TryParseDecimal( "\"123.45\"", out decimal unquoted ) );
+        Assert.True( CharSpanParser.TryParse<decimal>( "\"123.45\"", out decimal unquoted ) );
         Assert.Equal( 123.45m, unquoted );
         Assert.True( CharSpanParser.TryParseDecimal( "-0.0", out decimal negativeZero ) );
         Assert.Equal( 0m, negativeZero );
@@ -65,14 +72,16 @@ public class DecimalParserTest {
         // span 重载与 string 重载同语义
         Assert.False( CharSpanParser.TryParseDecimal( ReadOnlySpan<char>.Empty, out decimal spanEmpty ) );
         Assert.Equal( 0m, spanEmpty );
-        Assert.True( CharSpanParser.TryParseDecimal( " 123.45 ".AsSpan(), out decimal spanCleaned ) );
+        Assert.False( CharSpanParser.TryParseDecimal( " 123.45 ".AsSpan(), out decimal spanUnclean ) );
+        Assert.Equal( 0m, spanUnclean );
+        Assert.True( CharSpanParser.TryParse<decimal>( " 123.45 ".AsSpan(), out decimal spanCleaned ) );
         Assert.Equal( cleaned, spanCleaned );
         Assert.False( CharSpanParser.TryParseDecimal( "   ".AsSpan(), out decimal spanWhitespace ) );
         Assert.Equal( 0m, spanWhitespace );
         Assert.False( CharSpanParser.TryParseDecimal( "79228162514264337593543950336".AsSpan(), out decimal spanOverflow ) );
         Assert.Equal( 0m, spanOverflow );
 
-        // 直调入口与泛型入口结果一致
+        // 直调入口与泛型入口清洗结果一致
         Assert.True( CharSpanParser.TryParse<decimal>( " 123.45 ".AsSpan(), out decimal generic ) );
         Assert.Equal( cleaned, generic );
     }

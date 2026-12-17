@@ -110,10 +110,30 @@ public static class CharSpanParser {
     /// 解析字符片段为 bool 类型
     /// </summary>
     [MethodImpl( MethodImplOptions.AggressiveInlining )]
+    public static bool TryParseBool( ReadOnlySpan<char> value, out bool result ) {
+        return NumberTextParser.TryParseBool( value, out result );
+    }
+
+    /// <summary>
+    /// 解析为 bool 类型
+    /// </summary>
+    [MethodImpl( MethodImplOptions.AggressiveInlining )]
     private static bool TryParseBool<T>( ReadOnlySpan<char> value, out T result ) {
         result = default;
         if( NumberTextParser.TryParseBool( value, out bool parsed ) ) {
             result = GenericTypeConverter.FromBool<T>( parsed );
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// 解析为 sbyte 类型
+    /// </summary>
+    public static bool TryParseSByte( ReadOnlySpan<char> value, out sbyte result ) {
+        result = default;
+        if ( TryParseSByteCore( value, out sbyte resultValue, true ) ) {
+            result = resultValue;
             return true;
         }
         return false;
@@ -161,6 +181,18 @@ public static class CharSpanParser {
     /// <summary>
     /// 解析为 byte 类型
     /// </summary>
+    public static bool TryParseByte( ReadOnlySpan<char> value, out byte result ) {
+        result = default;
+        if ( TryParseByteCore( value, out byte resultValue, true ) ) {
+            result = resultValue;
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// 解析为 byte 类型
+    /// </summary>
     private static bool TryParseByte<T>( ReadOnlySpan<char> value, out T result, bool truncateFraction = true ) {
         result = default;
         if ( TryParseByteCore( value, out byte resultValue, truncateFraction ) ) {
@@ -195,6 +227,18 @@ public static class CharSpanParser {
         if( AsciiNumberParser.TryGetIntegerPart( value, out ReadOnlySpan<char> byteInteger ) == false )
             return false;
         return byte.TryParse( byteInteger, IntegerStyle, InvariantCulture, out result );
+    }
+
+    /// <summary>
+    /// 解析为 short 类型
+    /// </summary>
+    public static bool TryParseInt16( ReadOnlySpan<char> value, out short result ) {
+        result = default;
+        if ( TryParseShortCore( value, out short resultValue, true ) ) {
+            result = resultValue;
+            return true;
+        }
+        return false;
     }
 
     /// <summary>
@@ -239,6 +283,18 @@ public static class CharSpanParser {
     /// <summary>
     /// 解析为 ushort 类型
     /// </summary>
+    public static bool TryParseUInt16( ReadOnlySpan<char> value, out ushort result ) {
+        result = default;
+        if ( TryParseUShortCore( value, out ushort resultValue, true ) ) {
+            result = resultValue;
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// 解析为 ushort 类型
+    /// </summary>
     private static bool TryParseUShort<T>( ReadOnlySpan<char> value, out T result, bool truncateFraction = true ) {
         result = default;
         if ( TryParseUShortCore( value, out ushort resultValue, truncateFraction ) ) {
@@ -276,15 +332,15 @@ public static class CharSpanParser {
     }
 
     /// <summary>
-    /// 解析为 int,自动清理输入
+    /// 解析为 int 类型
     /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">解析结果</param>
-    internal static bool TryParseInt32( ReadOnlySpan<char> input, out int result ) {
+    public static bool TryParseInt32( ReadOnlySpan<char> value, out int result ) {
         result = default;
-        if ( input.IsEmpty )
-            return false;
-        return TryParseInt32( SpanCleaner.Clean( input ), out result, true );
+        if ( TryParseInt32Core( value, out int resultValue, true ) ) {
+            result = resultValue;
+            return true;
+        }
+        return false;
     }
 
     /// <summary>
@@ -292,7 +348,7 @@ public static class CharSpanParser {
     /// </summary>
     private static bool TryParseInt<T>( ReadOnlySpan<char> value, out T result, bool truncateFraction = true ) {
         result = default;
-        if ( TryParseInt32( value, out int resultValue, truncateFraction ) ) {
+        if ( TryParseInt32Core( value, out int resultValue, truncateFraction ) ) {
             result = GenericTypeConverter.FromInt<T>( resultValue );
             return true;
         }
@@ -302,8 +358,20 @@ public static class CharSpanParser {
     /// <summary>
     /// 解析为 int 类型核心
     /// </summary>
-    private static bool TryParseInt32( ReadOnlySpan<char> value, out int result, bool truncateFraction = true ) {
+    private static bool TryParseInt32Core( ReadOnlySpan<char> value, out int result, bool truncateFraction = true ) {
         return NumberTextParser.TryParseInt32( value, truncateFraction, out result );
+    }
+
+    /// <summary>
+    /// 解析为 uint 类型
+    /// </summary>
+    public static bool TryParseUInt32( ReadOnlySpan<char> value, out uint result ) {
+        result = default;
+        if ( TryParseUIntCore( value, out uint resultValue, true ) ) {
+            result = resultValue;
+            return true;
+        }
+        return false;
     }
 
     /// <summary>
@@ -348,9 +416,21 @@ public static class CharSpanParser {
     /// <summary>
     /// 解析为 long 类型
     /// </summary>
+    public static bool TryParseInt64( ReadOnlySpan<char> value, out long result ) {
+        result = default;
+        if ( TryParseInt64Core( value, out long resultValue, true ) ) {
+            result = resultValue;
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// 解析为 long 类型
+    /// </summary>
     private static bool TryParseLong<T>( ReadOnlySpan<char> value, out T result, bool truncateFraction = true ) {
         result = default;
-        if ( TryParseInt64( value, out long resultValue, truncateFraction ) ) {
+        if ( TryParseInt64Core( value, out long resultValue, truncateFraction ) ) {
             result = GenericTypeConverter.FromLong<T>( resultValue );
             return true;
         }
@@ -360,8 +440,20 @@ public static class CharSpanParser {
     /// <summary>
     /// 解析为 long 类型核心
     /// </summary>
-    private static bool TryParseInt64( ReadOnlySpan<char> value, out long result, bool truncateFraction = true ) {
+    private static bool TryParseInt64Core( ReadOnlySpan<char> value, out long result, bool truncateFraction = true ) {
         return NumberTextParser.TryParseInt64( value, truncateFraction, out result );
+    }
+
+    /// <summary>
+    /// 解析为 ulong 类型
+    /// </summary>
+    public static bool TryParseUInt64( ReadOnlySpan<char> value, out ulong result ) {
+        result = default;
+        if ( TryParseULongCore( value, out ulong resultValue, true ) ) {
+            result = resultValue;
+            return true;
+        }
+        return false;
     }
 
     /// <summary>
@@ -386,16 +478,40 @@ public static class CharSpanParser {
     /// <summary>
     /// 解析为 float 类型
     /// </summary>
-    private static bool TryParseFloat<T>( ReadOnlySpan<char> value, out T result ) {
+    public static bool TryParseSingle( ReadOnlySpan<char> value, out float result ) {
         result = default;
         if ( AsciiNumberParser.TryParseFloatSimple( value, out float resultValue ) ) {
-            result = GenericTypeConverter.FromFloat<T>( resultValue );
+            result = resultValue;
             return true;
         }
         if ( NumberTextParser.CanUseFloatFallback( value ) == false )
             return false;
         if ( float.TryParse( value, FloatStyle, InvariantCulture, out resultValue ) ) {
+            result = resultValue;
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// 解析为 float 类型
+    /// </summary>
+    private static bool TryParseFloat<T>( ReadOnlySpan<char> value, out T result ) {
+        result = default;
+        if ( TryParseSingle( value, out float resultValue ) ) {
             result = GenericTypeConverter.FromFloat<T>( resultValue );
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// 解析为 double 类型
+    /// </summary>
+    public static bool TryParseDouble( ReadOnlySpan<char> value, out double result ) {
+        result = default;
+        if( NumberTextParser.TryParseDouble( value, out double resultValue ) ) {
+            result = resultValue;
             return true;
         }
         return false;
@@ -406,7 +522,7 @@ public static class CharSpanParser {
     /// </summary>
     private static bool TryParseDouble<T>( ReadOnlySpan<char> value, out T result ) {
         result = default;
-        if( NumberTextParser.TryParseDouble( value, out double resultValue ) ) {
+        if( TryParseDouble( value, out double resultValue ) ) {
             result = GenericTypeConverter.FromDouble<T>( resultValue );
             return true;
         }
@@ -414,16 +530,15 @@ public static class CharSpanParser {
     }
 
     /// <summary>
-    /// 解析 decimal
+    /// 解析为 decimal 类型
     /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">解析结果</param>
-    internal static bool TryParseDecimal( ReadOnlySpan<char> input, out decimal result ) {
-        result = 0m;
-        if ( input.IsEmpty )
-            return false;
-        input = SpanCleaner.Clean( input );
-        return TryParseDecimalCore( input, out result );
+    public static bool TryParseDecimal( ReadOnlySpan<char> value, out decimal result ) {
+        result = default;
+        if ( TryParseDecimalCore( value, out decimal resultValue ) ) {
+            result = resultValue;
+            return true;
+        }
+        return false;
     }
 
     /// <summary>
@@ -431,7 +546,7 @@ public static class CharSpanParser {
     /// </summary>
     private static bool TryParseDecimal<T>( ReadOnlySpan<char> value, out T result ) {
         result = default;
-        if ( TryParseDecimalCore( value, out decimal resultValue ) ) {
+        if ( TryParseDecimal( value, out decimal resultValue ) ) {
             result = GenericTypeConverter.FromDecimal<T>( resultValue );
             return true;
         }
@@ -453,67 +568,107 @@ public static class CharSpanParser {
     /// <summary>
     /// 解析为 char 类型
     /// </summary>
-    private static bool TryParseChar<T>( ReadOnlySpan<char> value, out T result ) {
+    public static bool TryParseChar( ReadOnlySpan<char> value, out char result ) {
         result = default;
         if ( value.Length != 1 )
             return false;
-        result = GenericTypeConverter.FromChar<T>( value[0] );
+        result = value[0];
         return true;
+    }
+
+    /// <summary>
+    /// 解析为 char 类型
+    /// </summary>
+    private static bool TryParseChar<T>( ReadOnlySpan<char> value, out T result ) {
+        result = default;
+        if ( TryParseChar( value, out char resultValue ) ) {
+            result = GenericTypeConverter.FromChar<T>( resultValue );
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// 解析为 DateTime 类型
+    /// </summary>
+    public static bool TryParseDateTime( ReadOnlySpan<char> value, out DateTime result ) {
+        return TemporalTextParser.TryParseDateTime<char, DateTime>( value, out result );
     }
 
     /// <summary>
     /// 解析为 DateTime 类型
     /// </summary>
     private static bool TryParseDateTime<T>( ReadOnlySpan<char> value, out T result ) {
+        result = default;
         return TemporalTextParser.TryParseDateTime<char, T>( value, out result );
     }
 
     /// <summary>
     /// 解析为 DateTimeOffset 类型
     /// </summary>
+    public static bool TryParseDateTimeOffset( ReadOnlySpan<char> value, out DateTimeOffset result ) {
+        return TemporalTextParser.TryParseDateTimeOffset<char, DateTimeOffset>( value, out result );
+    }
+
+    /// <summary>
+    /// 解析为 DateTimeOffset 类型
+    /// </summary>
     private static bool TryParseDateTimeOffset<T>( ReadOnlySpan<char> value, out T result ) {
+        result = default;
         return TemporalTextParser.TryParseDateTimeOffset<char, T>( value, out result );
     }
 
     /// <summary>
     /// 解析为 DateOnly 类型
     /// </summary>
+    public static bool TryParseDateOnly( ReadOnlySpan<char> value, out DateOnly result ) {
+        return TemporalTextParser.TryParseDateOnly<char, DateOnly>( value, out result );
+    }
+
+    /// <summary>
+    /// 解析为 DateOnly 类型
+    /// </summary>
     private static bool TryParseDateOnly<T>( ReadOnlySpan<char> value, out T result ) {
+        result = default;
         return TemporalTextParser.TryParseDateOnly<char, T>( value, out result );
     }
 
     /// <summary>
     /// 解析为 TimeOnly 类型
     /// </summary>
+    public static bool TryParseTimeOnly( ReadOnlySpan<char> value, out TimeOnly result ) {
+        return TemporalTextParser.TryParseTimeOnly<char, TimeOnly>( value, out result );
+    }
+
+    /// <summary>
+    /// 解析为 TimeOnly 类型
+    /// </summary>
     private static bool TryParseTimeOnly<T>( ReadOnlySpan<char> value, out T result ) {
+        result = default;
         return TemporalTextParser.TryParseTimeOnly<char, T>( value, out result );
     }
 
     /// <summary>
     /// 解析为 TimeSpan 类型
     /// </summary>
+    public static bool TryParseTimeSpan( ReadOnlySpan<char> value, out TimeSpan result ) {
+        result = default;
+        return TemporalTextParser.TryParseTimeSpan<char, TimeSpan>( value, out result );
+    }
+
+    /// <summary>
+    /// 解析为 TimeSpan 类型
+    /// </summary>
     private static bool TryParseTimeSpan<T>( ReadOnlySpan<char> value, out T result ) {
+        result = default;
         return TemporalTextParser.TryParseTimeSpan<char, T>( value, out result );
     }
 
     /// <summary>
-    /// 解析 Guid
+    /// 解析为 Guid 类型
     /// </summary>
-    /// <param name="input">输入值</param>
-    /// <param name="result">解析结果</param>
-    internal static bool TryParseGuid( ReadOnlySpan<char> input, out Guid result ) {
-        result = default;
-        if ( input.IsEmpty )
-            return false;
-        return GuidTextParser.TryParse( SpanCleaner.Clean( input ), out result );
-    }
-
-    /// <summary>
-    /// 解析为可空 Guid
-    /// </summary>
-    /// <param name="input">输入值</param>
-    internal static Guid? ParseGuidOrNull( ReadOnlySpan<char> input ) {
-        return TryParseGuid( input, out Guid result ) ? result : null;
+    public static bool TryParseGuid( ReadOnlySpan<char> input, out Guid result ) {
+        return GuidTextParser.TryParse( input, out result );
     }
 
     /// <summary>
@@ -543,7 +698,7 @@ public static class CharSpanParser {
     /// <summary>
     /// 解析 UTF-8 文本为 byte[]
     /// </summary>
-    private static bool TryParseByteArray<T>( ReadOnlySpan<char> value, out T result ) {
+    public static bool TryParseBytes( ReadOnlySpan<char> value, out byte[] result ) {
         int byteCount = GetUtf8ByteCount( value, out bool hasSurrogate );
         byte[] bytes = GC.AllocateUninitializedArray<byte>( byteCount );
         if ( hasSurrogate ) {
@@ -553,8 +708,20 @@ public static class CharSpanParser {
         }
         else
             Encoding.UTF8.GetBytes( value, bytes );
-        result = GenericTypeConverter.FromByteArray<T>( bytes );
+        result = bytes;
         return true;
+    }
+
+    /// <summary>
+    /// 解析为 byte[] 类型
+    /// </summary>
+    private static bool TryParseByteArray<T>( ReadOnlySpan<char> value, out T result ) {
+        result = default;
+        if( TryParseBytes( value, out byte[] bytes ) ) {
+            result = GenericTypeConverter.FromByteArray<T>( bytes );
+            return true;
+        }
+        return false;
     }
 
     /// <summary>
@@ -581,6 +748,14 @@ public static class CharSpanParser {
             }
         }
         return byteCount;
+    }
+
+    /// <summary>
+    /// 解析为 string 类型
+    /// </summary>
+    public static bool TryParseString( ReadOnlySpan<char> value, out string result ) {
+        result = new string( value );
+        return true;
     }
 
     /// <summary>

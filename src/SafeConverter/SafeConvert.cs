@@ -645,7 +645,7 @@ public static partial class SafeConvert {
             result = default;
             return false;
         }
-        return CharSpanParser.TryParseInt32( input.AsSpan(), out result );
+        return CharSpanParser.TryParse<int>( input.AsSpan(), out result );
     }
 
     /// <summary>
@@ -3877,7 +3877,7 @@ public static partial class SafeConvert {
         result = default;
         if( input == null )
             return false;
-        return TryAssignValue( (decimal?)(CharSpanParser.TryParseDecimal( input, out decimal value ) ? Rounding( value, digits ) : null), out result );
+        return TryAssignValue( (decimal?)(CharSpanParser.TryParse<decimal>( input, out decimal value ) ? Rounding( value, digits ) : null), out result );
     }
 
     /// <summary>
@@ -3888,7 +3888,7 @@ public static partial class SafeConvert {
     /// <param name="result">转换结果</param>
     public static bool TryToDecimal( ReadOnlySpan<char> input, int? digits, out decimal result ) {
         result = default;
-        return TryAssignValue( (decimal?)(CharSpanParser.TryParseDecimal( input, out decimal value ) ? Rounding( value, digits ) : null), out result );
+        return TryAssignValue( (decimal?)(CharSpanParser.TryParse<decimal>( input, out decimal value ) ? Rounding( value, digits ) : null), out result );
     }
 
     /// <summary>
@@ -4062,7 +4062,7 @@ public static partial class SafeConvert {
             return TryAssignValue( (Guid?)(GenericTypeConverter.ToNullableGuid( input )), out result );
         if( typeof( T ) == typeof( string ) ) {
             string value = GenericTypeConverter.ToString( input );
-            return TryAssignValue( (Guid?)(CharSpanParser.ParseGuidOrNull( value )), out result );
+            return TryAssignValue( (Guid?)(CharSpanParser.TryParse<Guid>( value, out Guid parsedGuid ) ? (Guid?)parsedGuid : null), out result );
         }
         if( typeof( T ) == typeof( char ) ) {
             char value = GenericTypeConverter.ToChar( input );
@@ -4122,7 +4122,7 @@ public static partial class SafeConvert {
         result = default;
         if( input == null )
             return false;
-        return CharSpanParser.TryParseGuid( input, out result );
+        return CharSpanParser.TryParse<Guid>( input, out result );
     }
 
     /// <summary>
