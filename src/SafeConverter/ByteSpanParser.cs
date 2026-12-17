@@ -120,8 +120,6 @@ public static class ByteSpanParser {
     [MethodImpl( MethodImplOptions.AggressiveInlining )]
     private static bool TryParseBool<T>( ReadOnlySpan<byte> value, out T result ) {
         result = default;
-        if( typeof( T ) != typeof( bool ) && typeof( T ) != typeof( bool? ) )
-            return false;
         if( NumberTextParser.TryParseBool( value, out bool parsed ) ) {
             result = GenericTypeConverter.FromBool<T>( parsed );
             return true;
@@ -644,8 +642,6 @@ public static class ByteSpanParser {
     /// </summary>
     private static bool TryParseDateTime<T>( ReadOnlySpan<byte> value, out T result ) {
         result = default;
-        if( typeof( T ) != typeof( DateTime ) && typeof( T ) != typeof( DateTime? ) )
-            return false;
         return TemporalTextParser.TryParseDateTime<byte, T>( value, out result );
     }
 
@@ -661,8 +657,6 @@ public static class ByteSpanParser {
     /// </summary>
     private static bool TryParseDateTimeOffset<T>( ReadOnlySpan<byte> value, out T result ) {
         result = default;
-        if( typeof( T ) != typeof( DateTimeOffset ) && typeof( T ) != typeof( DateTimeOffset? ) )
-            return false;
         return TemporalTextParser.TryParseDateTimeOffset<byte, T>( value, out result );
     }
 
@@ -678,8 +672,6 @@ public static class ByteSpanParser {
     /// </summary>
     private static bool TryParseDateOnly<T>( ReadOnlySpan<byte> value, out T result ) {
         result = default;
-        if( typeof( T ) != typeof( DateOnly ) && typeof( T ) != typeof( DateOnly? ) )
-            return false;
         return TemporalTextParser.TryParseDateOnly<byte, T>( value, out result );
     }
 
@@ -695,8 +687,6 @@ public static class ByteSpanParser {
     /// </summary>
     private static bool TryParseTimeOnly<T>( ReadOnlySpan<byte> value, out T result ) {
         result = default;
-        if( typeof( T ) != typeof( TimeOnly ) && typeof( T ) != typeof( TimeOnly? ) )
-            return false;
         return TemporalTextParser.TryParseTimeOnly<byte, T>( value, out result );
     }
 
@@ -713,8 +703,6 @@ public static class ByteSpanParser {
     /// </summary>
     private static bool TryParseTimeSpan<T>( ReadOnlySpan<byte> value, out T result ) {
         result = default;
-        if( typeof( T ) != typeof( TimeSpan ) && typeof( T ) != typeof( TimeSpan? ) )
-            return false;
         return TemporalTextParser.TryParseTimeSpan<byte, T>( value, out result );
     }
 
@@ -730,8 +718,6 @@ public static class ByteSpanParser {
     /// </summary>
     private static bool TryParseGuid<T>( ReadOnlySpan<byte> input, out T result ) {
         result = default;
-        if ( typeof( T ) != typeof( Guid ) && typeof( T ) != typeof( Guid? ) )
-            return false;
         if ( GuidTextParser.TryParse( input, out Guid guid ) ) {
             result = GenericTypeConverter.FromGuid<T>( guid );
             return true;
@@ -766,8 +752,6 @@ public static class ByteSpanParser {
     /// </summary>
     private static bool TryParseByteArray<T>( ReadOnlySpan<byte> value, out T result ) {
         result = default;
-        if( typeof( T ) != typeof( byte[] ) )
-            return false;
         if( TryParseBytes( value, out byte[] bytes ) ) {
             result = GenericTypeConverter.FromByteArray<T>( bytes );
             return true;
