@@ -14,6 +14,7 @@ SafeConverter 是一个 .Net 高性能类型转换库。
   - [转换失败不抛异常](#转换失败不抛异常)
   - [高性能](#高性能)
   - [ReadOnlySpan 支持](#readonlyspan-支持)
+  - [AOT 支持](#aot-支持)
 - [环境要求](#环境要求)
 - [安装](#安装)
   - [安装 NuGet 包](#安装-nuget-包)
@@ -134,20 +135,14 @@ SafeConverter 是一个 .Net 高性能类型转换库。
     - [Normalize](#timeconvert-normalize)
     - [GetTimeFromUnixTimeMilliseconds](#timeconvert-gettimefromunixtimemilliseconds)
     - [GetTimeFromUnixTimeSeconds](#timeconvert-gettimefromunixtimeseconds)
+- [诊断](#诊断)
 - [性能测试](#性能测试)
   - [测试环境](#测试环境)
   - [文本类型转换](#文本类型转换)
   - [基础类型转换](#基础类型转换)
   - [枚举类型转换](#枚举类型转换)
-- [说明](#说明)
 - [作者](#作者)
 - [许可](#许可)
-- [待整理](#待整理)
-  - [时间归一化配置( 可选 )](#时间归一化配置-可选-)
-  - [枚举解析器配置( 可选 )](#枚举解析器配置-可选-)
-  - [低级类型桥接](#低级类型桥接)
-  - [AOT 与裁剪](#aot-与裁剪)
-  - [诊断](#诊断)
 
 ## 背景
 
@@ -244,6 +239,10 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 ### ReadOnlySpan 支持
 
 支持 `ReadOnlySpan<byte>` 与 `ReadOnlySpan<char>` 类型参数.
+
+### AOT 支持
+
+枚举解析器由源生成器在编译期生成,其他类型转换与解析均为普通方法,运行期不使用反射或动态代码生成.
 
 ## 环境要求
 
@@ -2768,7 +2767,7 @@ TimeConvert.IsUseUtc = true; // 全局改用 UTC
 **说明**
 
 - 影响 `Normalize` 与全部时间族转换入口(文本解析、`SafeConvert.TryToDateTime` / `TryToDateTimeOffset` / `TryToDateOnly` / `TryToTimeOnly`、Unix 时间戳及 `BufferConvert` 日期时间读写)的结果。
-- 需要固定语义时在启动阶段设置。
+- 全局静态属性,可在任意线程读写,但并发写入的可见性不保证;请在启动阶段设置,不要在热路径反复切换。
 
 #### <a id="timeconvert-unspecifiedisutc"></a>UnspecifiedIsUtc
 
@@ -2890,6 +2889,21 @@ DateTime value = TimeConvert.GetTimeFromUnixTimeSeconds( 1673757296 );
 - `IsUseUtc` 为 `true` 时返回 `UtcDateTime`,否则返回 `LocalDateTime`。
 - 文本解析中的 Unix 时间戳常见形态为 10 位秒、11‑13 位毫秒;其余长度或数值继续按其他格式解析。
 - 数值入口 `TryToDateTime( long )` 先按 Unix 时间戳判断,失败后把值当作 ticks;`0` 会得到 `DateTime.MinValue`。
+
+## 诊断
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+| 诊断 | 级别 | 触发场景 | 处理方式 |
+|---|---|---|---|
+| `SCGEN001` | Warning | 为某个枚举生成解析器时发生异常 | 跳过该枚举,输出异常信息,不影响其他枚举与编译 |
+
+**排查清单**
+
+- 枚举解析返回 `false`: 确认枚举在源生成器收集范围内,或已通过 `EnumResolverCatalog.Add` 注册。
+- 外部枚举未生成: 在调用点使用 `SafeConvert.TryTo<ExternalEnum>` / `EnumParser.TryParse<ExternalEnum>`,或给自定义泛型入口标注 `[EnumParse]`。
+- 枚举被忽略: 检查程序集级 `[IgnoreEnumResolver]` 规则是否命中。
+- 源生成器未运行: 确认包引用正常,`obj` 下能看到 `SafeConverter.Internal.Generated` 产物;设置 `EmitCompilerGeneratedFiles` 可输出到磁盘查看。
 
 ## 性能测试
 
@@ -3323,29 +3337,6 @@ DateTime value = TimeConvert.GetTimeFromUnixTimeSeconds( 1673757296 );
 | `ProbeTwenty.New` |  |  | `TryGetDescription(instance)` | 0.95 ns |
 | `ProbeTwenty.Closed` |  |  | `TryGetDescription(instance)` | 1.11 ns |
 
-## 说明
-
-<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
-
-- SafeConverter 只处理基元类型、时间类型、Guid、枚举、`string` 与 `byte[]`;不递归转换对象图,不解析 JSON/CSV 结构。
-- 文本解析统一使用 `InvariantCulture`;需要其他区域文化时请使用 BCL `TryParse` 并显式传入 `CultureInfo`。
-- 清洗只处理首尾空白、BOM 与成对引号,不处理内部空白、转义字符与其他 Unicode 空白。
-- 整数千分位校验是宽松的,`1,2,3` 会被解析为 `123`;需要严格分组校验时请使用 BCL `TryParse`。
-- `decimal` 不支持指数形式;`1e5` 返回 `false`。
-- `SafeConvert.TryToDouble("NaN")` / `TryToSingle("NaN")` 返回 `false`,因为舍入层把非有限值视为不可转换;需要保留 `NaN`/`Infinity` 时直接使用 `CharSpanParser.TryParse<double>` / `TryParse<float>`。
-- `TryParse<object>` 的推断顺序固定: `"1"` 是 `bool`,`"1.5"` 是 `double`,`"10:30"` 通常是 `DateTime`;需要特定类型时请使用具体目标入口。
-- `SafeConvert.TryToDateTime( long )` 先按 Unix 时间戳判断,失败后按 ticks 解释;`0` 会得到 `DateTime.MinValue`。
-- `SafeConvert.TryToDateTimeOffset` 接收 `DateTime`/`DateOnly` 时先按 `Kind` 与 `TimeConvert.UnspecifiedIsUtc` 确定时区语义,再归一化输出;换算结果超出 `DateTimeOffset` 可表示范围时返回 `false`,不抛异常;所有输入形态的输出偏移统一按 `TimeConvert.IsUseUtc` 归一化。
-- `DateTimeOffset` 默认归一化到本地时区;需要 UTC 时在启动阶段设置 `TimeConvert.IsUseUtc = true`。
-- `BufferConvert` 的 `DateTime` 字节读写按 `TimeConvert` 归一化: 写入前归一化并保存目标时区刻度,读取时按 `IsUseUtc` 赋予 `Utc` 或 `Local` 类型;不保留原 `Kind`,非法刻度读取返回 `null`/`default`。
-- `ByteSpanParser` 的 BCL 回退有长度上限: 日期时间/Guid 为 256 字节,`TimeSpan` 为 4096 字节;超长输入直接返回 `false`。
-- `char` 的 UTF‑8 字节入口不支持 4 字节序列,非 BMP 字符无法解析;非法 UTF‑8 可能返回 U+FFFD 而不是失败。
-- `BufferConvert.ToBytes(string)` 始终按 UTF‑8 文本编码,不会自动识别十六进制;十六进制请使用 `ToBytesFromHex` / `TryToBytesFromHex` / `ToBytesAuto`。
-- `GenericTypeConverter` 是位级桥接,不是数值转换器;需要数值转换请使用 `SafeConvert`。
-- `SafeConvert.LegacyExperiment` 是临时 A/B 对照入口,不属于稳定 API,后续版本会删除。
-- `TimeConvert.IsUseUtc` 是全局可变静态属性,请只在启动阶段配置。
-- 所有 `TryXxx` 入口失败时写入 `default`,调用方应检查返回值,不要依赖默认值表达失败。
-
 ## 作者
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
@@ -3357,130 +3348,3 @@ DateTime value = TimeConvert.GetTimeFromUnixTimeSeconds( 1673757296 );
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
 MIT
-
-## 待整理
-
-<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
-
-### 时间归一化配置( 可选 )
-
-<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
-
-默认按本地时间归一化。需要统一使用 UTC 时,在启动阶段配置一次:
-
-```csharp
-SafeConverter.TimeConvert.IsUseUtc = true;
-```
-
-无时区数据本就是 UTC 时,再打开 `UnspecifiedIsUtc`:
-
-```csharp
-SafeConverter.TimeConvert.UnspecifiedIsUtc = true;
-```
-
-- `IsUseUtc` 是全局静态属性,影响所有日期时间解析与 `TimeConvert.Normalize`。
-- `UnspecifiedIsUtc` 控制 `Kind == Unspecified` 的时间是否按 UTC 解释,默认 `false`;同时作用于全部无时区文本解析(含小数秒与 BCL 回退形态)与所有时间族转换入口,详见 [UnspecifiedIsUtc](#timeconvert-unspecifiedisutc)。
-- 两个属性都可在任意线程读写,但并发写入的可见性不保证;请在启动阶段设置,不要在热路径反复切换。
-- 需要按调用粒度覆盖时,使用 `TimeConvert.Normalize( value, options )` 传入 `TimeConvertOptions`;传入 options 时整体覆盖全局值,未设置的字段按 `false` 处理。
-
-### 枚举解析器配置( 可选 )
-
-<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
-
-**忽略枚举**
-
-不需要生成解析器的枚举,在程序集级声明忽略规则:
-
-```csharp
-[assembly: IgnoreEnumResolver( typeof( LegacyStatus ) )]
-[assembly: IgnoreEnumResolver( FullName = "ThirdParty.Legacy.*" )]
-[assembly: IgnoreEnumResolver( AssemblyName = "ThirdParty.Legacy.*" )]
-```
-
-- `FullName` 与 `AssemblyName` 支持 `*` 通配符。
-- 忽略只影响当前程序集的生成;引用程序集上的同名特性不生效。
-- 被忽略的枚举在解析时返回 `false`。
-
-**自定义解析器**
-
-需要接管某个枚举的解析规则时,实现 `IEnumResolver<TEnum>` 并注册:
-
-```csharp
-EnumResolverCatalog.Add( typeof( LegacyStatus ), new LegacyStatusResolver() );
-```
-
-注册必须发生在首次解析该枚举之前;`EnumResolvers<T>.Resolver` 会缓存首次解析结果。
-
-**扩展入口收集**
-
-自定义的泛型入口需要收集调用点传入的枚举时,标注 `[EnumParse]`:
-
-```csharp
-public static class EnumDefaults {
-    [EnumParse]
-    public static TEnum DefaultOf<TEnum>() where TEnum : struct, Enum {
-        return default;
-    }
-}
-
-// 调用点传入的外部枚举会进入源生成器的收集范围
-EnumDefaults.DefaultOf<ExternalStatus>();
-```
-
-### 低级类型桥接
-
-<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
-
-`GenericTypeConverter` 是库内使用的基础类型桥接,公开但**不是数值转换器**:
-
-- `FromInt<T>` 接受 `int` / `int?`,`ToInt<T>` 只接受 `int`,`ToNullableInt<T>` 只接受 `int?`;不做 `long -> int` 之类的数值转换。
-- 所有 `FromXxx` / `ToXxx` 都只处理同类型与对应可空类型。
-- `To<TSource,TTarget>` 在尺寸相同且不含引用时使用 `Unsafe.As` 做位重解释。
-- 引用类型之间按继承/实现关系转换。
-- 不支持的组合抛 `NotSupportedException`。
-
-```csharp
-GenericTypeConverter.To<int, uint>( -1 );                        // 4294967295(位重解释)
-GenericTypeConverter.To<DateTime, long>( new DateTime( 2023, 1, 15 ) ); // ticks
-// GenericTypeConverter.ToInt<long>( 1L );                       // 抛 NotSupportedException
-```
-
-**注意**
-
-- 需要数值转换时使用 `SafeConvert.TryToInt32` 等入口,不要使用 `GenericTypeConverter`。
-- 位重解释不检查范围与符号,只在明确知道二进制布局时使用。
-- 该类型主要服务于库内泛型分发与自定义扩展;普通业务代码不需要直接调用。
-
-`SpanCleaner` 位于 `SafeConverter.Internal` 命名空间,公开了 `Trim`、`TrimAll`、`Unquote`、`Clean` 等方法,供需要复用清洗规则的高级场景使用。它属于低级辅助 API,不在稳定 API 的兼容承诺内。
-### AOT 与裁剪
-
-<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
-
-- 枚举解析器在编译期生成,解析路径运行期无反射、无 `MakeGenericType`、无动态 IL;手工注册校验仅检查解析器实现的接口。
-- 源生成器产物随包分发,消费项目无需额外引用。
-- `EnumResolverCatalog` 使用 `ConcurrentDictionary` 注册解析器,模块初始化器在程序集加载时完成注册。
-- CI 在 `linux-x64` 上发布并运行 `SafeConverter.AotSmoke`,验证:
-  - 模块初始化器注册解析器。
-  - `BufferConvert` 十六进制转换。
-  - `SafeConvert.TryTo` 基本转换。
-  - `EnumParser` 的定义判断、描述与 `GetItems`。
-- 裁剪时不需要 `DynamicDependency` 或 `rd.xml`。
-
-**限制**
-
-- `EnumParser.TryGetDescription( Type, object )` 等 `Type` 重载依赖解析器目录;未注册的枚举返回 `false`。
-- 自定义解析器需要自行保证 AOT 安全,避免在解析路径使用反射。
-### 诊断
-
-<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
-
-| 诊断 | 级别 | 触发场景 | 处理方式 |
-|---|---|---|---|
-| `SCGEN001` | Warning | 为某个枚举生成解析器时发生异常 | 跳过该枚举,输出异常信息,不影响其他枚举与编译 |
-
-**排查清单**
-
-- 枚举解析返回 `false`: 确认枚举在源生成器收集范围内,或已通过 `EnumResolverCatalog.Add` 注册。
-- 外部枚举未生成: 在调用点使用 `SafeConvert.TryTo<ExternalEnum>` / `EnumParser.TryParse<ExternalEnum>`,或给自定义泛型入口标注 `[EnumParse]`。
-- 枚举被忽略: 检查程序集级 `[IgnoreEnumResolver]` 规则是否命中。
-- 源生成器未运行: 确认包引用正常,`obj` 下能看到 `SafeConverter.Internal.Generated` 产物;设置 `EmitCompilerGeneratedFiles` 可输出到磁盘查看。
