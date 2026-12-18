@@ -25,7 +25,7 @@ jobs:
             10.0.x
             8.0.x
       - name: 构建
-        run: dotnet build SafeConverter.slnx -c Release --nologo -p:TreatWarningsAsErrors=true
+        run: dotnet build SafeConverter.slnx -c Release --nologo -p:TreatWarningsAsErrors=true -m:1
       - name: 运行示例验证
         run: dotnet run --project sample/SafeConverter.Sample/SafeConverter.Sample.csproj -c Release --no-build
       - name: 测试

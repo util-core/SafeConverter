@@ -16,7 +16,7 @@ jobs:
             8.0.x
             10.0.x
       - name: Build
-        run: dotnet build SafeConverter.slnx -c Release --nologo -p:TreatWarningsAsErrors=true
+        run: dotnet build SafeConverter.slnx -c Release --nologo -p:TreatWarningsAsErrors=true -m:1
       - name: Run sample verifiers
         run: dotnet run --project sample/SafeConverter.Sample/SafeConverter.Sample.csproj -c Release --no-build
       - name: Test (UTC, coverage)
