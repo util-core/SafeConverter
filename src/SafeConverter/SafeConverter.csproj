@@ -6,7 +6,7 @@
 		<RootNamespace>SafeConverter</RootNamespace>
 		<PackageId>SafeConverter</PackageId>
 		<Authors>何镇汐</Authors>
-		<Description>Zero-throw, allocation-free primitive type conversion library with embedded enum metadata source generator.</Description>
+		<Description>高性能类型转换库,用于安全的转换类型</Description>
 		<PackageTags>convert;conversion;safe;span;enum;aot</PackageTags>
 		<PackageLicenseExpression>MIT</PackageLicenseExpression>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
