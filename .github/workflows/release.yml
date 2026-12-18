@@ -1,3 +1,4 @@
+# 推送 v* tag 自动发布,或在 Actions 页面手动指定版本发布
 name: Release
 
 on:
