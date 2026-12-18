@@ -10,9 +10,18 @@
 		<PackageTags>convert;conversion;safe;span;enum;aot</PackageTags>
 		<PackageLicenseExpression>MIT</PackageLicenseExpression>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
+		<PackageIcon>nuget-icon.png</PackageIcon>
 		<GenerateDocumentationFile>true</GenerateDocumentationFile>
 		<IncludeSymbols>true</IncludeSymbols>
 		<SymbolPackageFormat>snupkg</SymbolPackageFormat>
+		<DebugType>portable</DebugType>
+		<PublishRepositoryUrl>true</PublishRepositoryUrl>
+		<EmbedUntrackedSources>true</EmbedUntrackedSources>
+		<RepositoryUrl>https://github.com/util-core/SafeConverter.git</RepositoryUrl>
+	</PropertyGroup>
+
+	<PropertyGroup Condition="'$(TargetFramework)' == 'net8.0' Or '$(TargetFramework)' == 'net10.0'">
+		<IsAotCompatible>true</IsAotCompatible>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -23,6 +32,7 @@
 		<ProjectReference Include="..\SafeConverter.Generators\SafeConverter.Generators.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" AdditionalProperties="PublishAot=false" />
 		<None Include="..\SafeConverter.Generators\bin\$(Configuration)\netstandard2.0\SafeConverter.Generators.dll" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
 		<None Include="..\..\README.md" Pack="true" PackagePath="" Visible="false" />
+		<None Include="..\..\build\images\nuget-icon.png" Pack="true" PackagePath="" Visible="false" />
 	</ItemGroup>
 
 	<ItemGroup>

@@ -141,6 +141,7 @@ SafeConverter 是一个 .Net 高性能类型转换库。
   - [文本类型转换](#文本类型转换)
   - [基础类型转换](#基础类型转换)
   - [枚举类型转换](#枚举类型转换)
+- [捐赠](#捐赠)
 - [作者](#作者)
 - [许可](#许可)
 
@@ -259,7 +260,7 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
 ```bash
-dotnet add package SafeConverter
+dotnet add package SafeConverter --version 1.0.0
 ```
 
 #### NuGet 依赖
@@ -2425,6 +2426,8 @@ EnumParser 是一个枚举解析器,由源生成器在编译期生成解析器�
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
+**功能**: 将枚举文本、数值或 UTF-8 字节解析为枚举实例。
+
 **方法签名**
 
 ```csharp
@@ -2460,6 +2463,8 @@ EnumParser.TryParse<int, Color>( 2, out Color f );     // true, Green
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
+**功能**: 从装箱的文本、整数或同类型枚举实例解析枚举实例。
+
 **方法签名**
 
 ```csharp
@@ -2486,6 +2491,8 @@ EnumParser.TryParseFromObject<Color>( null, out Color d );            // false
 ##### IsDefined
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**功能**: 判断数值或枚举文本是否为已定义成员。
 
 **方法签名**
 
@@ -2515,6 +2522,8 @@ EnumParser.IsDefined<Color>( "2"u8 );   // true,UTF-8 字节
 ##### TryGetNumericValue
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**功能**: 读取枚举成员或已定义枚举值的完整数值。
 
 **方法签名**
 
@@ -2547,6 +2556,8 @@ EnumParser.TryGetNumericValue( typeof( Color ), "2", out Int128 d ); // true, 2
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
 
+**功能**: 读取枚举成员或已定义枚举值的 int 数值。
+
 **方法签名**
 
 ```csharp
@@ -2577,6 +2588,8 @@ EnumParser.TryGetValue( typeof( Color ), "green", out int d ); // true, 2
 ##### TryGetDescription
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**功能**: 读取枚举成员或已定义枚举值的描述文本。
 
 **方法签名**
 
@@ -2611,6 +2624,8 @@ EnumParser.TryGetDescription( typeof( Status ), 1, out string c ); // true, "新
 ##### GetItems
 
 <div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+**功能**: 获取枚举全部成员的名称、数值与描述。
 
 **方法签名**
 
@@ -3336,6 +3351,17 @@ DateTime value = TimeConvert.GetTimeFromUnixTimeSeconds( 1673757296 );
 | `ProbeTwenty.Closed` |  |  | `TryGetNumericValue(instance)` | 0.07 ns |
 | `ProbeTwenty.New` |  |  | `TryGetDescription(instance)` | 0.95 ns |
 | `ProbeTwenty.Closed` |  |  | `TryGetDescription(instance)` | 1.11 ns |
+
+## 捐赠
+
+<div align="right"><a href="#目录">⬆ 回到顶部</a></div>
+
+如果这个项目对你有帮助,可以请作者喝杯咖啡:
+
+<p>
+  <img src="https://raw.githubusercontent.com/util-core/SafeConverter/master/build/images/donate/wechat.jpg" alt="微信" width="220" />
+  <img src="https://raw.githubusercontent.com/util-core/SafeConverter/master/build/images/donate/alipay.jpg" alt="支付宝" width="220" />
+</p>
 
 ## 作者
 

@@ -1,0 +1,54 @@
+name: Release
+
+on:
+  push:
+    tags: [ "v*" ]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 要发布的版本号,例如 1.0.0-preview.3
+        required: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            10.0.x
+            8.0.x
+      - name: 构建
+        run: dotnet build SafeConverter.slnx -c Release --nologo -p:TreatWarningsAsErrors=true
+      - name: 运行示例验证
+        run: dotnet run --project sample/SafeConverter.Sample/SafeConverter.Sample.csproj -c Release --no-build
+      - name: 测试
+        run: dotnet test SafeConverter.slnx -c Release --no-build --nologo
+      - name: 测试(非 UTC 时区)
+        env:
+          TZ: America/Los_Angeles
+        run: dotnet test SafeConverter.slnx -c Release --no-build --nologo
+      - name: AOT 冒烟
+        run: |
+          dotnet publish sample/SafeConverter.AotSmoke/SafeConverter.AotSmoke.csproj -c Release -r linux-x64 -o artifacts/aot --nologo
+          ./artifacts/aot/SafeConverter.AotSmoke
+      - name: 打包
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [ -z "$VERSION" ]; then VERSION="${GITHUB_REF_NAME#v}"; fi
+          dotnet pack src/SafeConverter/SafeConverter.csproj -c Release -o artifacts/packages -p:Version="$VERSION"
+      - name: 获取 NuGet 临时密钥
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}
+      - name: 发布
+        run: |
+          dotnet nuget push "artifacts/packages/*.nupkg" --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate
+          dotnet nuget push "artifacts/packages/*.snupkg" --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source https://api.nuget.org/v3/index.json --skip-duplicate

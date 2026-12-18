@@ -55,6 +55,7 @@ public static class EnumResolverCatalog {
     /// <summary>
     /// 判断解析器类型是否实现指定枚举的泛型解析接口
     /// </summary>
+    [System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage( "Trimming", "IL2070", Justification = "解析器由生成代码实例化，接口元数据随实现类型保留" )]
     private static bool ImplementsResolver( Type resolverType, Type enumType ) {
         foreach( Type interfaceType in resolverType.GetInterfaces() ) {
             if( interfaceType.IsGenericType
