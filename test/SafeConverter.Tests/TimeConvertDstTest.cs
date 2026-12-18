@@ -41,6 +41,47 @@ public class TimeConvertDstTest {
     }
 
     [Fact]
+    public void TestNormalizeToUtc_LocalKind_DstBoundary_UsesInjectedZone() {
+        using var scope = new Scope( useUtc: true );
+        var ambiguous = new DateTime( 2024, 11, 3, 1, 30, 0, DateTimeKind.Local );
+        DateTime ambiguousResult = TimeConvert.Normalize( ambiguous );
+        Assert.Equal( DateTimeKind.Utc, ambiguousResult.Kind );
+        Assert.Equal( new DateTime( 2024, 11, 3, 6, 30, 0, DateTimeKind.Utc ), ambiguousResult );
+
+        var invalid = new DateTime( 2024, 3, 10, 2, 30, 0, DateTimeKind.Local );
+        DateTime invalidResult = TimeConvert.Normalize( invalid );
+        Assert.Equal( DateTimeKind.Utc, invalidResult.Kind );
+        Assert.Equal( new DateTime( 2024, 3, 10, 7, 30, 0, DateTimeKind.Utc ), invalidResult );
+    }
+
+    [Fact]
+    public void TestTryNormalizeLocal_LocalKind_DstBoundary_UsesInjectedZone() {
+        using var scope = new Scope();
+        var ambiguous = new DateTime( 2024, 11, 3, 1, 30, 0, DateTimeKind.Local );
+        Assert.True( TimeConvert.TryNormalizeLocal( ambiguous, out DateTimeOffset ambiguousResult ) );
+        var ambiguousExpected = new DateTimeOffset( 2024, 11, 3, 1, 30, 0, TimeSpan.FromHours( -5 ) );
+        Assert.True( ambiguousResult.EqualsExact( ambiguousExpected ), $"歧义实际 {ambiguousResult:O}, 期望 {ambiguousExpected:O}" );
+
+        var invalid = new DateTime( 2024, 3, 10, 2, 30, 0, DateTimeKind.Local );
+        Assert.True( TimeConvert.TryNormalizeLocal( invalid, out DateTimeOffset invalidResult ) );
+        var invalidExpected = new DateTimeOffset( 2024, 3, 10, 3, 30, 0, TimeSpan.FromHours( -4 ) );
+        Assert.True( invalidResult.EqualsExact( invalidExpected ), $"无效实际 {invalidResult:O}, 期望 {invalidExpected:O}" );
+    }
+
+    [Fact]
+    public void TestTryToDateTimeOffset_LocalKind_DstBoundary_UsesInjectedZone() {
+        using var scope = new Scope();
+        var ambiguous = new DateTime( 2024, 11, 3, 1, 30, 0, DateTimeKind.Local );
+        var expected = new DateTimeOffset( 2024, 11, 3, 1, 30, 0, TimeSpan.FromHours( -5 ) );
+        Assert.True( SafeConvert.TryToDateTimeOffset( ambiguous, out DateTimeOffset fromObject ) );
+        Assert.True( fromObject.EqualsExact( expected ), $"对象实际 {fromObject:O}, 期望 {expected:O}" );
+        Assert.True( SafeConvert.TryToDateTimeOffset<DateTime>( ambiguous, out DateTimeOffset fromGeneric ) );
+        Assert.True( fromGeneric.EqualsExact( expected ), $"泛型实际 {fromGeneric:O}, 期望 {expected:O}" );
+        Assert.True( SafeConvert.TryToDateTimeOffset<DateTime?>( (DateTime?)ambiguous, out DateTimeOffset fromNullable ) );
+        Assert.True( fromNullable.EqualsExact( expected ), $"可空实际 {fromNullable:O}, 期望 {expected:O}" );
+    }
+
+    [Fact]
     public void TestNormalizeToUtc_AmbiguousWall_UsesStandardOffset() {
         using var scope = new Scope( useUtc: true );
         var input = new DateTime( 2024, 11, 3, 1, 30, 0, DateTimeKind.Unspecified );

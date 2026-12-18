@@ -4287,7 +4287,7 @@ public static partial class SafeConvert {
         bool unspecifiedIsUtc = dateTime.Kind == DateTimeKind.Unspecified && TimeConvert.UnspecifiedIsUtc;
         TimeSpan offset = ( dateTime.Kind == DateTimeKind.Utc || unspecifiedIsUtc )
             ? TimeSpan.Zero
-            : TimeConvert.LocalZone.GetUtcOffset( dateTime );
+            : TimeConvert.LocalZone.GetUtcOffset( DateTime.SpecifyKind( dateTime, DateTimeKind.Unspecified ) );
         return TimeConvert.TryNormalizeOffset( dateTime, offset, out result );
     }
 

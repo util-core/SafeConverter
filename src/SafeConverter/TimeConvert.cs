@@ -112,7 +112,7 @@ public static class TimeConvert {
     /// 墙上时间按 LocalZone 转 UTC 刻度,越界钳制,不抛异常
     /// </summary>
     private static DateTime WallToUtc( DateTime wall ) {
-        TimeSpan offset = LocalZone.GetUtcOffset( wall );
+        TimeSpan offset = LocalZone.GetUtcOffset( DateTime.SpecifyKind( wall, DateTimeKind.Unspecified ) );
         long utcTicks = wall.Ticks - offset.Ticks;
         if( utcTicks < DateTime.MinValue.Ticks )
             utcTicks = DateTime.MinValue.Ticks;
@@ -208,7 +208,7 @@ public static class TimeConvert {
     internal static bool TryNormalizeLocal( DateTime dateTime, out DateTimeOffset result ) {
         result = default;
         bool unspecifiedIsUtc = dateTime.Kind == DateTimeKind.Unspecified && UnspecifiedIsUtc;
-        TimeSpan offset = unspecifiedIsUtc ? TimeSpan.Zero : LocalZone.GetUtcOffset( dateTime );
+        TimeSpan offset = unspecifiedIsUtc ? TimeSpan.Zero : LocalZone.GetUtcOffset( DateTime.SpecifyKind( dateTime, DateTimeKind.Unspecified ) );
         return TryNormalizeOffset( dateTime, offset, out result );
     }
 
