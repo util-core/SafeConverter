@@ -155,7 +155,7 @@ public class CoverageGapTest {
         Assert.True( ByteSpanParser.TryParse<TimeOnly>( "12:30"u8, out var timeOnly ) );
         Assert.Equal( new TimeOnly( 12, 30 ), timeOnly );
         Assert.True( ByteSpanParser.TryParse<DateTimeOffset>( "2023-01-01T12:30:00+08:00"u8, out var offset ) );
-        Assert.Equal( new DateTime( 2023, 1, 1, 12, 30, 0 ), offset.DateTime );
+        Assert.Equal( new DateTime( 2023, 1, 1, 4, 30, 0, DateTimeKind.Utc ), offset.UtcDateTime );
         Assert.True( ByteSpanParser.TryParse<string>( "hello"u8, out var text ) );
         Assert.Equal( "hello", text );
         Assert.True( ByteSpanParser.TryParse<object>( "1.5"u8, out var obj ) );
