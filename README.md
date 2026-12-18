@@ -1,5 +1,7 @@
 # SafeConverter
 
+**中文** | [English](README.en.md)
+
 SafeConverter 是一个 .Net 高性能类型转换库。
 
 ## 目录
@@ -3359,8 +3361,8 @@ DateTime value = TimeConvert.GetTimeFromUnixTimeSeconds( 1673757296 );
 如果这个项目对你有帮助,可以请作者喝杯咖啡:
 
 <p>
-  <img src="https://raw.githubusercontent.com/util-core/SafeConverter/master/build/images/donate/wechat.jpg" alt="微信" width="220" />
-  <img src="https://raw.githubusercontent.com/util-core/SafeConverter/master/build/images/donate/alipay.jpg" alt="支付宝" width="220" />
+  <img src="build/images/donate/wechat.jpg" alt="微信" width="220" />
+  <img src="build/images/donate/alipay.jpg" alt="支付宝" width="220" />
 </p>
 
 ## 作者
