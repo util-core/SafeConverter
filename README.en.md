@@ -4,13 +4,13 @@
 
 SafeConverter is a high-performance type conversion library for .NET.
 
-## Table of Contents
+## [Table of Contents](#safeconverter)
 
 - [Background](#background)
-  - [Explicit cast](#bg-cast)
-  - [TryParse](#bg-tryparse)
-  - [Convert.ToXXX](#bg-convert)
-  - [SafeConverter](#bg-safeconverter)
+  - [Explicit cast](#explicit-cast)
+  - [TryParse](#tryparse)
+  - [Convert.ToXXX](#converttoxxx)
+  - [SafeConverter](#safeconverter-1)
 - [Features](#features)
   - [Generic entry point](#generic-entry-point)
   - [No exceptions on failure](#no-exceptions-on-failure)
@@ -25,8 +25,8 @@ SafeConverter is a high-performance type conversion library for .NET.
 - [Best practices](#best-practices)
 - [Developer guide](#developer-guide)
   - [SafeConvert](#safeconvert)
-    - [TryTo&lt;T&gt;](#tryto-t)
-    - [TryTo&lt;TInput,TResult&gt;](#tryto-tinput-tresult)
+    - [TryTo&lt;T&gt;](#trytot)
+    - [TryTo&lt;TInput,TResult&gt;](#trytotinputtresult)
     - [TryToList](#trytolist)
     - [TryToInt32](#trytoint32)
     - [TryToBool](#trytobool)
@@ -49,31 +49,31 @@ SafeConverter is a high-performance type conversion library for .NET.
     - [TryToChar](#trytochar)
     - [TryToBytes](#trytobytes)
   - [CharSpanParser](#charspanparser)
-    - [Methods](#charspan-方法)
-      - [TryParse\<T\>](#charspan-tryparse)
-      - [TryParseBool](#charspan-tryparsebool)
-      - [TryParseSByte](#charspan-tryparsesbyte)
-      - [TryParseByte](#charspan-tryparsebyte)
-      - [TryParseInt16](#charspan-tryparseint16)
-      - [TryParseUInt16](#charspan-tryparseuint16)
-      - [TryParseInt32](#charspan-tryparseint32)
-      - [TryParseUInt32](#charspan-tryparseuint32)
-      - [TryParseInt64](#charspan-tryparseint64)
-      - [TryParseUInt64](#charspan-tryparseuint64)
-      - [TryParseSingle](#charspan-tryparsesingle)
-      - [TryParseDouble](#charspan-tryparsedouble)
-      - [TryParseDecimal](#charspan-tryparsedecimal)
-      - [TryParseChar](#charspan-tryparsechar)
-      - [TryParseDateTime](#charspan-tryparsedatetime)
-      - [TryParseDateTimeOffset](#charspan-tryparsedatetimeoffset)
-      - [TryParseDateOnly](#charspan-tryparsedateonly)
-      - [TryParseTimeOnly](#charspan-tryparsetimeonly)
-      - [TryParseTimeSpan](#charspan-tryparsetimespan)
-      - [TryParseGuid](#charspan-tryparseguid)
-      - [TryParseBytes](#charspan-tryparsebytes)
-      - [TryParseString](#charspan-tryparsestring)
-      - [TryParseObject](#charspan-tryparseobject)
-    - [Parsing rules](#charspan-解析规则)
+    - [Methods](#methods)
+      - [TryParse\<T\>](#tryparset)
+      - [TryParseBool](#tryparsebool)
+      - [TryParseSByte](#tryparsesbyte)
+      - [TryParseByte](#tryparsebyte)
+      - [TryParseInt16](#tryparseint16)
+      - [TryParseUInt16](#tryparseuint16)
+      - [TryParseInt32](#tryparseint32)
+      - [TryParseUInt32](#tryparseuint32)
+      - [TryParseInt64](#tryparseint64)
+      - [TryParseUInt64](#tryparseuint64)
+      - [TryParseSingle](#tryparsesingle)
+      - [TryParseDouble](#tryparsedouble)
+      - [TryParseDecimal](#tryparsedecimal)
+      - [TryParseChar](#tryparsechar)
+      - [TryParseDateTime](#tryparsedatetime)
+      - [TryParseDateTimeOffset](#tryparsedatetimeoffset)
+      - [TryParseDateOnly](#tryparsedateonly)
+      - [TryParseTimeOnly](#tryparsetimeonly)
+      - [TryParseTimeSpan](#tryparsetimespan)
+      - [TryParseGuid](#tryparseguid)
+      - [TryParseBytes](#tryparsebytes)
+      - [TryParseString](#tryparsestring)
+      - [TryParseObject](#tryparseobject)
+    - [Parsing rules](#parsing-rules)
       - [Cleaning rules](#cleaning-rules)
       - [Number text](#number-text)
       - [Boolean text](#boolean-text)
@@ -82,44 +82,44 @@ SafeConverter is a high-performance type conversion library for .NET.
       - [TimeSpan text](#timespan-text)
       - [Guid text](#guid-text)
       - [char text](#char-text)
-      - [string, byte\[\] and object](#stringbyte-与-object)
+      - [string, byte\[\] and object](#string-byte-and-object)
   - [ByteSpanParser](#bytespanparser)
-    - [Methods](#bytespan-方法)
-      - [TryParse\<T\>](#bytespan-tryparse)
-      - [TryParseBool](#bytespan-tryparsebool)
-      - [TryParseSByte](#bytespan-tryparsesbyte)
-      - [TryParseByte](#bytespan-tryparsebyte)
-      - [TryParseInt16](#bytespan-tryparseint16)
-      - [TryParseUInt16](#bytespan-tryparseuint16)
-      - [TryParseInt32](#bytespan-tryparseint32)
-      - [TryParseUInt32](#bytespan-tryparseuint32)
-      - [TryParseInt64](#bytespan-tryparseint64)
-      - [TryParseUInt64](#bytespan-tryparseuint64)
-      - [TryParseSingle](#bytespan-tryparsesingle)
-      - [TryParseDouble](#bytespan-tryparsedouble)
-      - [TryParseDecimal](#bytespan-tryparsedecimal)
-      - [TryParseChar](#bytespan-tryparsechar)
-      - [TryParseDateTime](#bytespan-tryparsedatetime)
-      - [TryParseDateTimeOffset](#bytespan-tryparsedatetimeoffset)
-      - [TryParseDateOnly](#bytespan-tryparsedateonly)
-      - [TryParseTimeOnly](#bytespan-tryparsetimeonly)
-      - [TryParseTimeSpan](#bytespan-tryparsetimespan)
-      - [TryParseGuid](#bytespan-tryparseguid)
-      - [TryParseBytes](#bytespan-tryparsebytes)
-      - [TryParseString](#bytespan-tryparsestring)
-      - [TryParseObject](#bytespan-tryparseobject)
-    - [Parsing rules](#bytespan-解析规则)
-      - [Cleaning rules](#bytespan-清洗规则)
-      - [Number text](#bytespan-数字文本)
-      - [Boolean text](#bytespan-布尔文本)
-      - [Date and time text](#bytespan-日期时间文本)
-      - [DateOnly and TimeOnly](#bytespan-dateonly-与-timeonly)
-      - [TimeSpan text](#bytespan-timespan-文本)
-      - [Guid text](#bytespan-guid-文本)
-      - [char text](#bytespan-char-文本)
-      - [string, byte\[\] and object](#bytespan-stringbyte-与-object)
+    - [Methods](#methods-1)
+      - [TryParse\<T\>](#tryparset-1)
+      - [TryParseBool](#tryparsebool-1)
+      - [TryParseSByte](#tryparsesbyte-1)
+      - [TryParseByte](#tryparsebyte-1)
+      - [TryParseInt16](#tryparseint16-1)
+      - [TryParseUInt16](#tryparseuint16-1)
+      - [TryParseInt32](#tryparseint32-1)
+      - [TryParseUInt32](#tryparseuint32-1)
+      - [TryParseInt64](#tryparseint64-1)
+      - [TryParseUInt64](#tryparseuint64-1)
+      - [TryParseSingle](#tryparsesingle-1)
+      - [TryParseDouble](#tryparsedouble-1)
+      - [TryParseDecimal](#tryparsedecimal-1)
+      - [TryParseChar](#tryparsechar-1)
+      - [TryParseDateTime](#tryparsedatetime-1)
+      - [TryParseDateTimeOffset](#tryparsedatetimeoffset-1)
+      - [TryParseDateOnly](#tryparsedateonly-1)
+      - [TryParseTimeOnly](#tryparsetimeonly-1)
+      - [TryParseTimeSpan](#tryparsetimespan-1)
+      - [TryParseGuid](#tryparseguid-1)
+      - [TryParseBytes](#tryparsebytes-1)
+      - [TryParseString](#tryparsestring-1)
+      - [TryParseObject](#tryparseobject-1)
+    - [Parsing rules](#parsing-rules-1)
+      - [Cleaning rules](#cleaning-rules-1)
+      - [Number text](#number-text-1)
+      - [Boolean text](#boolean-text-1)
+      - [Date and time text](#date-and-time-text-1)
+      - [DateOnly and TimeOnly](#dateonly-and-timeonly-1)
+      - [TimeSpan text](#timespan-text-1)
+      - [Guid text](#guid-text-1)
+      - [char text](#char-text-1)
+      - [string, byte\[\] and object](#string-byte-and-object-1)
   - [EnumParser](#enumparser)
-    - [Methods](#enum-方法)
+    - [Methods](#methods-2)
       - [TryParse](#tryparse)
       - [TryParseFromObject](#tryparsefromobject)
       - [IsDefined](#isdefined)
@@ -132,11 +132,11 @@ SafeConverter is a high-performance type conversion library for .NET.
       - [IgnoreEnumResolverAttribute](#ignoreenumresolverattribute)
     - [Flags](#flags)
   - [TimeConvert](#timeconvert)
-    - [IsUseUtc](#timeconvert-isuseutc)
-    - [UnspecifiedIsUtc](#timeconvert-unspecifiedisutc)
-    - [Normalize](#timeconvert-normalize)
-    - [GetTimeFromUnixTimeMilliseconds](#timeconvert-gettimefromunixtimemilliseconds)
-    - [GetTimeFromUnixTimeSeconds](#timeconvert-gettimefromunixtimeseconds)
+    - [IsUseUtc](#isuseutc)
+    - [UnspecifiedIsUtc](#unspecifiedisutc)
+    - [Normalize](#normalize)
+    - [GetTimeFromUnixTimeMilliseconds](#gettimefromunixtimemilliseconds)
+    - [GetTimeFromUnixTimeSeconds](#gettimefromunixtimeseconds)
 - [Diagnostics](#diagnostics)
 - [Benchmarks](#benchmarks)
   - [Test environment](#test-environment)
@@ -147,11 +147,11 @@ SafeConverter is a high-performance type conversion library for .NET.
 - [Author](#author)
 - [License](#license)
 
-## Background
+## [Background](#safeconverter)
 
 .NET offers several ways to convert types, and their performance and robustness differ significantly.
 
-### <a id="bg-cast"></a>Explicit cast
+### [Explicit cast](#safeconverter)
 
 `(T)value` is an explicit cast.
 
@@ -181,7 +181,7 @@ If you can guarantee that the conversion always succeeds, an explicit cast gives
 
 Explicit casts are inflexible: for values that come from outside, casting is very likely to throw.
 
-### <a id="bg-tryparse"></a>TryParse
+### [TryParse](#safeconverter)
 
 Most primitive types provide TryParse, which returns false when the conversion fails.
 
@@ -195,7 +195,7 @@ byte input = 42;
 int.TryParse( input.ToString(), out int c );     // heap allocation
 ```
 
-### <a id="bg-convert"></a>Convert.ToXXX
+### [Convert.ToXXX](#safeconverter)<!--><a id="converttoxxx"></a><!-- -->
 
 The Convert.ToXxx methods provide a unified, somewhat fault-tolerant conversion entry point for primitive types.
 
@@ -221,60 +221,50 @@ public static bool TryConvertToInt32( object value, out int result )
 
 On hot paths that run frequently, throwing exceptions severely degrades performance and causes unnecessary heap allocations.
 
-### <a id="bg-safeconverter"></a>SafeConverter
+### [SafeConverter](#safeconverter)
 
 SafeConverter provides generic conversion entry points for common types and returns false on failure instead of throwing.
 
-## Features
+## [Features](#safeconverter)
 
-### Generic entry point
+### [Generic entry point](#safeconverter)
 
 Conversion methods take generic parameters, avoiding the boxing caused by object.
 
-### No exceptions on failure
+### [No exceptions on failure](#safeconverter)
 
 A failed conversion returns false; no exception is thrown.
 
-### High performance
+### [High performance](#safeconverter)
 
 Generic constant folding, compile-time parsing by the source generator, type reinterpretation and dedicated fast paths keep it fast with zero heap allocations.
 
-### ReadOnlySpan support
+### [ReadOnlySpan support](#safeconverter)
 
 Supports `ReadOnlySpan<byte>` and `ReadOnlySpan<char>` arguments.
 
-### AOT support
+### [AOT support](#safeconverter)
 
 Enum parsers are generated at compile time by the source generator; all other conversions and parsers are ordinary methods. No reflection or dynamic code generation is used at run time.
 
-## Requirements
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+## [Requirements](#safeconverter)
 
 - Target framework: .NET 8.0 or later.
 
-## Installation
+## [Installation](#safeconverter)
 
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
-
-### Install the NuGet package
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+### [Install the NuGet package](#safeconverter)
 
 ```bash
-dotnet add package SafeConverter --version 1.0.0
+dotnet add package SafeConverter --version 1.0.1
 ```
 
-#### NuGet dependencies
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+#### [NuGet dependencies](#safeconverter)
 
 - `TypeMetadata`: provides the `TypeMeta<T>` type cache used for enum checks and nullable unwrapping.
 - The `SafeConverter.Generators` source generator is embedded in the `SafeConverter` package at build time and ships with it, so no separate install is needed.
 
-## Getting started
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+## [Getting started](#safeconverter)
 
 **Call a specific conversion method when the target type is known**
 
@@ -310,15 +300,11 @@ static List<TResult> Map<TInput, TResult>( TInput[] values ) {
 List<int> ports = Map<string, int>( new[] { "42", "abc", "80" } ); // [42, 80]
 ```
 
-## Best practices
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+## [Best practices](#safeconverter)
 
 - When the target type is known, prefer specific methods such as `SafeConvert.TryToInt32<T>` to avoid the extra overhead of the general entry points.
 
-## Developer guide
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+## [Developer guide](#safeconverter)
 
 SafeConverter contains the following conversion classes:
 
@@ -328,9 +314,7 @@ SafeConverter contains the following conversion classes:
 - `EnumParser` parses enum types.
 - `TimeConvert` normalizes time and handles UTC and local time consistently.
 
-### SafeConvert
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+### [SafeConvert](#safeconverter)
 
 Purpose: the unified entry point for type conversion.
 
@@ -395,9 +379,7 @@ SafeConvert.TryToBytes( 123, out byte[] v );                                    
 SafeConvert.TryToList<int>( "1,2,3", out List<int> w );                                // true, [1, 2, 3]
 ```
 
-#### <a id="tryto-t"></a>TryTo&lt;T&gt;
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+#### [TryTo&lt;T&gt;](#safeconverter)
 
 **When to use**: converting an object instance to the target type.
 
@@ -420,9 +402,7 @@ Console.WriteLine( enabled ); // False
 ```
 
 
-#### <a id="tryto-tinput-tresult"></a>TryTo&lt;TInput,TResult&gt;
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+#### [TryTo&lt;TInput,TResult&gt;](#safeconverter)
 
 **When to use**: when both the input type and the target type are generic.
 
@@ -447,9 +427,7 @@ List<int> ports = Map<string, int>( new[] { "42", "abc", "80" } ); // [42, 80]
 ```
 
 
-#### TryToList
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+#### [TryToList](#safeconverter)
 
 **When to use**: parsing comma-separated text into a list.
 
@@ -467,9 +445,7 @@ SafeConvert.TryToList<int>( "a,b,c", out List<int> failed );     // false, null
 SafeConvert.TryToList<int>( "", out List<int> empty );           // true, []
 ```
 
-#### TryToInt32
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+#### [TryToInt32](#safeconverter)
 
 **When to use**: when the target type is `int`.
 
@@ -489,9 +465,7 @@ SafeConvert.TryToInt32( "-12.9", out int text );           // true, -12
 SafeConvert.TryToInt32( "0x10", out int hex );             // true, 16
 ```
 
-#### TryToBool
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+#### [TryToBool](#safeconverter)
 
 **When to use**: when the target type is `bool`.
 
@@ -509,9 +483,7 @@ public static bool TryToBool( string input, out bool result )
 SafeConvert.TryToBool( 1, out bool enabled );  // true, true
 ```
 
-#### TryToByte
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+#### [TryToByte](#safeconverter)
 
 **When to use**: when the target type is `byte`.
 
@@ -529,9 +501,7 @@ public static bool TryToByte( string input, out byte result )
 SafeConvert.TryToByte( 7, out byte value );  // true, 7
 ```
 
-#### TryToSByte
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+#### [TryToSByte](#safeconverter)
 
 **When to use**: when the target type is `sbyte`.
 
@@ -549,9 +519,7 @@ public static bool TryToSByte( string input, out sbyte result )
 SafeConvert.TryToSByte( -7, out sbyte value );  // true, -7
 ```
 
-#### TryToInt16
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+#### [TryToInt16](#safeconverter)
 
 **When to use**: when the target type is `short`.
 
@@ -569,9 +537,7 @@ public static bool TryToInt16( string input, out short result )
 SafeConvert.TryToInt16( 42L, out short value );  // true, 42
 ```
 
-#### TryToUInt16
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+#### [TryToUInt16](#safeconverter)
 
 **When to use**: when the target type is `ushort`.
 
@@ -589,9 +555,7 @@ public static bool TryToUInt16( string input, out ushort result )
 SafeConvert.TryToUInt16( 42, out ushort value );  // true, 42
 ```
 
-#### TryToUInt32
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+#### [TryToUInt32](#safeconverter)
 
 **When to use**: when the target type is `uint`.
 
@@ -609,9 +573,7 @@ public static bool TryToUInt32( string input, out uint result )
 SafeConvert.TryToUInt32( 42L, out uint value );  // true, 42
 ```
 
-#### TryToInt64
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+#### [TryToInt64](#safeconverter)
 
 **When to use**: when the target type is `long`.
 
@@ -629,9 +591,7 @@ public static bool TryToInt64( string input, out long result )
 SafeConvert.TryToInt64( 42, out long value );  // true, 42
 ```
 
-#### TryToUInt64
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+#### [TryToUInt64](#safeconverter)
 
 **When to use**: when the target type is `ulong`.
 
@@ -649,9 +609,7 @@ public static bool TryToUInt64( string input, out ulong result )
 SafeConvert.TryToUInt64( 42, out ulong value );  // true, 42
 ```
 
-#### TryToSingle
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+#### [TryToSingle](#safeconverter)
 
 **When to use**: when the target type is `float`.
 
@@ -683,9 +641,7 @@ SafeConvert.TryToSingle( "1.23456", 2, out float money ); // true, 1.23
 - Non-finite input
   - The conversion fails and returns `false` when the input is `float.NaN`, `float.PositiveInfinity` or `float.NegativeInfinity`.
 
-#### TryToDouble
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+#### [TryToDouble](#safeconverter)
 
 **When to use**: when the target type is `double`.
 
@@ -717,9 +673,7 @@ SafeConvert.TryToDouble( 1.25, 1, out double rounded ); // true, 1.3
 - Non-finite input
   - The conversion fails and returns `false` when the input is `double.NaN`, `double.PositiveInfinity` or `double.NegativeInfinity`.
 
-#### TryToDecimal
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+#### [TryToDecimal](#safeconverter)
 
 **When to use**: when the target type is `decimal`.
 
@@ -749,9 +703,7 @@ SafeConvert.TryToDecimal( "1.23456", 2, out decimal money );    // true, 1.23
   - Up to 28 decimal places are supported; larger values are treated as 28.
   - The rounding mode is `MidpointRounding.AwayFromZero`: the value is rounded up when the discarded part is >= 5.
 
-#### TryToDateTime
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+#### [TryToDateTime](#safeconverter)
 
 **When to use**: when the target type is `DateTime`.
 
@@ -780,9 +732,7 @@ SafeConvert.TryToDateTime( "20230115123456", out DateTime e );      // true, com
 - A `DateOnly` input behaves like the `"yyyy-MM-dd"` text path: it first takes midnight without a time zone, then is normalized by `TimeConvert.Normalize` according to `IsUseUtc` and `UnspecifiedIsUtc`.
 - A `byte[]` input follows the normalized read semantics of `BufferConvert` and returns the `Utc` or `Local` kind of the target time zone.
 
-#### TryToGuid
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+#### [TryToGuid](#safeconverter)
 
 **When to use**: when the target type is `Guid`.
 
@@ -802,9 +752,7 @@ SafeConvert.TryToGuid( seed, out Guid a );                                    //
 SafeConvert.TryToGuid( "0f8fad5b-d9cb-469f-a165-70867728950e", out Guid b );  // true, D format text
 ```
 
-#### TryToTimeSpan
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+#### [TryToTimeSpan](#safeconverter)
 
 **When to use**: when the target type is `TimeSpan`.
 
@@ -824,9 +772,7 @@ SafeConvert.TryToTimeSpan( "1h30m", out TimeSpan b );       // true, Duration sy
 SafeConvert.TryToTimeSpan( "01:30:00", out TimeSpan c );    // true, BCL standard format
 ```
 
-#### TryToDateTimeOffset
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+#### [TryToDateTimeOffset](#safeconverter)
 
 **When to use**: when the target type is `DateTimeOffset`.
 
@@ -852,9 +798,7 @@ SafeConvert.TryToDateTimeOffset( "2023-01-15T12:34:56Z", out DateTimeOffset c );
 - Every input form (including an existing `DateTimeOffset` object) has its output offset normalized according to `TimeConvert.IsUseUtc`: offset `+00:00` when `true`, otherwise the local time zone offset; the absolute instant is unchanged.
 - A `DateTime`/`DateOnly` input is first interpreted as a zoned or zoneless time according to `Kind` and `TimeConvert.UnspecifiedIsUtc`, then normalized for output; if the local time zone conversion goes out of range it returns `false` instead of throwing.
 
-#### TryToDateOnly
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+#### [TryToDateOnly](#safeconverter)
 
 **When to use**: when the target type is `DateOnly`.
 
@@ -878,9 +822,7 @@ SafeConvert.TryToDateOnly( new DateTime( 2023, 1, 15 ), out DateOnly c ); // tru
 
 - A `DateTime`/`DateTimeOffset` input is first normalized according to `TimeConvert.IsUseUtc`, then the date part in the target time zone is taken; strings and `DateOnly` carry no time zone information, so no time zone conversion is applied.
 
-#### TryToTimeOnly
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+#### [TryToTimeOnly](#safeconverter)
 
 **When to use**: when the target type is `TimeOnly`.
 
@@ -904,9 +846,7 @@ SafeConvert.TryToTimeOnly( TimeSpan.FromHours( 1 ), out TimeOnly c );           
 
 - A `DateTime`/`DateTimeOffset` input is first normalized according to `TimeConvert.IsUseUtc`, then the time part in the target time zone is taken; strings and `TimeOnly` carry no time zone information, so no time zone conversion is applied.
 
-#### TryToChar
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+#### [TryToChar](#safeconverter)
 
 **When to use**: when the target type is `char`.
 
@@ -926,9 +866,7 @@ SafeConvert.TryToChar( "A", out char b );  // true, single-character text
 ```
 
 
-#### TryToBytes
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+#### [TryToBytes](#safeconverter)
 
 **When to use**: writing the input as `byte[]` in its binary layout.
 
@@ -945,17 +883,13 @@ SafeConvert.TryToBytes( 123, out byte[] value );              // 7B 00 00 00
 SafeConvert.TryToBytes( "abc", out byte[] text );             // 61 62 63
 ```
 
-### CharSpanParser
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+### [CharSpanParser](#safeconverter)
 
 Purpose: parse `ReadOnlySpan<char>` text and convert it to the specified type.
 
   - String arguments are parsed with `CharSpanParser`.
 
-#### <a id="charspan-方法"></a>Methods
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+#### [Methods](#safeconverter)
 
 **API**
 
@@ -986,9 +920,7 @@ Purpose: parse `ReadOnlySpan<char>` text and convert it to the specified type.
 | `TryParseString( ReadOnlySpan<char> value, out string result )` | Parse string |
 | `TryParseObject( ReadOnlySpan<char> value, out object result )` | Text to object |
 
-##### <a id="charspan-tryparse"></a>TryParse&lt;T&gt;
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParse&lt;T&gt;](#safeconverter)
 
 **Signature**
 
@@ -1006,9 +938,7 @@ CharSpanParser.TryParse<int>( "  \"1,234\"  ", out int value ); // true, 1234
 CharSpanParser.TryParse<int>( "42", false, out int raw );       // true, 42
 ```
 
-##### <a id="charspan-tryparsebool"></a>TryParseBool
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseBool](#safeconverter)
 
 **Signature**
 
@@ -1022,9 +952,7 @@ public static bool TryParseBool( ReadOnlySpan<char> value, out bool result )
 CharSpanParser.TryParseBool( "yes", out bool value ); // true, true
 ```
 
-##### <a id="charspan-tryparsesbyte"></a>TryParseSByte
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseSByte](#safeconverter)
 
 **Signature**
 
@@ -1038,9 +966,7 @@ public static bool TryParseSByte( ReadOnlySpan<char> value, out sbyte result )
 CharSpanParser.TryParseSByte( "-12", out sbyte value ); // true, -12
 ```
 
-##### <a id="charspan-tryparsebyte"></a>TryParseByte
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseByte](#safeconverter)
 
 **Signature**
 
@@ -1054,9 +980,7 @@ public static bool TryParseByte( ReadOnlySpan<char> value, out byte result )
 CharSpanParser.TryParseByte( "255", out byte value ); // true, 255
 ```
 
-##### <a id="charspan-tryparseint16"></a>TryParseInt16
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseInt16](#safeconverter)
 
 **Signature**
 
@@ -1070,9 +994,7 @@ public static bool TryParseInt16( ReadOnlySpan<char> value, out short result )
 CharSpanParser.TryParseInt16( "-1234", out short value ); // true, -1234
 ```
 
-##### <a id="charspan-tryparseuint16"></a>TryParseUInt16
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseUInt16](#safeconverter)
 
 **Signature**
 
@@ -1086,9 +1008,7 @@ public static bool TryParseUInt16( ReadOnlySpan<char> value, out ushort result )
 CharSpanParser.TryParseUInt16( "65535", out ushort value ); // true, 65535
 ```
 
-##### <a id="charspan-tryparseint32"></a>TryParseInt32
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseInt32](#safeconverter)
 
 **Signature**
 
@@ -1102,9 +1022,7 @@ public static bool TryParseInt32( ReadOnlySpan<char> value, out int result )
 CharSpanParser.TryParseInt32( "1,234", out int value ); // true, 1234
 ```
 
-##### <a id="charspan-tryparseuint32"></a>TryParseUInt32
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseUInt32](#safeconverter)
 
 **Signature**
 
@@ -1118,9 +1036,7 @@ public static bool TryParseUInt32( ReadOnlySpan<char> value, out uint result )
 CharSpanParser.TryParseUInt32( "4000000000", out uint value ); // true, 4000000000
 ```
 
-##### <a id="charspan-tryparseint64"></a>TryParseInt64
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseInt64](#safeconverter)
 
 **Signature**
 
@@ -1134,9 +1050,7 @@ public static bool TryParseInt64( ReadOnlySpan<char> value, out long result )
 CharSpanParser.TryParseInt64( "-1234567890123", out long value ); // true, -1234567890123
 ```
 
-##### <a id="charspan-tryparseuint64"></a>TryParseUInt64
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseUInt64](#safeconverter)
 
 **Signature**
 
@@ -1150,9 +1064,7 @@ public static bool TryParseUInt64( ReadOnlySpan<char> value, out ulong result )
 CharSpanParser.TryParseUInt64( "12345678901234567890", out ulong value ); // true, 12345678901234567890
 ```
 
-##### <a id="charspan-tryparsesingle"></a>TryParseSingle
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseSingle](#safeconverter)
 
 **Signature**
 
@@ -1166,9 +1078,7 @@ public static bool TryParseSingle( ReadOnlySpan<char> value, out float result )
 CharSpanParser.TryParseSingle( "1.5", out float value ); // true, 1.5
 ```
 
-##### <a id="charspan-tryparsedouble"></a>TryParseDouble
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseDouble](#safeconverter)
 
 **Signature**
 
@@ -1182,9 +1092,7 @@ public static bool TryParseDouble( ReadOnlySpan<char> value, out double result )
 CharSpanParser.TryParseDouble( "1,234.5", out double value ); // true, 1234.5
 ```
 
-##### <a id="charspan-tryparsedecimal"></a>TryParseDecimal
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseDecimal](#safeconverter)
 
 **Signature**
 
@@ -1198,9 +1106,7 @@ public static bool TryParseDecimal( ReadOnlySpan<char> value, out decimal result
 CharSpanParser.TryParseDecimal( "1.2300", out decimal value ); // true, 1.2300
 ```
 
-##### <a id="charspan-tryparsechar"></a>TryParseChar
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseChar](#safeconverter)
 
 **Signature**
 
@@ -1214,9 +1120,7 @@ public static bool TryParseChar( ReadOnlySpan<char> value, out char result )
 CharSpanParser.TryParseChar( "A", out char value ); // true, 'A'
 ```
 
-##### <a id="charspan-tryparsedatetime"></a>TryParseDateTime
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseDateTime](#safeconverter)
 
 **Signature**
 
@@ -1230,9 +1134,7 @@ public static bool TryParseDateTime( ReadOnlySpan<char> value, out DateTime resu
 CharSpanParser.TryParseDateTime( "2023-01-15T12:34:56", out DateTime value ); // true
 ```
 
-##### <a id="charspan-tryparsedatetimeoffset"></a>TryParseDateTimeOffset
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseDateTimeOffset](#safeconverter)
 
 **Signature**
 
@@ -1246,9 +1148,7 @@ public static bool TryParseDateTimeOffset( ReadOnlySpan<char> value, out DateTim
 CharSpanParser.TryParseDateTimeOffset( "2023-01-15T12:34:56+08:00", out DateTimeOffset value ); // true
 ```
 
-##### <a id="charspan-tryparsedateonly"></a>TryParseDateOnly
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseDateOnly](#safeconverter)
 
 **Signature**
 
@@ -1262,9 +1162,7 @@ public static bool TryParseDateOnly( ReadOnlySpan<char> value, out DateOnly resu
 CharSpanParser.TryParseDateOnly( "2023-01-15", out DateOnly value ); // true
 ```
 
-##### <a id="charspan-tryparsetimeonly"></a>TryParseTimeOnly
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseTimeOnly](#safeconverter)
 
 **Signature**
 
@@ -1278,9 +1176,7 @@ public static bool TryParseTimeOnly( ReadOnlySpan<char> value, out TimeOnly resu
 CharSpanParser.TryParseTimeOnly( "12:34:56", out TimeOnly value ); // true
 ```
 
-##### <a id="charspan-tryparsetimespan"></a>TryParseTimeSpan
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseTimeSpan](#safeconverter)
 
 **Signature**
 
@@ -1294,9 +1190,7 @@ public static bool TryParseTimeSpan( ReadOnlySpan<char> value, out TimeSpan resu
 CharSpanParser.TryParseTimeSpan( "1h30m", out TimeSpan value ); // true, 01:30:00
 ```
 
-##### <a id="charspan-tryparseguid"></a>TryParseGuid
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseGuid](#safeconverter)
 
 **Signature**
 
@@ -1310,9 +1204,7 @@ public static bool TryParseGuid( ReadOnlySpan<char> input, out Guid result )
 CharSpanParser.TryParseGuid( "0f8fad5b-d9cb-469f-a165-70867728950e", out Guid value ); // true
 ```
 
-##### <a id="charspan-tryparsebytes"></a>TryParseBytes
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseBytes](#safeconverter)
 
 **Signature**
 
@@ -1326,9 +1218,7 @@ public static bool TryParseBytes( ReadOnlySpan<char> value, out byte[] result )
 CharSpanParser.TryParseBytes( "abc", out byte[] value ); // true, 61 62 63
 ```
 
-##### <a id="charspan-tryparsestring"></a>TryParseString
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseString](#safeconverter)
 
 **Signature**
 
@@ -1342,9 +1232,7 @@ public static bool TryParseString( ReadOnlySpan<char> value, out string result )
 CharSpanParser.TryParseString( "abc", out string value ); // true, "abc"
 ```
 
-##### <a id="charspan-tryparseobject"></a>TryParseObject
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseObject](#safeconverter)
 
 **Signature**
 
@@ -1358,13 +1246,9 @@ public static bool TryParseObject( ReadOnlySpan<char> value, out object result )
 CharSpanParser.TryParseObject( "42", out object value ); // true, 42(int)
 ```
 
-#### <a id="charspan-解析规则"></a>Parsing rules
+#### [Parsing rules](#safeconverter)
 
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
-
-##### Cleaning rules
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [Cleaning rules](#safeconverter)
 
 The generic `TryParse<T>` of `CharSpanParser` cleans the input before parsing by default; the public specialized methods such as `TryParseBool` / `TryParseInt32` do not clean.
 
@@ -1386,9 +1270,7 @@ CharSpanParser.TryParse<char>( "'A'", out char c );          // true, A
 - `TryParse<T>` cleans by default; the specific `TryParseXxx` methods do not.
 
 
-##### Number text
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [Number text](#safeconverter)
 
 **Integers**
 
@@ -1447,9 +1329,7 @@ SafeConvert.TryToDecimal( "1e5", out decimal c );     // false
 ```
 
 
-##### Boolean text
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [Boolean text](#safeconverter)
 
 The following texts are accepted, case-insensitively:
 
@@ -1469,9 +1349,7 @@ SafeConvert.TryToBool( "'0'", out bool c );  // true, false
 ```
 
 
-##### Date and time text
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [Date and time text](#safeconverter)
 
 **DateTime**
 
@@ -1522,9 +1400,7 @@ b = 2023-01-15 20:34:56 +08:00   // the default local time zone is GMT+8
 ```
 
 
-##### DateOnly and TimeOnly
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [DateOnly and TimeOnly](#safeconverter)
 
 **DateOnly**
 
@@ -1557,9 +1433,7 @@ SafeConvert.TryToTimeOnly( "2023-01-15T12:34:56", out TimeOnly c );
 ```
 
 
-##### TimeSpan text
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TimeSpan text](#safeconverter)
 
 **Purpose**: parsing Duration syntax and BCL standard formats.
 
@@ -1591,9 +1465,7 @@ SafeConvert.TryToTimeSpan( "1,5h", out TimeSpan e );       // false (a comma is 
 ```
 
 
-##### Guid text
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [Guid text](#safeconverter)
 
 Supports the BCL `N`, `D`, `B`, `P` and `X` formats, as well as the `0x` prefix followed by 32 hexadecimal digits.
 
@@ -1609,9 +1481,7 @@ SafeConvert.TryToGuid( "0x0f8fad5bd9cb469fa16570867728950e", out Guid c );
 ```
 
 
-##### char text
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [char text](#safeconverter)
 
 **Character entry**
 
@@ -1634,9 +1504,7 @@ ByteSpanParser.TryParseChar( new byte[] { 0x80 }, out char d );    // may be U+F
 ```
 
 
-##### <a id="stringbyte-与-object"></a>string, byte\[\] and object
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [string, byte\[\] and object](#safeconverter)
 
 **string target**
 
@@ -1677,15 +1545,11 @@ Consequences:
 - `"0xFFFFFFFF"` is inferred as `int -1`.
 
 
-### ByteSpanParser
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+### [ByteSpanParser](#safeconverter)
 
 Purpose: parse `ReadOnlySpan<byte>` UTF-8 text and convert it to the specified type without allocating an intermediate string.
 
-#### <a id="bytespan-方法"></a>Methods
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+#### [Methods](#safeconverter)
 
 **API**
 
@@ -1716,9 +1580,7 @@ Purpose: parse `ReadOnlySpan<byte>` UTF-8 text and convert it to the specified t
 | `TryParseString( ReadOnlySpan<byte> value, out string result )` | Parse string |
 | `TryParseObject( ReadOnlySpan<byte> value, out object result )` | Text to object |
 
-##### <a id="bytespan-tryparse"></a>TryParse&lt;T&gt;
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParse&lt;T&gt;](#safeconverter)
 
 **Signature**
 
@@ -1734,9 +1596,7 @@ ByteSpanParser.TryParse<int>( " 42 "u8, out int value );  // true, 42
 ByteSpanParser.TryParse<int>( "42"u8, false, out int raw ); // true, 42
 ```
 
-##### <a id="bytespan-tryparsebool"></a>TryParseBool
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseBool](#safeconverter)
 
 **Signature**
 
@@ -1750,9 +1610,7 @@ public static bool TryParseBool( ReadOnlySpan<byte> value, out bool result )
 ByteSpanParser.TryParseBool( "yes"u8, out bool value ); // true, true
 ```
 
-##### <a id="bytespan-tryparsesbyte"></a>TryParseSByte
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseSByte](#safeconverter)
 
 **Signature**
 
@@ -1766,9 +1624,7 @@ public static bool TryParseSByte( ReadOnlySpan<byte> value, out sbyte result )
 ByteSpanParser.TryParseSByte( "-12"u8, out sbyte value ); // true, -12
 ```
 
-##### <a id="bytespan-tryparsebyte"></a>TryParseByte
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseByte](#safeconverter)
 
 **Signature**
 
@@ -1782,9 +1638,7 @@ public static bool TryParseByte( ReadOnlySpan<byte> value, out byte result )
 ByteSpanParser.TryParseByte( "255"u8, out byte value ); // true, 255
 ```
 
-##### <a id="bytespan-tryparseint16"></a>TryParseInt16
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseInt16](#safeconverter)
 
 **Signature**
 
@@ -1798,9 +1652,7 @@ public static bool TryParseInt16( ReadOnlySpan<byte> value, out short result )
 ByteSpanParser.TryParseInt16( "-1234"u8, out short value ); // true, -1234
 ```
 
-##### <a id="bytespan-tryparseuint16"></a>TryParseUInt16
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseUInt16](#safeconverter)
 
 **Signature**
 
@@ -1814,9 +1666,7 @@ public static bool TryParseUInt16( ReadOnlySpan<byte> value, out ushort result )
 ByteSpanParser.TryParseUInt16( "65535"u8, out ushort value ); // true, 65535
 ```
 
-##### <a id="bytespan-tryparseint32"></a>TryParseInt32
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseInt32](#safeconverter)
 
 **Signature**
 
@@ -1830,9 +1680,7 @@ public static bool TryParseInt32( ReadOnlySpan<byte> value, out int result )
 ByteSpanParser.TryParseInt32( "1,234"u8, out int value ); // true, 1234
 ```
 
-##### <a id="bytespan-tryparseuint32"></a>TryParseUInt32
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseUInt32](#safeconverter)
 
 **Signature**
 
@@ -1846,9 +1694,7 @@ public static bool TryParseUInt32( ReadOnlySpan<byte> value, out uint result )
 ByteSpanParser.TryParseUInt32( "4000000000"u8, out uint value ); // true, 4000000000
 ```
 
-##### <a id="bytespan-tryparseint64"></a>TryParseInt64
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseInt64](#safeconverter)
 
 **Signature**
 
@@ -1862,9 +1708,7 @@ public static bool TryParseInt64( ReadOnlySpan<byte> value, out long result )
 ByteSpanParser.TryParseInt64( "-1234567890123"u8, out long value ); // true, -1234567890123
 ```
 
-##### <a id="bytespan-tryparseuint64"></a>TryParseUInt64
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseUInt64](#safeconverter)
 
 **Signature**
 
@@ -1878,9 +1722,7 @@ public static bool TryParseUInt64( ReadOnlySpan<byte> value, out ulong result )
 ByteSpanParser.TryParseUInt64( "12345678901234567890"u8, out ulong value ); // true, 12345678901234567890
 ```
 
-##### <a id="bytespan-tryparsesingle"></a>TryParseSingle
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseSingle](#safeconverter)
 
 **Signature**
 
@@ -1894,9 +1736,7 @@ public static bool TryParseSingle( ReadOnlySpan<byte> value, out float result )
 ByteSpanParser.TryParseSingle( "1.5"u8, out float value ); // true, 1.5
 ```
 
-##### <a id="bytespan-tryparsedouble"></a>TryParseDouble
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseDouble](#safeconverter)
 
 **Signature**
 
@@ -1910,9 +1750,7 @@ public static bool TryParseDouble( ReadOnlySpan<byte> value, out double result )
 ByteSpanParser.TryParseDouble( "1,234.5"u8, out double value ); // true, 1234.5
 ```
 
-##### <a id="bytespan-tryparsedecimal"></a>TryParseDecimal
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseDecimal](#safeconverter)
 
 **Signature**
 
@@ -1926,9 +1764,7 @@ public static bool TryParseDecimal( ReadOnlySpan<byte> value, out decimal result
 ByteSpanParser.TryParseDecimal( "1.2300"u8, out decimal value ); // true, 1.2300
 ```
 
-##### <a id="bytespan-tryparsechar"></a>TryParseChar
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseChar](#safeconverter)
 
 **Signature**
 
@@ -1942,9 +1778,7 @@ public static bool TryParseChar( ReadOnlySpan<byte> value, out char result )
 ByteSpanParser.TryParseChar( "A"u8, out char value ); // true, 'A'
 ```
 
-##### <a id="bytespan-tryparsedatetime"></a>TryParseDateTime
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseDateTime](#safeconverter)
 
 **Signature**
 
@@ -1958,9 +1792,7 @@ public static bool TryParseDateTime( ReadOnlySpan<byte> value, out DateTime resu
 ByteSpanParser.TryParseDateTime( "2023-01-15T12:34:56"u8, out DateTime value ); // true
 ```
 
-##### <a id="bytespan-tryparsedatetimeoffset"></a>TryParseDateTimeOffset
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseDateTimeOffset](#safeconverter)
 
 **Signature**
 
@@ -1974,9 +1806,7 @@ public static bool TryParseDateTimeOffset( ReadOnlySpan<byte> value, out DateTim
 ByteSpanParser.TryParseDateTimeOffset( "2023-01-15T12:34:56+08:00"u8, out DateTimeOffset value ); // true
 ```
 
-##### <a id="bytespan-tryparsedateonly"></a>TryParseDateOnly
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseDateOnly](#safeconverter)
 
 **Signature**
 
@@ -1990,9 +1820,7 @@ public static bool TryParseDateOnly( ReadOnlySpan<byte> value, out DateOnly resu
 ByteSpanParser.TryParseDateOnly( "2023-01-15"u8, out DateOnly value ); // true
 ```
 
-##### <a id="bytespan-tryparsetimeonly"></a>TryParseTimeOnly
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseTimeOnly](#safeconverter)
 
 **Signature**
 
@@ -2006,9 +1834,7 @@ public static bool TryParseTimeOnly( ReadOnlySpan<byte> value, out TimeOnly resu
 ByteSpanParser.TryParseTimeOnly( "12:34:56"u8, out TimeOnly value ); // true
 ```
 
-##### <a id="bytespan-tryparsetimespan"></a>TryParseTimeSpan
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseTimeSpan](#safeconverter)
 
 **Signature**
 
@@ -2022,9 +1848,7 @@ public static bool TryParseTimeSpan( ReadOnlySpan<byte> value, out TimeSpan resu
 ByteSpanParser.TryParseTimeSpan( "1h30m"u8, out TimeSpan value ); // true, 01:30:00
 ```
 
-##### <a id="bytespan-tryparseguid"></a>TryParseGuid
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseGuid](#safeconverter)
 
 **Signature**
 
@@ -2038,9 +1862,7 @@ public static bool TryParseGuid( ReadOnlySpan<byte> input, out Guid result )
 ByteSpanParser.TryParseGuid( "0f8fad5b-d9cb-469f-a165-70867728950e"u8, out Guid value ); // true
 ```
 
-##### <a id="bytespan-tryparsebytes"></a>TryParseBytes
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseBytes](#safeconverter)
 
 **Signature**
 
@@ -2054,9 +1876,7 @@ public static bool TryParseBytes( ReadOnlySpan<byte> value, out byte[] result )
 ByteSpanParser.TryParseBytes( "abc"u8, out byte[] value ); // true, 61 62 63
 ```
 
-##### <a id="bytespan-tryparsestring"></a>TryParseString
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseString](#safeconverter)
 
 **Signature**
 
@@ -2070,9 +1890,7 @@ public static bool TryParseString( ReadOnlySpan<byte> value, out string result )
 ByteSpanParser.TryParseString( "hello"u8, out string value ); // true, "hello"
 ```
 
-##### <a id="bytespan-tryparseobject"></a>TryParseObject
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseObject](#safeconverter)
 
 **Signature**
 
@@ -2086,13 +1904,9 @@ public static bool TryParseObject( ReadOnlySpan<byte> value, out object result )
 ByteSpanParser.TryParseObject( "42"u8, out object value ); // true, 42(int)
 ```
 
-#### <a id="bytespan-解析规则"></a>Parsing rules
+#### [Parsing rules](#safeconverter)
 
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
-
-##### <a id="bytespan-清洗规则"></a>Cleaning rules
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [Cleaning rules](#safeconverter)
 
 The generic `TryParse<T>` of `ByteSpanParser` cleans the input before parsing by default; the public specialized methods such as `TryParseBool` / `TryParseDateTime` do not clean.
 
@@ -2114,9 +1928,7 @@ ByteSpanParser.TryParse<char>( "'A'"u8, out char c );          // true, A
 - `TryParse<T>` cleans by default; the specific `TryParseXxx` methods do not.
 
 
-##### <a id="bytespan-数字文本"></a>Number text
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [Number text](#safeconverter)
 
 **Integers**
 
@@ -2175,9 +1987,7 @@ ByteSpanParser.TryParseDecimal( "1e5"u8, out decimal c );     // false
 ```
 
 
-##### <a id="bytespan-布尔文本"></a>Boolean text
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [Boolean text](#safeconverter)
 
 The following texts are accepted, case-insensitively:
 
@@ -2197,9 +2007,7 @@ ByteSpanParser.TryParse<bool>( "'0'"u8, out bool c );      // true, false
 ```
 
 
-##### <a id="bytespan-日期时间文本"></a>Date and time text
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [Date and time text](#safeconverter)
 
 **DateTime**
 
@@ -2250,9 +2058,7 @@ b = 2023-01-15 20:34:56 +08:00   // the default local time zone is GMT+8
 ```
 
 
-##### <a id="bytespan-dateonly-与-timeonly"></a>DateOnly and TimeOnly
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [DateOnly and TimeOnly](#safeconverter)
 
 **DateOnly**
 
@@ -2285,9 +2091,7 @@ ByteSpanParser.TryParseTimeOnly( "2023-01-15T12:34:56"u8, out TimeOnly c );
 ```
 
 
-##### <a id="bytespan-timespan-文本"></a>TimeSpan text
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TimeSpan text](#safeconverter)
 
 Duration syntax:
 
@@ -2317,9 +2121,7 @@ ByteSpanParser.TryParseTimeSpan( "1,5h"u8, out TimeSpan e );       // false (a c
 ```
 
 
-##### <a id="bytespan-guid-文本"></a>Guid text
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [Guid text](#safeconverter)
 
 Supports the BCL `N`, `D`, `B`, `P` and `X` formats, as well as the `0x` prefix followed by 32 hexadecimal digits.
 
@@ -2334,9 +2136,7 @@ ByteSpanParser.TryParseGuid( "0x0f8fad5bd9cb469fa16570867728950e"u8, out Guid c 
 ```
 
 
-##### <a id="bytespan-char-文本"></a>char text
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [char text](#safeconverter)
 
 - Single-byte ASCII is converted directly.
 - Valid 2-byte (`C2`-`DF`) and 3-byte (`E0`-`EF`) sequences are decoded by hand.
@@ -2351,9 +2151,7 @@ ByteSpanParser.TryParseChar( new byte[] { 0x80 }, out char c );      // may be U
 ```
 
 
-##### <a id="bytespan-stringbyte-与-object"></a>string, byte\[\] and object
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [string, byte\[\] and object](#safeconverter)
 
 **string target**
 
@@ -2396,9 +2194,7 @@ ByteSpanParser.TryParseObject( "true"u8, out object c ); // true, true(bool)
 ```
 
 
-### EnumParser
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+### [EnumParser](#safeconverter)
 
 EnumParser is an enum parser generated at compile time by the source generator.
 
@@ -2422,11 +2218,9 @@ Purpose:
 | `TryGetDescription<TEnum>( TEnum input, out string description )` | Read the description of an enum instance |
 | `GetItems<TEnum>(  )` | Get the name, value and description of all enum members |
 
-#### <a id="enum-方法"></a>Methods
+#### [Methods](#safeconverter)
 
-##### TryParse
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParse](#safeconverter)
 
 **Purpose**: parse enum text, a numeric value or UTF-8 bytes into an enum instance.
 
@@ -2461,9 +2255,7 @@ EnumParser.TryParse<int, Color>( 2, out Color f );     // true, Green
 - Undefined values return `false` with `result` set to the default value; the byte entry returns `false` directly when the input exceeds 64 KB.
 
 
-##### TryParseFromObject
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryParseFromObject](#safeconverter)
 
 **Purpose**: parse an enum instance from boxed text, an integer or an enum instance of the same type.
 
@@ -2490,9 +2282,7 @@ EnumParser.TryParseFromObject<Color>( null, out Color d );            // false
 - `null`, other enum types, non-numeric types and undefined values all return `false`.
 
 
-##### IsDefined
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [IsDefined](#safeconverter)
 
 **Purpose**: check whether a numeric value or enum text is a defined member.
 
@@ -2521,9 +2311,7 @@ EnumParser.IsDefined<Color>( "2"u8 );   // true, UTF-8 bytes
 - Flags combinations are validated as a subset of the mask; undeclared bits return `false`.
 
 
-##### TryGetNumericValue
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryGetNumericValue](#safeconverter)
 
 **Purpose**: read the full numeric value of an enum member or a defined enum value.
 
@@ -2554,9 +2342,7 @@ EnumParser.TryGetNumericValue( typeof( Color ), "2", out Int128 d ); // true, 2
 - The `Type` overload relies on the parsers registered in the parser catalog.
 
 
-##### TryGetValue
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryGetValue](#safeconverter)
 
 **Purpose**: read the int value of an enum member or a defined enum value.
 
@@ -2587,9 +2373,7 @@ EnumParser.TryGetValue( typeof( Color ), "green", out int d ); // true, 2
 - The `Type` overload relies on the parsers registered in the parser catalog.
 
 
-##### TryGetDescription
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [TryGetDescription](#safeconverter)
 
 **Purpose**: read the description text of an enum member or a defined enum value.
 
@@ -2623,9 +2407,7 @@ EnumParser.TryGetDescription( typeof( Status ), 1, out string c ); // true, "新
 - The `Type` overload relies on the parsers registered in the parser catalog.
 
 
-##### GetItems
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [GetItems](#safeconverter)
 
 **Purpose**: get the name, value and description of all enum members.
 
@@ -2662,9 +2444,7 @@ foreach( EnumItem item in EnumParser.GetItems<Status>() )
 - Returns a static array in declaration order; for aliases with the same value only the first is kept.
 - The call does not allocate, so you can enumerate it directly or cache the reference.
 
-#### Attributes
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+#### [Attributes](#safeconverter)
 
 Enums support the following attributes.
 
@@ -2673,9 +2453,7 @@ Enums support the following attributes.
 | `[EnumParse]` | Method | Marks an enum parsing entry point so the source generator collects the enum types passed at the call sites |
 | `[IgnoreEnumResolver]` | Assembly | Excludes the specified enums so that no parser is generated for them |
 
-##### EnumParseAttribute
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [EnumParseAttribute](#safeconverter)
 
 Mark a custom generic method with this attribute when it parses enums.
 
@@ -2698,9 +2476,7 @@ EnumHelper.Parse<ExternalStatus>( "Active", out _ );
 - It can only be applied to methods that have type parameters.
 - Enums passed at the call sites of unmarked custom methods are not collected, and parsing returns `false`.
 
-##### IgnoreEnumResolverAttribute
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+##### [IgnoreEnumResolverAttribute](#safeconverter)
 
 Enums that do not need parsing can be excluded at assembly level. No parser is generated for an excluded enum, and parsing returns `false`.
 
@@ -2723,9 +2499,7 @@ Enums that do not need parsing can be excluded at assembly level. No parser is g
 - It only affects the current assembly; declarations on referenced assemblies have no effect.
 
 
-#### Flags
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+#### [Flags](#safeconverter)
 
 ```csharp
 [Flags]
@@ -2747,9 +2521,7 @@ EnumParser.IsDefined<Permission>( 3 );                                // true (R
 - `0` is usually treated as defined for Flags enums.
 
 
-### TimeConvert
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+### [TimeConvert](#safeconverter)
 
 Purpose: time normalization, handling UTC and local time consistently.
 
@@ -2763,9 +2535,7 @@ Purpose: time normalization, handling UTC and local time consistently.
 | `GetTimeFromUnixTimeMilliseconds( long milliseconds )` | Unix milliseconds to a date |
 | `GetTimeFromUnixTimeSeconds( long seconds )` | Unix seconds to a date |
 
-#### <a id="timeconvert-isuseutc"></a>IsUseUtc
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+#### [IsUseUtc](#safeconverter)
 
 **Purpose**: controls the time zone semantics of global normalization and timestamp parsing.
 
@@ -2786,9 +2556,7 @@ TimeConvert.IsUseUtc = true; // switch to UTC globally
 - Affects the results of `Normalize` and of every time-family conversion entry point (text parsing, `SafeConvert.TryToDateTime` / `TryToDateTimeOffset` / `TryToDateOnly` / `TryToTimeOnly`, Unix timestamps and `BufferConvert` date/time reads and writes).
 - It is a global static property that can be read and written from any thread, but visibility of concurrent writes is not guaranteed; set it during startup and do not toggle it repeatedly on hot paths.
 
-#### <a id="timeconvert-unspecifiedisutc"></a>UnspecifiedIsUtc
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+#### [UnspecifiedIsUtc](#safeconverter)
 
 **Purpose**: controls whether dates with `Kind == Unspecified` are interpreted as UTC.
 
@@ -2813,9 +2581,7 @@ TimeConvert.UnspecifiedIsUtc = true; // treat all zoneless data as UTC, no time 
 - The `DateTime` / `DateTimeOffset` / `DateOnly` / `TimeOnly` conversions of `SafeConvert` and the date/time writes of `BufferConvert` follow this switch as well; values whose `Kind` is `Utc` / `Local` are unaffected, and the output of every conversion entry point is normalized according to `IsUseUtc`.
 - Passing `TimeConvertOptions` overrides the global values as a whole; fields that are not set are treated as `false`.
 
-#### <a id="timeconvert-normalize"></a>Normalize
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+#### [Normalize](#safeconverter)
 
 **Purpose**: unify `DateTime` / `DateTimeOffset` to local time or UTC.
 
@@ -2859,9 +2625,7 @@ DateTime utc = TimeConvert.Normalize( new DateTime( 2023, 1, 15, 12, 0, 0, DateT
 - Every time-family conversion entry point (text parsing, `SafeConvert.TryToDateTime`, `TryToDateTimeOffset`, `TryToDateOnly`, `TryToTimeOnly`, Unix timestamps and `BufferConvert` date/time reads and writes) is normalized by the rules above.
 
 
-#### <a id="timeconvert-gettimefromunixtimemilliseconds"></a>GetTimeFromUnixTimeMilliseconds
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+#### [GetTimeFromUnixTimeMilliseconds](#safeconverter)
 
 **Purpose**: Unix millisecond timestamp to a date.
 
@@ -2882,9 +2646,7 @@ DateTime value = TimeConvert.GetTimeFromUnixTimeMilliseconds( 1673757296000 );
 - Returns `default(DateTime)` (that is, `DateTime.MinValue`) when the value is outside the range representable by `DateTime`.
 - Returns `UtcDateTime` when `IsUseUtc` is `true`, otherwise `LocalDateTime`.
 
-#### <a id="timeconvert-gettimefromunixtimeseconds"></a>GetTimeFromUnixTimeSeconds
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+#### [GetTimeFromUnixTimeSeconds](#safeconverter)
 
 **Purpose**: Unix second timestamp to a date.
 
@@ -2907,9 +2669,7 @@ DateTime value = TimeConvert.GetTimeFromUnixTimeSeconds( 1673757296 );
 - In text parsing the common Unix timestamp forms are 10-digit seconds and 11-13 digit milliseconds; other lengths or values continue to be parsed as other formats.
 - The numeric entry `TryToDateTime( long )` first tries a Unix timestamp and treats the value as ticks if that fails; `0` yields `DateTime.MinValue`.
 
-## Diagnostics
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+## [Diagnostics](#safeconverter)
 
 | Diagnostic | Level | Trigger | Handling |
 |---|---|---|---|
@@ -2922,13 +2682,13 @@ DateTime value = TimeConvert.GetTimeFromUnixTimeSeconds( 1673757296 );
 - The enum is ignored: check whether an assembly-level `[IgnoreEnumResolver]` rule matches it.
 - The source generator did not run: make sure the package reference is correct and that `SafeConverter.Internal.Generated` output exists under `obj`; set `EmitCompilerGeneratedFiles` to write the files to disk for inspection.
 
-## Benchmarks
+## [Benchmarks](#safeconverter)
 
-### Test environment
+### [Test environment](#safeconverter)
 - BenchmarkDotNet 0.15.8.
 - Windows 11 (10.0.26300), Intel Core Ultra 7 270K Plus 3.70GHz, .NET 10.0.15 RyuJIT x86-64-v3, SDK 11.0.100.
 
-### Text type conversion
+### [Text type conversion](#safeconverter)
 
 - Text type conversion compares the BCL `xx.TryParse` and `Convert.ToXXX` with this library's `ByteSpanParser` and `CharSpanParser`.
 
@@ -3010,11 +2770,9 @@ DateTime value = TimeConvert.GetTimeFromUnixTimeSeconds( 1673757296 );
 | `xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx` | 28.21 ns | 32.18 ns | `string` |
 | `123abc` | 203.69 ns / 40 B | 229.95 ns / 40 B | `string` |
 
-### Primitive type conversion
+### [Primitive type conversion](#safeconverter)
 
 - Primitive type conversion compares the corresponding BCL conversion operations with this library's `SafeConvert`.
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
 
 **TryTo**
 
@@ -3321,9 +3079,7 @@ DateTime value = TimeConvert.GetTimeFromUnixTimeSeconds( 1673757296 );
 | `object` | `15 CD 5B 07`(byte[]) | 5,588.01 ns / 960 B | 2.19 ns | 0.00039x |
 | `object` | `new object()` | 5,537.63 ns / 960 B | 1.85 ns | 0.00033x |
 
-### Enum type conversion
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+### [Enum type conversion](#safeconverter)
 
 - Enum type conversion compares the Enum conversion operations with this library's EnumParser.
 - The enum under test has 20 members.
@@ -3354,9 +3110,7 @@ DateTime value = TimeConvert.GetTimeFromUnixTimeSeconds( 1673757296 );
 | `ProbeTwenty.New` |  |  | `TryGetDescription(instance)` | 0.95 ns |
 | `ProbeTwenty.Closed` |  |  | `TryGetDescription(instance)` | 1.11 ns |
 
-## Donate
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+## [Donate](#safeconverter)
 
 If this project helps you, you can buy the author a coffee:
 
@@ -3365,14 +3119,10 @@ If this project helps you, you can buy the author a coffee:
   <img src="build/images/donate/alipay.jpg" alt="Alipay" width="220" />
 </p>
 
-## Author
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+## [Author](#safeconverter)
 
 何镇汐
 
-## License
-
-<div align="right"><a href="#table-of-contents">⬆ Back to top</a></div>
+## [License](#safeconverter)
 
 MIT
