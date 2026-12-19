@@ -256,7 +256,7 @@ SafeConverter 为常用类型提供泛型转换入口,并在转换失败返回 f
 ### [安装 NuGet 包](#safeconverter)<!--><a id="安装-nuget-包"></a><!-- -->
 
 ```bash
-dotnet add package SafeConverter --version 1.0.1
+dotnet add package SafeConverter --version 1.0.2
 ```
 
 #### [NuGet 依赖](#safeconverter)<!--><a id="nuget-依赖"></a><!-- -->
@@ -3114,10 +3114,8 @@ DateTime value = TimeConvert.GetTimeFromUnixTimeSeconds( 1673757296 );
 
 如果这个项目对你有帮助,可以请作者喝杯咖啡:
 
-<p>
-  <img src="build/images/donate/wechat.jpg" alt="微信" width="220" />
-  <img src="build/images/donate/alipay.jpg" alt="支付宝" width="220" />
-</p>
+![微信](https://raw.githubusercontent.com/util-core/SafeConverter/master/build/images/donate/wechat.jpg)
+![支付宝](https://raw.githubusercontent.com/util-core/SafeConverter/master/build/images/donate/alipay.jpg)
 
 ## [作者](#safeconverter)<!--><a id="作者"></a><!-- -->
 

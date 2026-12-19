@@ -256,7 +256,7 @@ Enum parsers are generated at compile time by the source generator; all other co
 ### [Install the NuGet package](#safeconverter)
 
 ```bash
-dotnet add package SafeConverter --version 1.0.1
+dotnet add package SafeConverter --version 1.0.2
 ```
 
 #### [NuGet dependencies](#safeconverter)
@@ -3114,10 +3114,8 @@ DateTime value = TimeConvert.GetTimeFromUnixTimeSeconds( 1673757296 );
 
 If this project helps you, you can buy the author a coffee:
 
-<p>
-  <img src="build/images/donate/wechat.jpg" alt="WeChat" width="220" />
-  <img src="build/images/donate/alipay.jpg" alt="Alipay" width="220" />
-</p>
+![WeChat](https://raw.githubusercontent.com/util-core/SafeConverter/master/build/images/donate/wechat.jpg)
+![Alipay](https://raw.githubusercontent.com/util-core/SafeConverter/master/build/images/donate/alipay.jpg)
 
 ## [Author](#safeconverter)
 
