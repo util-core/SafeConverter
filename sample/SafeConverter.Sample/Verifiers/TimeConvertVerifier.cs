@@ -12,13 +12,16 @@ public static class TimeConvertVerifier {
     /// </summary>
     public static void Verify() {
         bool useUtc = TimeConvert.IsUseUtc;
+        bool unspecifiedIsUtc = TimeConvert.UnspecifiedIsUtc;
         try {
             VerifyDateTime();
             VerifyDateTimeOffset();
             VerifyUnixTime();
+            VerifyUnspecifiedIsUtc();
         }
         finally {
             TimeConvert.IsUseUtc = useUtc;
+            TimeConvert.UnspecifiedIsUtc = unspecifiedIsUtc;
         }
     }
 
@@ -92,6 +95,34 @@ public static class TimeConvertVerifier {
         TimeConvert.IsUseUtc = false;
         Require( TimeConvert.GetTimeFromUnixTimeSeconds( seconds ).ToUniversalTime() == expected, "GetTimeFromUnixTimeSeconds 本地时间" );
         Require( TimeConvert.GetTimeFromUnixTimeMilliseconds( milliseconds ).ToUniversalTime() == expected, "GetTimeFromUnixTimeMilliseconds 本地时间" );
+    }
+
+    #endregion
+
+    #region UnspecifiedIsUtc
+
+    /// <summary>
+    /// 演示全局未指定时区开关与时间转换选项属性读写
+    /// </summary>
+    private static void VerifyUnspecifiedIsUtc() {
+        DateTime unspecified = new DateTime( 2023, 1, 15, 12, 0, 0, DateTimeKind.Unspecified );
+        TimeConvert.IsUseUtc = true;
+        TimeConvert.UnspecifiedIsUtc = true;
+        Require( TimeConvert.UnspecifiedIsUtc, "UnspecifiedIsUtc 设置为 true" );
+        DateTime markedUtc = TimeConvert.Normalize( unspecified );
+        Require( markedUtc == unspecified && markedUtc.Kind == DateTimeKind.Utc, "UnspecifiedIsUtc 按 UTC 解释" );
+
+        TimeConvert.UnspecifiedIsUtc = false;
+        TimeConvert.IsUseUtc = false;
+        Require( TimeConvert.UnspecifiedIsUtc == false, "UnspecifiedIsUtc 设置为 false" );
+        DateTime markedLocal = TimeConvert.Normalize( unspecified );
+        Require( markedLocal == unspecified && markedLocal.Kind == DateTimeKind.Local, "UnspecifiedIsUtc 关闭时按本地时间标记" );
+
+        TimeConvertOptions options = new TimeConvertOptions {
+            IsUseUtc = true,
+            UnspecifiedIsUtc = true
+        };
+        Require( options.IsUseUtc && options.UnspecifiedIsUtc, "TimeConvertOptions 属性读写" );
     }
 
     #endregion

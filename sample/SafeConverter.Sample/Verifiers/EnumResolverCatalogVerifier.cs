@@ -17,6 +17,7 @@ public static class EnumResolverCatalogVerifier {
         VerifyIgnored();
         VerifyAdd();
         VerifyInterfaceMembers();
+        VerifyIgnoreAttribute();
     }
 
     #endregion
@@ -56,7 +57,9 @@ public static class EnumResolverCatalogVerifier {
     private static void VerifyIgnored() {
         Require( EnumResolvers<SampleIgnoredColor>.Resolver == null, "按类型忽略的枚举无解析器" );
         Require( EnumResolvers<SampleIgnoredAnimal>.Resolver == null, "按全名忽略的枚举无解析器" );
+        Require( EnumResolvers<SampleIgnoredBird>.Resolver == null, "按 FullName 命名属性忽略的枚举无解析器" );
         Require( EnumResolverCatalog.GetResolver( typeof( SampleIgnoredColor ) ) == null, "忽略枚举目录查询返回 null" );
+        Require( EnumResolverCatalog.GetResolver( typeof( SampleIgnoredBird ) ) == null, "FullName 命名属性忽略枚举目录查询返回 null" );
         Require( EnumResolverCatalog.GetResolver( null ) == null, "目录查询 null 类型返回 null" );
         Require( EnumResolverCatalog.GetResolver( typeof( int ) ) == null, "目录查询非枚举类型返回 null" );
     }
@@ -132,6 +135,24 @@ public static class EnumResolverCatalogVerifier {
     private static void VerifyGenericResolver( IEnumResolver<SampleCustomResolverEnum> resolver ) {
         Require( resolver.GetValue( SampleCustomResolverEnum.Alpha ) == 10, "IEnumResolver<T>.GetValue" );
         Require( resolver.TryGetInstance( 20, out SampleCustomResolverEnum beta ) && beta == SampleCustomResolverEnum.Beta, "IEnumResolver<T>.TryGetInstance" );
+    }
+
+    #endregion
+
+    #region 忽略特性成员
+
+    /// <summary>
+    /// 验证 IgnoreEnumResolverAttribute 无参构造与属性读写
+    /// </summary>
+    private static void VerifyIgnoreAttribute() {
+        IgnoreEnumResolverAttribute attribute = new IgnoreEnumResolverAttribute {
+            EnumType = typeof( SampleIgnoredColor ),
+            FullName = "SafeConverter.Sample.Samples.*",
+            AssemblyName = "ThirdParty.*"
+        };
+        Require( attribute.EnumType == typeof( SampleIgnoredColor )
+            && attribute.FullName == "SafeConverter.Sample.Samples.*"
+            && attribute.AssemblyName == "ThirdParty.*", "IgnoreEnumResolverAttribute 无参构造与属性读写" );
     }
 
     #endregion

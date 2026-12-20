@@ -22,6 +22,7 @@ public static class EnumParserApiVerifier {
         VerifyParse();
         VerifyTryParseIsClean();
         VerifyTryParseFromObject();
+        VerifyEnumParseAttribute();
     }
 
     #endregion
@@ -269,6 +270,18 @@ public static class EnumParserApiVerifier {
         Require( !EnumParser.TryParseFromObject<SampleColor>( (object)42, out _ ), "TryParseFromObject 未定义值" );
         Require( !EnumParser.TryParseFromObject<SampleColor>( null, out _ ), "TryParseFromObject null" );
         Require( !EnumParser.TryParseFromObject<SampleColor>( (object)true, out _ ), "TryParseFromObject 非数值类型" );
+    }
+
+    #endregion
+
+    #region EnumParseAttribute
+
+    /// <summary>
+    /// 验证自定义 [EnumParse] 泛型入口收集调用点传入的外部枚举
+    /// </summary>
+    private static void VerifyEnumParseAttribute() {
+        Require( SampleParseEntry.TryParse( "Monday", out DayOfWeek day ) && day == DayOfWeek.Monday, "[EnumParse] 自定义泛型入口解析外部枚举" );
+        Require( SampleParseEntry.TryParse( "99", out DayOfWeek _ ) == false, "[EnumParse] 自定义泛型入口拒绝未定义值" );
     }
 
     #endregion
